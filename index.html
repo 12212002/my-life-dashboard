@@ -869,6 +869,29 @@ aside h2.sidebar-brand{display:flex;align-items:center;gap:7px;font-size:15px;li
 @media(max-width:760px){#content .work-form-panel .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.work-form-panel .formgrid>label:first-child{grid-column:1/-1}}
 @media(max-width:370px){#content .work-form-panel .formgrid{grid-template-columns:minmax(0,1fr)}}
 
+
+/* Google Calendar-style event details */
+.google-details-overlay{z-index:10001;padding:16px}
+.google-details-panel{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:#edf2fa;color:#202124;border-radius:26px;padding:20px 26px 26px;box-shadow:0 8px 30px #0004}
+body.dark .google-details-panel{background:#292d35;color:#e8eaed}
+.google-details-toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px}
+.google-details-toolbar button{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;background:transparent;color:inherit;border-radius:50%}
+.google-details-toolbar button:hover{background:#8795ac26}
+.google-details-row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:16px;align-items:start;margin-top:22px}
+.google-details-row:first-of-type{margin-top:0}
+.google-details-icon{display:flex;justify-content:center;padding-top:3px;opacity:.85}
+.google-details-swatch{display:block;width:16px;height:16px;border-radius:5px;margin-top:5px}
+.google-details-content{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+.google-details-content h2{font-size:24px;line-height:1.3;font-weight:500;margin:0 0 6px}
+.google-details-when{font-size:14px}
+.google-details-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.google-details-description a{color:#1759b5;text-decoration:underline}
+body.dark .google-details-description a{color:#9abaff}
+.google-details-content small{display:block;margin-top:3px;color:inherit;opacity:.75}
+.event-description-field{display:block;grid-column:1/-1;margin:8px 0}
+.event-description-field textarea{width:100%;min-height:140px;resize:vertical;font:inherit;line-height:1.5;padding:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+@media(max-width:480px){.google-details-panel{padding:16px;border-radius:20px}.google-details-row{grid-template-columns:22px minmax(0,1fr);gap:12px}.google-details-content h2{font-size:20px}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1524,23 +1547,59 @@ function easternInstant(value){
   }
   throw Error('That local time does not exist in Toronto. Choose a different time.');
 }
-function calendarDetails(index){
-  const a=googleEvents[index];if(!a)return;
-  const old=document.getElementById('googleDetails');if(old)old.remove();
-  const overlay=document.createElement('div');overlay.id='googleDetails';overlay.className='delete-overlay';
-  const panel=document.createElement('section');panel.className='card delete-box';
-  const title=document.createElement('h2');title.textContent=a.title;panel.append(title);
-  for(const value of [a.calendarName,a.date+(a.time?' · '+timeLabel(a.time)+(a.endTime?' – '+timeLabel(a.endTime):''):' · All day'),a.notes]){
-    if(value){const p=document.createElement('p');p.textContent=value;panel.append(p);}
-  }
-  const close=document.createElement('button');close.className='secondary';close.textContent='Close';close.onclick=()=>overlay.remove();panel.append(close);
-  if(a.editable){
-    const editButton=document.createElement('button');editButton.textContent='Edit';editButton.onclick=()=>{overlay.remove();googleAction('edit',index);document.getElementById('googleEventForm')?.scrollIntoView({block:'center'});};panel.append(editButton);
-    const del=document.createElement('button');del.className='secondary';del.textContent='Delete';del.onclick=()=>{overlay.remove();googleAction('delete',index);};panel.append(del);
-  }
-  overlay.append(panel);document.body.append(overlay);
+function eventDescriptionText(value){
+ const raw=String(value||'');
+ // Treat HTML as text, preserving common Google Calendar formatting; never inject remote HTML.
+ if(!/<\/?(?:div|p|br|a|span|b|strong|i|em|ul|ol|li|font)\b/i.test(raw))return raw;
+ const doc=new DOMParser().parseFromString(raw,'text/html');
+ doc.querySelectorAll('script,style,iframe,object,embed,template').forEach(n=>n.remove());
+ doc.querySelectorAll('br').forEach(n=>n.replaceWith(doc.createTextNode('\n')));
+ doc.querySelectorAll('a[href]').forEach(n=>{const href=n.getAttribute('href');if(/^https?:\/\//i.test(href)&&n.textContent.trim()!==href)n.append(doc.createTextNode(' ('+href+')'));});
+ doc.querySelectorAll('div,p,li').forEach(n=>n.append(doc.createTextNode('\n')));
+ return doc.body.textContent.trim();
 }
-
+function appendEventDescription(node,value){
+ const text=eventDescriptionText(value);
+ const pattern=/https?:\/\/[^\s<>"']+/gi;
+ let last=0;
+ for(const match of text.matchAll(pattern)){
+   node.append(document.createTextNode(text.slice(last,match.index)));
+   const url=match[0].replace(/[.,;!?]+$/,'');
+   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=url;node.append(link,document.createTextNode(match[0].slice(url.length)));
+   last=match.index+match[0].length;
+ }
+ node.append(document.createTextNode(text.slice(last)));
+}
+function calendarDetails(index){
+ const a=googleEvents[index];if(!a)return;
+ const previous=document.activeElement;document.getElementById('googleDetails')?.remove();
+ const raw=a.raw||{};
+ const overlay=document.createElement('div');overlay.id='googleDetails';overlay.className='delete-overlay google-details-overlay';
+ const panel=document.createElement('section');panel.className='google-details-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','googleDetailsTitle');
+ const icons={edit:'<path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>',delete:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',description:'<path d="M4 6h16M4 11h16M4 16h10"/>',location:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>'};
+ const icon=name=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+ const close=()=>{document.removeEventListener('keydown',onKey);overlay.remove();if(previous?.isConnected)previous.focus();};
+ const onKey=e=>{if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){const items=[...panel.querySelectorAll('button,a[href]')];if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
+ const toolbar=document.createElement('div');toolbar.className='google-details-toolbar';
+ const button=(name,label,fn)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon(name);b.onclick=fn;toolbar.append(b);return b;};
+ if(a.editable){button('edit','Edit event',()=>{close();const i=googleEvents.findIndex(e=>e.id===a.id&&e.calendarId===a.calendarId);if(i<0){notify('Event no longer available. Refresh calendar.');return;}googleAction('edit',i);document.getElementById('googleEventForm')?.scrollIntoView({block:'center'});});button('delete','Delete event',()=>{close();const i=googleEvents.findIndex(e=>e.id===a.id&&e.calendarId===a.calendarId);if(i>=0)googleAction('delete',i);});}
+ const closeButton=button('close','Close',close);panel.append(toolbar);
+ const row=(name)=>{const r=document.createElement('div');r.className='google-details-row';const marker=document.createElement('span');marker.className='google-details-icon';if(name)marker.innerHTML=icon(name);r.append(marker);const content=document.createElement('div');content.className='google-details-content';r.append(content);panel.append(r);return {marker,content};};
+ const head=row(null);const swatch=document.createElement('span');swatch.className='google-details-swatch';swatch.style.backgroundColor=calendarEventColor(a);head.marker.append(swatch);
+ const title=document.createElement('h2');title.id='googleDetailsTitle';title.textContent=a.title;head.content.append(title);
+ const dateLabel=d=>dateObj(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const first=raw.start?.date|| (raw.start?.dateTime?easternParts(new Date(raw.start.dateTime)).date:a.date);
+ const last=raw.end?.date?shiftDay(raw.end.date,-1):raw.end?.dateTime?easternParts(new Date(raw.end.dateTime)).date:first;
+ const st=raw.start?.dateTime?easternParts(new Date(raw.start.dateTime)).time:a.time;
+ const et=raw.end?.dateTime?easternParts(new Date(raw.end.dateTime)).time:a.endTime;
+ const allDay=!!raw.start?.date||!st;
+ const when=document.createElement('div');when.className='google-details-when';when.textContent=allDay?dateLabel(first)+(last!==first?' – '+dateLabel(last):'')+' · All day':dateLabel(first)+' · '+timeLabel(st)+(et?' – '+(last!==first?dateLabel(last)+' · ':'')+timeLabel(et):'');head.content.append(when);
+ if(raw.location||a.notes){const loc=row('location');loc.content.textContent=raw.location||a.notes;}
+ if(raw.description){const desc=row('description');desc.content.classList.add('google-details-description');appendEventDescription(desc.content,raw.description);}
+ const calendar=row('calendar');calendar.content.textContent=a.calendarName||'Google Calendar';
+ const creator=raw.creator?.displayName||raw.creator?.email;if(creator){const by=document.createElement('small');by.textContent='Created by: '+creator;calendar.content.append(by);}
+ overlay.append(panel);overlay.onclick=e=>{if(e.target===overlay)close();};document.body.append(overlay);document.addEventListener('keydown',onKey);closeButton.focus();
+}
 
 let googleOwner='',googleAccountHint='';
 const calendarSessionKey='myLifeDashboard.calendarSession.v1';
@@ -1668,7 +1727,7 @@ function googlePanel(){
   const start=x.start?.dateTime?new Date(x.start.dateTime):null,end=x.end?.dateTime?new Date(x.end.dateTime):null;
   const localInput=d=>{const p=easternParts(d);return p.date+'T'+p.time;};
   const isAll=!!x.start?.date;
-  const formHtml=writable.length?'<form id="googleEventForm"><label>Google calendar<select name="calendarId" '+(googleEdit?'disabled':'')+'>'+writable.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===googleEdit?.calendarId?'selected':'')+'>'+esc(a.summary)+'</option>').join('')+'</select></label>'+field('Event title','summary',x.summary||'','text','required')+'<label class="google-all-day"><input type="checkbox" name="allDay" '+(isAll?'checked':'')+'><span>All day (uses date only; end date is inclusive)</span></label>'+field('Start','start',start?localInput(start):(x.start?.date||today())+'T09:00','datetime-local','required')+field('End','end',end?localInput(end):(x.end?.date?shiftDay(x.end.date,-1):today())+'T10:00','datetime-local','required')+field('Location','location',x.location||'')+'<button type="button" data-google-action="save" '+(googleBusy?'disabled':'')+'>'+(googleEdit?'Save Google event':'Add Google event')+'</button> '+(googleEdit?btn('cancel','Cancel'):'')+'</form>':'<p>No writable calendars.</p>';
+  const formHtml=writable.length?'<form id="googleEventForm"><label>Google calendar<select name="calendarId" '+(googleEdit?'disabled':'')+'>'+writable.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===googleEdit?.calendarId?'selected':'')+'>'+esc(a.summary)+'</option>').join('')+'</select></label>'+field('Event title','summary',x.summary||'','text','required')+'<label class="google-all-day"><input type="checkbox" name="allDay" '+(isAll?'checked':'')+'><span>All day (uses date only; end date is inclusive)</span></label>'+field('Start','start',start?localInput(start):(x.start?.date||today())+'T09:00','datetime-local','required')+field('End','end',end?localInput(end):(x.end?.date?shiftDay(x.end.date,-1):today())+'T10:00','datetime-local','required')+field('Location','location',x.location||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(eventDescriptionText(x.description||''))+'</textarea></label><button type="button" data-google-action="save" '+(googleBusy?'disabled':'')+'>'+(googleEdit?'Save Google event':'Add Google event')+'</button> '+(googleEdit?btn('cancel','Cancel'):'')+'</form>':'<p>No writable calendars.</p>';
   return card('Google Calendar','<p class="muted">'+esc(googleMessage)+'</p><div class="row">'+btn('refresh','Refresh')+btn('disconnect','Disconnect')+btn('connect','Reconnect')+'</div>'+calendars)+card(googleEdit?'Edit Google event':'Add Google event',formHtml);
 }
 async function googleAction(action,index){
@@ -1689,6 +1748,7 @@ async function googleAction(action,index){
       const form=document.getElementById('googleEventForm');if(!form||!form.reportValidity())return;
       const f=new FormData(form),a=googleEdit,id=a?.calendarId||f.get('calendarId'),all=f.has('allDay'),s=f.get('start'),e=f.get('end');
       const body={summary:String(f.get('summary')).trim(),location:String(f.get('location')||'')};
+      const description=String(f.get('description')||'');if(!a||description!==eventDescriptionText(a.raw?.description||''))body.description=description.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>');
       if(!body.summary)throw Error('Enter an event title.');
       if(all){if(e.slice(0,10)<s.slice(0,10))throw Error('End must not precede start.');body.start={date:s.slice(0,10)};body.end={date:shiftDay(e.slice(0,10),1)};}
       else{const si=easternInstant(s),ei=easternInstant(e);if(ei<=si)throw Error('End must be after start.');body.start={dateTime:si,timeZone:calendarZone};body.end={dateTime:ei,timeZone:calendarZone};}
@@ -2034,7 +2094,7 @@ function refreshCalendarVisibility(checkbox){
 }
 function calendar(){
   const x=current('calendar'),{grid,title}=calendarGrid();
-  return card('Schedule',`<div data-render-day="${easternToday()}" class="cal-toolbar"><div class="row"><button class="secondary" data-cal="-1">←</button><button class="secondary" data-cal="today">Today</button><button class="secondary" data-cal="1">→</button><strong>${title}</strong></div><div class="row"><button class="${calView==='Month'?'':'secondary'}" data-cal-view="Month">Month</button><button class="${calView==='Week'?'':'secondary'}" data-cal-view="Week">Week</button></div></div><div class="cal-scroll ${calView==='Week'?'cal-week-scroll':''}" data-week-key="${calView==='Week'?weekStart(calAnchor):''}">${grid}</div><p class="muted">Google Calendar colours · Eastern time (Toronto) · Click a Google event for details.</p>`)+googlePanel()+card(edit?.key==='calendar'?'Edit event':'Add event',form('calendar',field('Event','title',x.title||'','text','required')+field('Date','date',x.date||easternToday(),'date','required')+field('Time','time',x.time||'','time')+field('Location / notes','notes',x.notes||'')))+card('Events',table(['Date','Time','Event','Notes','Actions'],[...state.calendar].sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[esc(a.date),esc(timeLabel(a.time)||'—'),esc(a.title),esc(a.notes),controls('calendar',a.id)])))+eventSearchCard()
+  return card('Schedule',`<div data-render-day="${easternToday()}" class="cal-toolbar"><div class="row"><button class="secondary" data-cal="-1">←</button><button class="secondary" data-cal="today">Today</button><button class="secondary" data-cal="1">→</button><strong>${title}</strong></div><div class="row"><button class="${calView==='Month'?'':'secondary'}" data-cal-view="Month">Month</button><button class="${calView==='Week'?'':'secondary'}" data-cal-view="Week">Week</button></div></div><div class="cal-scroll ${calView==='Week'?'cal-week-scroll':''}" data-week-key="${calView==='Week'?weekStart(calAnchor):''}">${grid}</div><p class="muted">Google Calendar colours · Eastern time (Toronto) · Click a Google event for details.</p>`)+googlePanel()+card(edit?.key==='calendar'?'Edit event':'Add event',form('calendar',field('Event','title',x.title||'','text','required')+field('Date','date',x.date||easternToday(),'date','required')+field('Time','time',x.time||'','time')+field('Location / notes','notes',x.notes||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(x.description||'')+'</textarea></label>'))+card('Events',table(['Date','Time','Event','Notes','Actions'],[...state.calendar].sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[esc(a.date),esc(timeLabel(a.time)||'—'),esc(a.title),esc(a.notes),controls('calendar',a.id)])))+eventSearchCard()
 }
 function latestVehicleMileage(rows){const values=rows.map(a=>a.mileage).filter(n=>Number.isFinite(n));return values.length?Math.max(...values).toLocaleString()+' km':'—';}
 function vehicle(){
