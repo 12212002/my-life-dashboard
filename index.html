@@ -978,6 +978,8 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
  #dashboardSidebar #nav button{flex:0 0 auto;min-height:44px;padding:9px 12px}
  #dashboardSidebar .sidebar-brand{margin:0 0 8px}
 }
+
+.home-agenda-empty{font-size:13px;padding:8px 0;line-height:1.4}
 </style>
 <div id="authGate" class="restoring-session"><div class="session-loader" role="status" aria-live="polite"><img src="./mylife-sidebar.svg?v=4" width="86" height="52" alt="MyLife"><span id="sessionLoadingMessage">Loading your dashboard…</span></div><div class="login-shell">
 <div class="login-brand"><img src="./mylife-sidebar.svg?v=4" alt="" width="43" height="28"><span>MyLife - Dashboard</span></div>
@@ -1201,8 +1203,8 @@ function homeUpcoming(from=easternToday()){
  return [...homeAgendaRows.filter(a=>googleVisible.has(a.calendarId)),...state.calendar.map(a=>({...a,all:!a.time,endDate:a.date}))].filter(a=>a.date&&a.date<to&&((a.endDate||a.date)>from||((a.endDate||a.date)===from&&(a.all||a.endTime!=='00:00'||a.date===from)))).sort((a,b)=>(a.date<from?from:a.date).localeCompare(b.date<from?from:b.date)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
 }
 function homeAgendaGroups(upcoming,from=easternToday()){
- const groups=new Map();
- for(const a of upcoming){const day=a.date<from?from:a.date;if(!groups.has(day))groups.set(day,[]);groups.get(day).push(a);}
+ const groups=new Map(Array.from({length:7},(_,i)=>[shiftDay(from,i),[]]));
+ for(const a of upcoming){const day=a.date<from?from:a.date;if(groups.has(day))groups.get(day).push(a);}
  return [...groups.entries()];
 }
 function homeAgendaTime(a){
@@ -1219,7 +1221,7 @@ function homeAgendaHTML(upcoming){
  const year=homeDateHeader(from).replace(/^Date - /,'');
  return '<div class="home-agenda-meta"><span class="muted">'+esc(message)+'</span><span class="muted"> '+esc(year)+'</span></div>'+(!googleToken?'<button type="button" class="secondary" data-go="Calendar">Open Calendar</button>':'')+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
  const d=dateObj(day),month=d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),weekday=d.toLocaleDateString('en-US',{weekday:'long'});
- return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+events.map(a=>'<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+calendarEventColor(a)+'"></span><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div></div>').join('')+'</div></div>';
+ return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(a=>'<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+calendarEventColor(a)+'"></span><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div></div>').join(''):'<div class="home-agenda-empty muted">'+esc(homeAgendaLoading?'Loading events…':!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
  }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':'No calendar events in the next 7 days.')+'</div>');
 }
 async function refreshHomeAgenda(){
