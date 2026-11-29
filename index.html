@@ -850,6 +850,25 @@ aside h2.sidebar-brand{display:flex;align-items:center;gap:7px;font-size:15px;li
 .breakdown-caption{text-align:center;font-size:12px;margin-bottom:0}
 @media(max-width:480px){.breakdown-head{gap:8px}.breakdown-head h2{font-size:15px}.breakdown-head .tx-filter-dropdown summary{padding:8px;font-size:12px}.breakdown-head .tx-filter-options{min-width:165px;left:auto;right:0}.breakdown-calendar-grid{gap:3px}#content .breakdown-day{min-height:52px;padding:4px 1px}.breakdown-weekday{font-size:10px}}
 
+
+/* Collapsible Work task form and category filters */
+.work-form-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-size:19px;font-weight:700}
+.work-form-panel>summary::-webkit-details-marker{display:none}
+.work-form-panel[open]>summary{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.work-form-panel[open]>summary .tx-filter-chevron{transform:rotate(225deg)}
+.work-form-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#content .work-form-panel .formgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.work-form-panel .formgrid>label:first-child{grid-column:span 2}
+.work-form-panel .work-notes-field{grid-column:1/-1}
+.work-form-panel textarea[name=notes]{display:block;width:100%;min-width:0;min-height:180px;resize:vertical;line-height:1.5;font:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
+.work-task-list .task-card{display:flex;flex-direction:column;min-width:0}
+.work-task-list .task-card .work-task-notes{flex:1;min-height:65px;white-space:pre-wrap;overflow-wrap:anywhere}
+.work-task-category{font-weight:600}
+.work-task-list [data-work-status]{min-width:0;width:100%}
+@media(min-width:1200px){.work-task-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){#content .work-form-panel .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.work-form-panel .formgrid>label:first-child{grid-column:1/-1}}
+@media(max-width:370px){#content .work-form-panel .formgrid{grid-template-columns:minmax(0,1fr)}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1092,6 +1111,7 @@ function notify(s){
 }
 function go(p){
   const changed=p!==page;
+  if(p==='Work'&&changed)workFormOpen=false;
   if(p==='Finances'&&page!=='Finances'){spendingPeriod='Month';spendingAnchor=null;}
   page=p;
   edit=null;
@@ -1151,7 +1171,7 @@ function select(label,name,opts,value){
   return `<label>${label}<select name="${name}">${opts.map(x=>`<option ${x===value?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`
 }
 function form(key,fields){
-  return `<form data-form="${key}" novalidate><div class="formgrid">${fields}</div><div class="form-error red" role="alert" hidden></div><div class="actions"><button type="button" data-save-form>${edit?.key===key?'Save changes':key==='transactions'?'Add transaction':key==='calendar'?'Add calendar event':key==='semesters'?'Add semester':key==='courses'?'Add course':key==='university'?'Add assessment':'Add entry'}</button>${edit?.key===key?'<button type="button" class="secondary" data-cancel>Cancel</button>':''}</div></form>`
+  return `<form data-form="${key}" novalidate><div class="formgrid">${fields}</div><div class="form-error red" role="alert" hidden></div><div class="actions"><button type="button" data-save-form>${edit?.key===key?'Save changes':key==='transactions'?'Add transaction':key==='work'?'Add task':key==='calendar'?'Add calendar event':key==='semesters'?'Add semester':key==='courses'?'Add course':key==='university'?'Add assessment':'Add entry'}</button>${edit?.key===key?'<button type="button" class="secondary" data-cancel>Cancel</button>':''}</div></form>`
 }
 function current(key){
   return edit?.key===key?state[key].find(x=>x.id===edit.id)||{
@@ -1462,11 +1482,17 @@ function university(){
     return [esc(c.title),w+'%',w?(p/w*100).toFixed(2)+'%':'—',p.toFixed(2)+'%',controls('courses',c.id)]
   })))+(courses.length?passingCards(courses,assessments):'')+(courses.length?card('Add or edit assessment',form('university',idSelect('Course','courseId',courses,x.courseId||courseFilter||'','Select course')+field('Test / assignment name','title',x.title||'','text','required')+field('Due date (optional)','date',x.date||'','date')+number('Weight (%)','weight',x.weight??'')+field('Grade (%) — optional','grade',x.grade??'','text','inputmode="decimal"')))+card('Assessments',`<label>Filter by course<select name="courseFilter"><option value="">All courses</option>${courses.map(c=>`<option value="${esc(c.id)}" ${c.id===courseFilter?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`+table(['Course','Assessment','Due','Weight','Grade','Actions'],assessments.filter(a=>!courseFilter||a.courseId===courseFilter).map(a=>[esc(a.course),esc(a.title),esc(a.date||'—'),a.weight+'%',a.grade===null?'—':a.grade+'%',controls('university',a.id)]))):'<p class="notice">Add your courses first, then select one when adding an assessment.</p>'))
 }
+let workCategoryFilter='All',workFormOpen=false;
 let workFilter='All', calView='Month', calAnchor=today(), txFrom='',txTo='',txCategory='All',linkCategory='All',linkQuery='';
+function workTaskForm(x,statuses){
+ const editing=edit?.key==='work';
+ const fields=field('Task','title',x.title||'','text','required')+select('Category','category',['Work','Personal','All'],x.category||'Work')+select('Priority','priority',['Normal','High','Low'],x.priority||'Normal')+field('Due date','date',x.date||'','date')+select('Status','status',statuses,x.status||'To do')+'<label class="work-notes-field">Notes / Follow-up<textarea name="notes" rows="8" placeholder="Enter detailed notes, instructions, file locations and follow-up information...">'+esc(x.notes||'')+'</textarea></label>';
+ return '<details class="card work-form-panel" id="workTaskFormPanel" '+(workFormOpen||editing?'open':'')+'><summary><span>'+(editing?'Edit task':'Add task')+'</span><span class="tx-filter-chevron" aria-hidden="true"></span></summary>'+form('work',fields)+'</details>';
+}
 function work(){
   const x=current('work'),n=state.work.length,done=state.work.filter(a=>a.status==='Done').length,progress=n?Math.round(done/n*100):0, statuses=['To do','In progress','Waiting','Done'];
-  const tasks=state.work.filter(a=>workFilter==='All'||a.status===workFilter).sort((a,b)=>(a.status==='Done')-(b.status==='Done')||(a.date||'9999').localeCompare(b.date||'9999'));
-  return card('Work overview',`<div class="row"><strong>${done} of ${n} tasks completed</strong><strong class="green">${progress}%</strong></div><div class="work-progress" role="progressbar" aria-label="Tasks completed" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${progress}%"></div></div><div class="work-summary">${statuses.map(v=>`<div class="work-stat"><small>${v}</small><strong>${state.work.filter(a=>a.status===v).length}</strong></div>`).join('')}</div>`)+card(edit?.key==='work'?'Edit task':'Add task or follow-up',form('work',field('Task','title',x.title||'','text','required')+field('Due date','date',x.date||'','date')+select('Priority','priority',['Normal','High','Low'],x.priority||'Normal')+select('Status','status',statuses,x.status||'To do')+field('Notes / follow-up','notes',x.notes||'')))+card('Your tasks',`<div class="filterbar">${select('Filter by status','workFilter',['All',...statuses],workFilter)}</div><div class="task-list">${tasks.map(a=>`<article class="task-card ${a.status==='Done'?'done':''}"><div class="row"><span class="pill ${a.priority==='High'?'red':''}">${esc(a.priority)} priority</span><small class="${a.date&&a.date<today()&&a.status!=='Done'?'red':''}">${a.date?'Due '+esc(a.date):'No due date'}</small></div><h3>${esc(a.title)}</h3>${a.notes?`<p class="muted">${esc(a.notes)}</p>`:''}<label>Status<select data-work-status="${esc(a.id)}">${statuses.map(v=>`<option ${v===a.status?'selected':''}>${v}</option>`).join('')}</select></label><div class="actions">${controls('work',a.id)}</div></article>`).join('')||'<p class="muted">No matching tasks.</p>'}</div>`)+ '<p class="notice">Keep confidential employer and client data out of this personal dashboard.</p>'
+  const tasks=state.work.filter(a=>(workFilter==='All'||a.status===workFilter)&&(workCategoryFilter==='All'||(a.category||'Work')===workCategoryFilter||a.category==='All')).sort((a,b)=>(a.status==='Done')-(b.status==='Done')||(a.date||'9999').localeCompare(b.date||'9999'));
+  return card('Work overview',`<div class="row"><strong>${done} of ${n} tasks completed</strong><strong class="green">${progress}%</strong></div><div class="work-progress" role="progressbar" aria-label="Tasks completed" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${progress}%"></div></div><div class="work-summary">${statuses.map(v=>`<div class="work-stat"><small>${v}</small><strong>${state.work.filter(a=>a.status===v).length}</strong></div>`).join('')}</div>`)+workTaskForm(x,statuses)+card('Your tasks',`<div class="filterbar">${select('Filter by category','workCategoryFilter',['All','Work','Personal'],workCategoryFilter)}${select('Filter by status','workFilter',['All',...statuses],workFilter)}<button type="button" class="secondary" data-clear-work>Clear filters</button></div><p class="filter-summary">${tasks.length} of ${n} tasks</p><div class="task-list work-task-list">${tasks.map(a=>`<article class="task-card ${a.status==='Done'?'done':''}"><div class="row"><span class="pill ${a.priority==='High'?'red':''}">${esc(a.priority)} priority</span><small class="${a.date&&a.date<today()&&a.status!=='Done'?'red':''}">${a.date?'Due '+esc(a.date):'No due date'}</small></div><small class="work-task-category">${esc(a.category==='All'?'Work & Personal':a.category||'Work')}</small><h3>${esc(a.title)}</h3><p class="muted work-task-notes">${esc(a.notes||'No notes added.')}</p><label>Status<select data-work-status="${esc(a.id)}">${statuses.map(v=>`<option ${v===a.status?'selected':''}>${v}</option>`).join('')}</select></label><div class="actions">${controls('work',a.id)}</div></article>`).join('')||'<p class="muted">No matching tasks.</p>'}</div>`)+ '<p class="notice">Keep confidential employer and client data out of this personal dashboard.</p>'
 }
 function shiftDay(s,n){
   const d=dateObj(s);
@@ -2109,6 +2135,7 @@ function showDelete(key,id){
 }
 function bind(){
   const root=$('content');
+  const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
   root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
@@ -2129,8 +2156,9 @@ function bind(){
     const el=e.target;
     if(el.name==='type'&&el.form?.dataset.form==='transactions'){updateFinanceCategories(el.form);return;}
     if(el.name==='category'&&el.form?.dataset.form==='transactions'){updateFinanceDescription(el.form);return;}
-    if(['workFilter','txFrom','txTo','txCategory','linkCategory'].includes(el.name)){
+    if(['workFilter','workCategoryFilter','txFrom','txTo','txCategory','linkCategory'].includes(el.name)){
       if(el.name==='workFilter')workFilter=el.value;
+      if(el.name==='workCategoryFilter')workCategoryFilter=el.value;
       if(el.name==='txFrom')txFrom=el.value;
       if(el.name==='txTo')txTo=el.value;
       if(el.name==='txCategory')txCategory=el.value;
@@ -2186,6 +2214,7 @@ function bind(){
       showDelete(key,id)
     }
     if(b.hasAttribute('data-cancel')){
+      if(edit?.key==='work')workFormOpen=false;
       edit=null;
       render()
     }
@@ -2200,6 +2229,7 @@ function bind(){
       calView=b.dataset.calView;
       render();if(googleToken)googleRefresh()
     }
+    if(b.hasAttribute('data-clear-work')){workFilter='All';workCategoryFilter='All';render();return;}
     if(b.hasAttribute('data-clear-tx')){
       txFrom='';
       txTo='';
@@ -2230,6 +2260,7 @@ function bind(){
           }
         }
         let key=f.dataset.form,a=Object.fromEntries(new FormData(f));
+        if(key==='work'&&!['Work','Personal','All'].includes(a.category))a.category='Work';
         if(key==='semesters'&&state.semesters.some(s=>s.title.toLowerCase()===a.title.trim().toLowerCase()&&s.id!==edit?.id))throw Error('This semester already exists.');
         if(key==='courses'){
           a.finalWeight=parseAmount(a.finalWeight);
@@ -2274,6 +2305,7 @@ function bind(){
           calAnchor=a.date;
         }
         if(key==='transactions'){month=a.date.slice(0,7);breakdownMonth=null;breakdownDay=null;}
+        if(key==='work')workFormOpen=false;
         save();
         render();
         notify(storageOK?'Saved successfully':'Added for this session only — export a backup.')
