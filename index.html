@@ -829,6 +829,27 @@ button.action-edit:hover{background:rgba(128,128,128,.09)!important}button.actio
 button:not(.cal-event):not(.tx-filter-option):not(.tile){border-radius:999px}
 
 aside h2.sidebar-brand{display:flex;align-items:center;gap:7px;font-size:15px;line-height:1.3;white-space:nowrap}.sidebar-brand img{flex:none;object-fit:contain}.sidebar-brand span{min-width:0;letter-spacing:-.25px}
+
+/* Monthly breakdown: independent date and category filters */
+.breakdown-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px}
+.breakdown-head h2{margin:0}
+.breakdown-head .tx-filter-dropdown{width:100%}
+.breakdown-head summary span:first-child{min-width:0;overflow-wrap:anywhere}
+.breakdown-head .tx-filter-chevron{flex:none}
+.breakdown-calendar{border-top:1px solid var(--line);padding-top:16px;margin-top:20px;min-width:0}
+.breakdown-calendar-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin-bottom:12px}
+.breakdown-calendar-head h3{text-align:center;margin:0}
+.breakdown-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:100%}
+.breakdown-weekday{text-align:center;font-size:12px;min-width:0}
+#content .breakdown-day{border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);min-width:0;min-height:64px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.2}
+#content .breakdown-day.has-transactions{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#content .breakdown-day[aria-pressed="true"]{background:#254fa3;color:#fff;border-color:#254fa3}
+.breakdown-day span{font-size:clamp(9px,1.4vw,12px);max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.breakdown-empty{min-width:0}
+.breakdown-all{width:100%;margin-top:12px}
+.breakdown-caption{text-align:center;font-size:12px;margin-bottom:0}
+@media(max-width:480px){.breakdown-head{gap:8px}.breakdown-head h2{font-size:15px}.breakdown-head .tx-filter-dropdown summary{padding:8px;font-size:12px}.breakdown-head .tx-filter-options{min-width:165px;left:auto;right:0}.breakdown-calendar-grid{gap:3px}#content .breakdown-day{min-height:52px;padding:4px 1px}.breakdown-weekday{font-size:10px}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1351,6 +1372,27 @@ function spendingSettingsPreview(value){
  const d=easternToday(),daily=spendingBudgetValues(value,d,'Day',[]),yearly=spendingBudgetValues(value,d,'Year',[]);
  return daily.configured?'Daily: '+money(daily.limit)+' ('+daily.days+' days this month) · Yearly: '+money(yearly.limit):'Enter a monthly budget to calculate daily and yearly limits.';
 }
+let breakdownMonth=null,breakdownDay=null,breakdownCategory='All';
+function monthlyBreakdownCard(){
+ return '<section class="card" id="monthlyBreakdownCard">'+monthlyBreakdownHTML()+'</section>';
+}
+function monthlyBreakdownHTML(){
+ const m=breakdownMonth||month, first=dateObj(m+'-01'), count=Number(monthEnd(m).slice(-2)), label=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+ const all=totals(m).list.filter(a=>transactionCategoryMatches(a,breakdownCategory));
+ const list=all.filter(a=>!breakdownDay||a.date===breakdownDay).sort((a,b)=>a.date.localeCompare(b.date));
+ const income=sum(list.filter(a=>a.type==='Income').map(a=>a.amount)),expense=sum(list.filter(a=>a.type==='Expense').map(a=>a.amount)),net=income-expense;
+ const option=(name,group)=>'<button type="button" class="tx-filter-option '+(group?'tx-filter-group':'tx-filter-child')+'" data-breakdown-filter="'+esc(name)+'" aria-pressed="'+(breakdownCategory===name)+'">'+esc(name)+'</button>';
+ const dropdown='<details class="tx-filter-dropdown" id="breakdownFilterDropdown"><summary aria-label="Monthly breakdown category: '+esc(breakdownCategory)+'"><span>'+esc(breakdownCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Monthly breakdown category filters">'+transactionFilterGroups.map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details>';
+ const incomeOnly=['All Income','Paycheck','Other Income'].includes(breakdownCategory);
+ const cells=Array.from({length:count},(_,i)=>{
+   const d=m+'-'+String(i+1).padStart(2,'0'), rows=all.filter(a=>a.date===d), amount=sum(rows.filter(a=>a.type===(incomeOnly?'Income':'Expense')).map(a=>a.amount)), selected=breakdownDay===d;
+   return '<button type="button" class="breakdown-day'+(rows.length?' has-transactions':'')+'" data-breakdown-day="'+d+'" aria-pressed="'+selected+'" aria-label="'+esc(d+': '+money(amount))+'" title="'+esc(money(amount))+'"><strong>'+(i+1)+'</strong><span>'+esc(money(amount))+'</span></button>';
+ }).join('');
+ const bars=cats.map(c=>({c,v:sum(list.filter(a=>a.type==='Expense'&&a.category===c).map(a=>a.amount))})).filter(a=>a.v>0).sort((a,b)=>b.v-a.v).map(a=>'<div class="row"><span>'+esc(a.c)+'</span><strong>'+money(a.v)+'</strong></div><div class="bar"><div style="width:'+a.v/(expense||1)*100+'%"></div></div>').join('');
+ return '<div class="breakdown-head"><h2>Monthly breakdown</h2>'+dropdown+'</div><p class="muted">'+esc(breakdownDay?dateObj(breakdownDay).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):label)+'</p><div class="grid" style="margin-top:12px">'+metric(breakdownDay?'Daily income':'Planned income',money(income))+metric(breakdownDay?'Daily expenses':'Planned expenses',money(expense))+metric(breakdownDay?'Daily surplus':'Planned surplus',money(net),net<0?'red':'green')+'</div>'+ (list.length?table(['Date','Description','Amount'],list.map(a=>[esc(a.date),esc(a.title),money(signed(a))])):'<p class="muted">No transactions match the selected filters.</p>')+'<h3>Spending by category</h3>'+(bars||'<p class="muted">No expenses match the selected filters.</p>')+'<div class="breakdown-calendar"><div class="breakdown-calendar-head"><button type="button" class="secondary" data-breakdown-shift="-1" aria-label="Previous month">←</button><h3>'+esc(label)+'</h3><button type="button" class="secondary" data-breakdown-shift="1" aria-label="Next month">→</button></div><div class="breakdown-calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>'<span class="muted breakdown-weekday">'+w+'</span>').join('')+'<span class="breakdown-empty"></span>'.repeat(first.getDay())+cells+'<span class="breakdown-empty"></span>'.repeat((7-(first.getDay()+count)%7)%7)+'</div><button type="button" class="breakdown-all '+(breakdownDay?'secondary':'')+'" data-breakdown-all>View Entire Month</button><p class="muted breakdown-caption">Select any day to view its financial breakdown. Calendar amounts show '+(incomeOnly?'income':'expenses')+'.</p></div>';
+}
+function refreshMonthlyBreakdown(){const panel=$('monthlyBreakdownCard');if(panel)panel.innerHTML=monthlyBreakdownHTML();}
+
 function finance(){
   const x=current('transactions'), t=totals(month), actual=totals(today().slice(0,7),today()), now=balance(today()), net=t.income-t.expense;
   const budgetIncome=t.income, target=budgetIncome*state.budget/100, essentials=['Food','Car Payments','Car Insurance','Gas'], essential=sum(t.list.filter(a=>a.type==='Expense'&&essentials.includes(a.category)).map(a=>a.amount)), discretionary=t.expense-essential, allowed=Math.max(0,budgetIncome-essential-target);
@@ -1363,7 +1405,7 @@ function finance(){
       m,...z,b:balance(monthEnd(m))
     })
   }
-  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(balance(monthEnd(today().slice(0,7)))))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${card('Transaction register',`<div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}`)}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${card('Monthly breakdown',`<div class="grid" style="margin-top:12px">${metric('Planned income',money(t.income))}${metric('Planned expenses',money(t.expense))}${metric('Planned surplus',money(net),net<0?'red':'green')}</div>${table(['Date','Description','Amount'],t.list.sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[esc(a.date),esc(a.title),money(signed(a))]))}<h3>Spending by category</h3>${cats.map(c=>({c,v:sum(t.list.filter(a=>a.type==='Expense'&&a.category===c).map(a=>a.amount))})).filter(a=>a.v>0).sort((a,b)=>b.v-a.v).map(a=>`<div class="row"><span>${a.c}</span><strong>${money(a.v)}</strong></div><div class="bar"><div style="width:${a.v/(t.expense||1)*100}%"></div></div>`).join('')||'<p class="muted">No expenses this month.</p>'}`)}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${card('Financial projections',`<div class="formgrid"><label>Forecast horizon<select id="horizon">${[3,6,12,24,60,120].map(n=>`<option value="${n}" ${n===state.projection?'selected':''}>${n} months</option>`).join('')}</select></label></div><p class="muted">Includes all dated entries and recurring series. No assumed investment returns or inflation.</p><div class="metric ${forecast.at(-1).b<0?'red':'green'}">${money(forecast.at(-1).b)}</div>${forecastChart(now,forecast)}${forecast.some(f=>f.b<0)?'<p class="red">Warning: a projected month-end balance is negative.</p>':''}${table(['Month','Income','Expenses','Ending balance'],forecast.map(f=>[f.m,money(f.income),money(f.expense),`<span class="${f.b<0?'red':'green'}">${money(f.b)}</span>`]))}`)}`
+  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(balance(monthEnd(today().slice(0,7)))))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${card('Transaction register',`<div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}`)}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${card('Financial projections',`<div class="formgrid"><label>Forecast horizon<select id="horizon">${[3,6,12,24,60,120].map(n=>`<option value="${n}" ${n===state.projection?'selected':''}>${n} months</option>`).join('')}</select></label></div><p class="muted">Includes all dated entries and recurring series. No assumed investment returns or inflation.</p><div class="metric ${forecast.at(-1).b<0?'red':'green'}">${money(forecast.at(-1).b)}</div>${forecastChart(now,forecast)}${forecast.some(f=>f.b<0)?'<p class="red">Warning: a projected month-end balance is negative.</p>':''}${table(['Month','Income','Expenses','Ending balance'],forecast.map(f=>[f.m,money(f.income),money(f.expense),`<span class="${f.b<0?'red':'green'}">${money(f.b)}</span>`]))}`)}`
 }
 function forecastChart(now,forecast){
   const values=[{
@@ -2068,8 +2110,8 @@ function showDelete(key,id){
 function bind(){
   const root=$('content');
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  root.onkeydown=e=>{if(e.key==='Escape'){const d=$('txFilterDropdown');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
-  root.onfocusout=e=>{const d=$('txFilterDropdown');if(d?.open&&d.contains(e.target)&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
+  root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
+  root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
   root.oninput=e=>{
     if(e.target.name==='monthlySpendingBudget'&&$('spendingSettingsPreview'))$('spendingSettingsPreview').textContent=spendingSettingsPreview(e.target.value);
     if(e.target.name==='linkQuery'){
@@ -2119,10 +2161,14 @@ function bind(){
     }
   };
   root.onclick=e=>{
-    const dropdown=$('txFilterDropdown');if(dropdown&&!dropdown.contains(e.target))dropdown.open=false;
+    for(const id of ['txFilterDropdown','breakdownFilterDropdown']){const dropdown=$(id);if(dropdown&&!dropdown.contains(e.target))dropdown.open=false;}
     const b=e.target.closest('button');
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(!b)return;
+    if(b.hasAttribute('data-breakdown-filter')){breakdownCategory=b.dataset.breakdownFilter;refreshMonthlyBreakdown();$('breakdownFilterDropdown')?.querySelector('summary')?.focus();return;}
+    if(b.hasAttribute('data-breakdown-shift')){breakdownMonth=addMonths((breakdownMonth||month)+'-01',Number(b.dataset.breakdownShift)).slice(0,7);breakdownDay=null;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-shift="'+b.dataset.breakdownShift+'"]')?.focus();return;}
+    if(b.hasAttribute('data-breakdown-day')){breakdownDay=breakdownDay===b.dataset.breakdownDay?null:b.dataset.breakdownDay;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-day="'+b.dataset.breakdownDay+'"]')?.focus();return;}
+    if(b.hasAttribute('data-breakdown-all')){breakdownDay=null;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-all]')?.focus();return;}
     if(b.dataset.spendingPeriod&&['Day','Month','Year'].includes(b.dataset.spendingPeriod)){spendingPeriod=b.dataset.spendingPeriod;const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
     if(b.hasAttribute('data-budget-shift')||b.hasAttribute('data-budget-current')){spendingAnchor=b.hasAttribute('data-budget-current')?null:spendingShift(spendingAnchor||easternToday(),spendingPeriod,Number(b.dataset.budgetShift));const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
     if(b.dataset.go)go(b.dataset.go);
@@ -2226,7 +2272,7 @@ function bind(){
           calMonth=a.date.slice(0,7);
           calAnchor=a.date;
         }
-        if(key==='transactions')month=a.date.slice(0,7);
+        if(key==='transactions'){month=a.date.slice(0,7);breakdownMonth=null;breakdownDay=null;}
         save();
         render();
         notify(storageOK?'Saved successfully':'Added for this session only — export a backup.')
@@ -2242,7 +2288,7 @@ function bind(){
   const fm=root.querySelector('[name=financeMonth]');
   if(fm)fm.onchange=()=>{
     if(fm.value){
-      month=fm.value;
+      month=fm.value;breakdownMonth=null;breakdownDay=null;
       render()
     }
   };
