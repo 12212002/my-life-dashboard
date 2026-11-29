@@ -892,6 +892,20 @@ body.dark .google-details-description a{color:#9abaff}
 .event-description-field textarea{width:100%;min-height:140px;resize:vertical;font:inherit;line-height:1.5;padding:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
 @media(max-width:480px){.google-details-panel{padding:16px;border-radius:20px}.google-details-row{grid-template-columns:22px minmax(0,1fr);gap:12px}.google-details-content h2{font-size:20px}}
 
+
+.scenario-chart{display:block;width:100%;height:auto;min-width:0;margin:12px 0}
+.forecast-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.forecast-stat{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:5px;overflow-wrap:anywhere}
+.forecast-stat strong{font-size:clamp(13px,2.1vw,22px);font-variant-numeric:tabular-nums}
+.forecast-horizons,.forecast-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.forecast-horizons button{flex:1;min-width:44px;padding:8px}
+.forecast-legend{justify-content:center;font-size:13px}
+.forecast-legend span{display:flex;align-items:center;gap:5px}
+.forecast-legend i{display:inline-block;width:16px;height:3px;border-radius:3px}
+.forecast-explore,.forecast-settings{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0}
+.forecast-settings summary{cursor:pointer;font-weight:600}
+.forecast-settings form{margin-top:12px}
+@media(max-width:480px){.forecast-stat{padding:8px}.forecast-stat strong{font-size:12px}.forecast-stat small{font-size:11px}.forecast-horizons{gap:4px}.forecast-horizons button{padding:7px 5px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1088,7 +1102,7 @@ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g
   style:'currency',currency:'CAD'
 }).format(n), localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, today=()=>localDate(new Date()), dateObj=s=>new Date(s+'T12:00:00'), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), num=v=>Number(v), sum=a=>a.reduce((s,x)=>s+x,0);
 const defaults=()=>({
-  transactions:[],university:[],semesters:[],courses:[],work:[],calendar:[],vehicle:[],knowledge:[],links:[],workspace:null,opening:0,theme:'light',budget:20,monthlySpendingBudget:0,projection:12,hideCompletedTasks:false
+  transactions:[],university:[],semesters:[],courses:[],work:[],calendar:[],vehicle:[],knowledge:[],links:[],workspace:null,opening:0,theme:'light',budget:20,monthlySpendingBudget:0,projection:12,hideCompletedTasks:false,forecastSample:'6',forecastPayday:'',forecastExpenseMode:'history',forecastScenario:'Average'
 });
 let state=defaults(),storageOK=true,cloudReady=false,cloudSave=null;
 let page='Home',edit=null,month=today().slice(0,7),calMonth=today().slice(0,7);
@@ -1440,34 +1454,86 @@ function refreshMonthlyBreakdown(){const panel=$('monthlyBreakdownCard');if(pane
 function finance(){
   const x=current('transactions'), t=totals(month), actual=totals(today().slice(0,7),today()), now=balance(today()), net=t.income-t.expense;
   const budgetIncome=t.income, target=budgetIncome*state.budget/100, essentials=['Food','Car Payments','Car Insurance','Gas'], essential=sum(t.list.filter(a=>a.type==='Expense'&&essentials.includes(a.category)).map(a=>a.amount)), discretionary=t.expense-essential, allowed=Math.max(0,budgetIncome-essential-target);
-  const forecast=[];
-  for(let i=1;
-  i<=state.projection;
-  i++){
-    let m=addMonths(today().slice(0,7)+'-01',i).slice(0,7),z=totals(m);
-    forecast.push({
-      m,...z,b:balance(monthEnd(m))
-    })
-  }
-  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(balance(monthEnd(today().slice(0,7)))))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${card('Transaction register',`<div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}`)}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${card('Financial projections',`<div class="formgrid"><label>Forecast horizon<select id="horizon">${[3,6,12,24,60,120].map(n=>`<option value="${n}" ${n===state.projection?'selected':''}>${n} months</option>`).join('')}</select></label></div><p class="muted">Includes all dated entries and recurring series. No assumed investment returns or inflation.</p><div class="metric ${forecast.at(-1).b<0?'red':'green'}">${money(forecast.at(-1).b)}</div>${forecastChart(now,forecast)}${forecast.some(f=>f.b<0)?'<p class="red">Warning: a projected month-end balance is negative.</p>':''}${table(['Month','Income','Expenses','Ending balance'],forecast.map(f=>[f.m,money(f.income),money(f.expense),`<span class="${f.b<0?'red':'green'}">${money(f.b)}</span>`]))}`)}`
+  const projection=buildCashForecast();
+  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(projection.rows[0].Average.balance))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${card('Transaction register',`<div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}`)}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${forecastPanel(projection)}`
 }
-function forecastChart(now,forecast){
-  const values=[{
-    m:'Today',b:now
-  }, {
-    m:today().slice(0,7),b:balance(monthEnd(today().slice(0,7)))
-  },...forecast];
-  const W=760,H=290,L=100,R=24,T=24,B=48;
-  let lo=Math.min(...values.map(v=>v.b)),hi=Math.max(...values.map(v=>v.b));
-  const pad=Math.max((hi-lo)*.12,Math.abs(hi)*.02,10);
-  lo-=pad;
-  hi+=pad;
-  const X=i=>L+i*(W-L-R)/(values.length-1),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo),pts=values.map((v,i)=>`${X(i)},${Y(v.b)}`).join(' '),step=Math.max(1,Math.ceil((values.length-1)/5));
-  const axisMoney=v=>new Intl.NumberFormat('en-CA',{
-    style:'currency',currency:'CAD',maximumFractionDigits:0
-  }).format(v);
-  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:460px;display:block" role="img" aria-label="Projected balance by month in Canadian dollars"><title>Projected account balance</title>${Array.from({length:5},(_,i)=>{let v=hi-(hi-lo)*i/4,y=Y(v);return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--line)"/><text x="${L-10}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="12">${esc(axisMoney(v))}</text>`}).join('')}${lo<0&&hi>0?`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--red)" stroke-dasharray="5 4"/>`:''}<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${values.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v.b)}" r="${values.length>30?2:4}" fill="${v.b<0?'var(--red)':'var(--accent)'}"><title>${esc(v.m)}: ${esc(money(v.b))}</title></circle>`).join('')}${values.map((v,i)=>i===0||i===values.length-1||(i%step===0&&i<values.length-1-step/2)?`<text x="${X(i)}" y="${H-20}" text-anchor="${i===0?'start':i===values.length-1?'end':'middle'}" font-size="12" fill="var(--muted)">${i===0?'Today':dateObj(v.m+'-01').toLocaleDateString('en-CA',{month:'short',year:'2-digit'})}</text>`:'').join('')}</svg></div><p class="muted">Projected balance (CAD) · Hover over a point for its exact amount.</p>`
+const forecastCases=['Best','Average','Worst'];
+const forecastColors={Best:'#16a34a',Average:'#3b82f6',Worst:'#ef4444'};
+function buildCashForecast(){
+ const day=today(),month=day.slice(0,7),first=month+'-01',horizon=[3,6,12,24,60,120].includes(Number(state.projection))?Number(state.projection):12;
+ const end=monthEnd(addMonths(first,horizon).slice(0,7));
+ const entries=occurrences(end),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
+ const isPay=t=>t.type==='Income'&&t.category==='Paycheck';
+ const isVariable=t=>transactionCategoryMatches(t,'Variable Expenses');
+ // Only explicitly recorded one-time paychecks count as observed income; recurring series are scheduled assumptions.
+ const checks=state.transactions.filter(t=>isPay(t)&&t.date<=day&&t.repeat==='Once'&&Number.isFinite(Number(t.amount))&&Number(t.amount)>0).sort((a,b)=>b.date.localeCompare(a.date));
+ const sample=['6','12','26','all'].includes(String(state.forecastSample))?String(state.forecastSample):'6';
+ const used=sample==='all'?checks:checks.slice(0,Number(sample));
+ const amounts=used.map(t=>Number(t.amount)).sort((a,b)=>a-b),n=amounts.length;
+ const mean=x=>x.length?sum(x)/x.length:0;
+ const tail=Math.max(1,Math.floor(n/3));
+ const rates={Best:mean(amounts.slice(-tail)),Average:mean(amounts),Worst:mean(amounts.slice(0,tail))};
+ const latest=checks[0]?.date||'';
+ const override=/^\d{4}-\d{2}-\d{2}$/.test(state.forecastPayday||'')&&state.forecastPayday>day?state.forecastPayday:'';
+ let next=override||latest;
+ if(next)while(next<=day)next=shiftDay(next,14);
+ const expected=new Map(),confirmed=future.filter(isPay),usedConfirmed=new Set();
+ // Match one confirmed paycheck to at most one estimated payday, allowing small deposit date shifts.
+ if(next&&n){for(let p=next;p<=end;p=shiftDay(p,14)){
+  let match=-1,bestGap=4;
+  confirmed.forEach((t,i)=>{const gap=Math.abs(Date.parse(t.date+'T00:00:00Z')-Date.parse(p+'T00:00:00Z'))/86400000;if(!usedConfirmed.has(i)&&gap<bestGap){bestGap=gap;match=i;}});
+  if(match>=0)usedConfirmed.add(match);else expected.set(p.slice(0,7),(expected.get(p.slice(0,7))||0)+1);
+ }}
+ const historyMonths=Array.from({length:3},(_,i)=>addMonths(first,-i-1).slice(0,7));
+ const earliest=state.transactions.map(t=>t.date).filter(d=>d<=day).sort()[0]||day;
+ const complete=historyMonths.filter(m=>m+'-01'>=earliest);
+ const historical=mean(complete.map(m=>sum(past.filter(t=>isVariable(t)&&t.date.startsWith(m)).map(t=>Number(t.amount)))));
+ const mode=['history','budget','scheduled'].includes(state.forecastExpenseMode)?state.forecastExpenseMode:'history';
+ const variableTarget=mode==='budget'?Math.max(0,Number(state.monthlySpendingBudget)||0):mode==='history'?historical:0;
+ const now=Number(state.opening)+sum(past.map(signed)),balances={Best:now,Average:now,Worst:now};
+ const grouped=new Map();for(const t of future){const m=t.date.slice(0,7);if(!grouped.has(m))grouped.set(m,[]);grouped.get(m).push(t);}
+ const rows=[];
+ for(let i=0;i<=horizon;i++){
+  const m=addMonths(first,i).slice(0,7),list=grouped.get(m)||[];
+  const income=sum(list.filter(t=>t.type==='Income').map(t=>Number(t.amount))),scheduled=sum(list.filter(t=>t.type==='Expense').map(t=>Number(t.amount)));
+  const bookedVariable=sum(list.filter(isVariable).map(t=>Number(t.amount)));
+  const spent=i===0?sum(past.filter(t=>t.date.startsWith(m)&&isVariable(t)).map(t=>Number(t.amount))):0;
+  const remainingDays=i===0?Number(monthEnd(m).slice(-2))-Number(day.slice(-2)):Number(monthEnd(m).slice(-2));
+  const remainingTarget=i===0?Math.min(Math.max(0,variableTarget-spent),variableTarget*remainingDays/Number(monthEnd(m).slice(-2))):variableTarget;
+  const extra=Math.max(0,remainingTarget-bookedVariable),expense=scheduled+extra;
+  const count=expected.get(m)||0,confirmedCount=list.filter(isPay).length;
+  const row={m,count,confirmedCount,expense,extra};
+  for(const k of forecastCases){const inc=income+count*rates[k];balances[k]+=inc-expense;row[k]={income:inc,balance:balances[k]};}
+  rows.push(row);
+ }
+ // Historical month-end balances, never beyond today.
+ const history=[];let running=Number(state.opening);const sortedPast=[...past].sort((a,b)=>a.date.localeCompare(b.date));let j=0;
+ for(let i=6;i>=1;i--){const m=addMonths(first,-i).slice(0,7),date=monthEnd(m);while(j<sortedPast.length&&sortedPast[j].date<=date)running+=signed(sortedPast[j++]);if(date>=earliest)history.push({label:m,b:running});}
+ return {day,now,rows,history,n,total:checks.length,rates,next,override,sample,mode,complete:complete.length,variableTarget,horizon};
 }
+function forecastChart(p){
+ const W=640,H=265,L=82,R=18,T=25,B=32,actual=[...p.history,{label:'Today',b:p.now}],future=p.rows;
+ const all=[...actual.map(a=>a.b),...future.flatMap(r=>forecastCases.map(k=>r[k].balance))];
+ let lo=Math.min(...all),hi=Math.max(...all),pad=Math.max((hi-lo)*.09,10);lo-=pad;hi+=pad;
+ const count=actual.length-1+future.length,X=i=>L+i*(W-L-R)/Math.max(1,count),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo),branch=actual.length-1;
+ const line=(pts,color)=>'<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+ const axis=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0,notation:Math.abs(v)>=100000?'compact':'standard'}).format(v);
+ const grids=Array.from({length:5},(_,i)=>{const v=hi-(hi-lo)*i/4,y=Y(v);return '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y+4)+'" text-anchor="end" fill="var(--muted)" font-size="12">'+esc(axis(v))+'</text>';}).join('');
+ const labels=[...actual.map(a=>a.label),...future.map(r=>r.m)];
+ const step=Math.max(1,Math.ceil(future.length/4));
+ const labelHTML=labels.map((m,i)=>i===branch||i===labels.length-1||(i>branch&&i-branch>step/2&&(i-branch)%step===0&&labels.length-1-i>step/2)||(i===0&&branch>2)?'<text x="'+X(i)+'" y="'+(H-9)+'" fill="var(--muted)" font-size="12" text-anchor="'+(i===0?'start':i===labels.length-1?'end':'middle')+'">'+(m==='Today'?m:dateObj(m+'-01').toLocaleDateString('en-CA',{month:'short',year:'2-digit'}))+'</text>':'').join('');
+ return '<svg class="scenario-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Actual balance and three future cash flow scenarios">'+grids+'<line x1="'+X(branch)+'" x2="'+X(branch)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-dasharray="4 4"/>'+line(actual.map((a,i)=>X(i)+','+Y(a.b)).join(' '),'var(--text)')+forecastCases.map(k=>line([[X(branch),Y(p.now)],...future.map((r,i)=>[X(branch+i+1),Y(r[k].balance)])].map(a=>a.join(',')).join(' '),forecastColors[k])).join('')+'<circle cx="'+X(branch)+'" cy="'+Y(p.now)+'" r="4" fill="var(--text)"/>'+labelHTML+'</svg><div class="forecast-legend"><span><i style="background:var(--text)"></i>Actual</span>'+forecastCases.map(k=>'<span><i style="background:'+forecastColors[k]+'"></i>'+k+'</span>').join('')+'</div>';
+}
+function forecastPanel(p){
+ const scenario=forecastCases.includes(state.forecastScenario)?state.forecastScenario:'Average';
+ const last=p.rows.at(-1),horizons=[[3,'3M'],[6,'6M'],[12,'1Y'],[24,'2Y'],[60,'5Y'],[120,'10Y']];
+ const options=(items,value)=>items.map(([v,label])=>'<option value="'+esc(String(v))+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(label)+'</option>').join('');
+ const cards=forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+' case</small><strong style="color:'+forecastColors[k]+'">'+money(last[k].balance)+'</strong></div>').join('');
+ const selected=p.rows[Math.min(Math.max(0,forecastFocus),p.rows.length-1)];
+ const details=r=>'<div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+'</small><strong style="color:'+forecastColors[k]+'">'+money(r[k].balance)+'</strong></div>').join('')+'</div><p class="muted">'+r.count+' estimated + '+r.confirmedCount+' scheduled paychecks · '+money(r.expense)+' future expenses (including '+money(r.extra)+' estimated variable spending)</p>';
+ return card('Financial projections','<p class="muted">Actual balance today</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div><p class="muted">Estimated balance at '+esc(last.m)+'</p><div class="forecast-stats">'+cards+'</div>'+forecastChart(p)+'<div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label>'+details(selected)+'</div><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><label>Historical paycheck sample<select name="forecastSample">'+options([['6','Last 6 paychecks'],['12','Last 12 paychecks'],['26','Last 26 paychecks'],['all','All paychecks']],p.sample)+'</select></label><label>Pay frequency<input value="Biweekly — every 14 days" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Historical spending average'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Leave the date blank for automatic scheduling.</p><button type="submit">Apply settings</button></form></details><h3>Paycheck analysis</h3><p class="muted">'+p.n+' recorded paychecks used'+(p.n<6?' · Limited historical data':'')+' · One-time Paycheck entries only. Recurring income is treated as scheduled, not observed.</p><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+' paycheck</small><strong style="color:'+forecastColors[k]+'">'+(p.n?money(p.rates[k]):'Not enough data')+'</strong></div>').join('')+'</div><p class="muted">'+(p.mode==='history'?'Variable spending: '+p.complete+' complete historical months; '+money(p.variableTarget)+' monthly estimate. '+(!p.complete?'No complete month available; set a budget to estimate unscheduled expenses.':''):p.mode==='budget'?'Monthly spending budget: '+money(p.variableTarget):'Scheduled expenses only. ')+' Forecasts are hypothetical, not transactions. No assumed investment returns or inflation. Longer horizons are increasingly uncertain.</p><h3>Monthly projection breakdown</h3><div class="forecast-horizons">'+forecastCases.map(k=>'<button type="button" data-forecast-case="'+k+'" class="'+(scenario===k?'':'secondary')+'">'+k+'</button>').join('')+'</div>'+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r.expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a worst-case month-end balance is negative.</p>':''));
+}
+let forecastFocus=0,forecastSettingsOpen=false;
 function idSelect(label,name,items,value,placeholder='Choose an option'){
   return `<label>${label}<select name="${name}" required><option value="">${esc(placeholder)}</option>${items.map(c=>`<option value="${esc(c.id)}" ${c.id===value?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`
 }
@@ -2292,6 +2358,8 @@ function bind(){
       calView=b.dataset.calView;
       render();if(googleToken)googleRefresh()
     }
+    if(b.hasAttribute('data-forecast-horizon')){state.projection=Number(b.dataset.forecastHorizon);forecastFocus=0;save();render();return;}
+    if(b.hasAttribute('data-forecast-case')){state.forecastScenario=b.dataset.forecastCase;save();render();return;}
     if(b.hasAttribute('data-toggle-completed')){state.hideCompletedTasks=!state.hideCompletedTasks;save();render();$('content').querySelector('[data-toggle-completed]')?.focus();return;}
     if(b.hasAttribute('data-clear-work')){workFilter='All';workCategoryFilter='All';render();return;}
     if(b.hasAttribute('data-clear-tx')){
@@ -2389,6 +2457,9 @@ function bind(){
       render()
     }
   };
+  if($('forecastFocus'))$('forecastFocus').onchange=e=>{forecastFocus=Number(e.target.value);render();};
+  if($('forecastSettings'))$('forecastSettings').ontoggle=e=>{if(e.target.isConnected)forecastSettingsOpen=e.target.open;};
+  if($('forecastSettingsForm'))$('forecastSettingsForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);state.forecastSample=String(f.get('forecastSample'));state.forecastPayday=String(f.get('forecastPayday')||'');state.forecastExpenseMode=String(f.get('forecastExpenseMode'));forecastSettingsOpen=false;save();render();};
   if($('horizon'))$('horizon').onchange=e=>{
     state.projection=Number(e.target.value);
     save();
