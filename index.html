@@ -980,6 +980,8 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 }
 
 .home-agenda-empty{font-size:13px;padding:8px 0;line-height:1.4}
+
+.spending-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-right:auto;margin-left:8px;min-width:0}.spending-nav button{font-size:13px;padding:7px 12px}.spending-nav strong{font-size:14px;min-width:116px;text-align:center}.spending-budget-head{justify-content:flex-start}.spending-budget-head .spending-period{margin-left:auto}@media(max-width:760px){.spending-nav{order:3;width:100%;margin:0;justify-content:flex-start;gap:6px}.spending-nav strong{min-width:0;flex:1}.spending-nav button{padding:7px 10px}.spending-budget-head .spending-period{margin-left:auto}}
 </style>
 <div id="authGate" class="restoring-session"><div class="session-loader" role="status" aria-live="polite"><img src="./mylife-sidebar.svg?v=4" width="86" height="52" alt="MyLife"><span id="sessionLoadingMessage">Loading your dashboard…</span></div><div class="login-shell">
 <div class="login-brand"><img src="./mylife-sidebar.svg?v=4" alt="" width="43" height="28"><span>MyLife - Dashboard</span></div>
@@ -1069,7 +1071,7 @@ function notify(s){
 }
 function go(p){
   const changed=p!==page;
-  if(p==='Finances'&&page!=='Finances')spendingPeriod='Month';
+  if(p==='Finances'&&page!=='Finances'){spendingPeriod='Month';spendingAnchor=null;}
   page=p;
   edit=null;
   render();
@@ -1311,7 +1313,7 @@ function updateFinanceDescription(form){
  if(config.inputmode==='decimal'){input.setAttribute('inputmode','decimal');input.setAttribute('autocomplete','off');input.setAttribute('placeholder','145.9');}
  else{input.removeAttribute('inputmode');input.removeAttribute('autocomplete');input.removeAttribute('placeholder');}
 }
-let spendingPeriod='Month';
+let spendingPeriod='Month', spendingAnchor=null;
 function spendingBudgetValues(monthly,day,period,entries){
  const m=Number(monthly),configured=Number.isFinite(m)&&m>0;
  const days=new Date(Number(day.slice(0,4)),Number(day.slice(5,7)),0).getDate();
@@ -1321,12 +1323,23 @@ function spendingBudgetValues(monthly,day,period,entries){
  const percent=configured?spent/limit*100:0;
  return {configured,limit,spent,percent,remaining:limit-spent,days};
 }
+function spendingRange(anchor,p,now){
+ const start=p==='Day'?anchor:p==='Month'?anchor.slice(0,7)+'-01':anchor.slice(0,4)+'-01-01';
+ const end=p==='Day'?anchor:p==='Month'?monthEnd(anchor.slice(0,7)):anchor.slice(0,4)+'-12-31';
+ return {start,end,cutoff:end<now?end:now,current:start<=now&&now<=end,future:start>now};
+}
+function spendingShift(anchor,p,delta){return p==='Day'?shiftDay(anchor,delta):addMonths(p==='Year'?anchor.slice(0,4)+'-01-01':anchor.slice(0,7)+'-01',delta*(p==='Year'?12:1));}
 function spendingBudgetHTML(){
- const day=easternToday(),p=spendingPeriod,v=spendingBudgetValues(state.monthlySpendingBudget,day,p,occurrences(day));
- const asOf=dateObj(day).toLocaleDateString('en-CA',{month:'short',day:'numeric'});const dateLabel=(p==='Day'?'Today':p==='Year'?day.slice(0,4):dateObj(day).toLocaleDateString('en-CA',{month:'long',year:'numeric'}))+' · through '+asOf;
+ const now=easternToday(),anchor=spendingAnchor||now,p=spendingPeriod,range=spendingRange(anchor,p,now);
+ // Compute the selected period's limit and count only expenses already due.
+ const v=spendingBudgetValues(state.monthlySpendingBudget,range.end,p,range.future?[]:occurrences(range.cutoff));
+ const label=p==='Year'?anchor.slice(0,4):dateObj(anchor).toLocaleDateString('en-CA',p==='Day'?{month:'short',day:'numeric',year:'numeric'}:{month:'long',year:'numeric'});
+ const asOf=dateObj(now).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+ const dateLabel=range.future?label+' · Future period (actual spending only)':range.current?label+' · through '+asOf:label;
+ const navigation='<div class="spending-nav" role="group" aria-label="Navigate spending budget dates"><button type="button" class="secondary" data-budget-shift="-1" aria-label="Previous '+p.toLowerCase()+'">←</button><strong aria-live="polite">'+esc(label)+'</strong><button type="button" class="secondary" data-budget-shift="1" aria-label="Next '+p.toLowerCase()+'">→</button><button type="button" class="secondary" data-budget-current>Current</button></div>';
  const controls='<div class="spending-period" role="group" aria-label="Spending budget period">'+['Day','Month','Year'].map(k=>'<button type="button" data-spending-period="'+k+'" aria-pressed="'+(p===k)+'" class="'+(p===k?'active':'secondary')+'">'+k+'</button>').join('')+'</div>';
  const color=v.percent>=100?'#dc3545':v.percent>=80?'#e6a023':'#4263eb';
- return '<div class="row spending-budget-head"><h2>Spending Budget</h2>'+controls+'</div><div class="row spending-budget-amount"><div><strong>'+money(v.spent)+'</strong><span class="muted"> / '+(v.configured?money(v.limit):'Not set')+'</span></div><strong>'+(v.configured?v.percent.toFixed(1)+'%':'—')+'</strong></div><div class="spending-budget-track" role="progressbar" aria-label="Budget spent" aria-valuemin="0" aria-valuemax="100" '+(v.configured?'aria-valuenow="'+Math.min(100,Math.max(0,v.percent)).toFixed(1)+'"':'')+'><div style="width:'+Math.min(100,Math.max(0,v.percent))+'%;background:'+color+'"></div></div><div class="row spending-budget-foot"><span class="muted">'+esc(dateLabel)+'</span>'+(v.configured?'<span class="'+(v.remaining<0?'red':'green')+'">'+money(Math.abs(v.remaining))+(v.remaining<0?' over budget':' remaining')+'</span>':'<button type="button" class="secondary" data-go="Settings">Set monthly budget</button>')+'</div>';
+ return '<div class="row spending-budget-head"><h2>Spending Budget</h2>'+navigation+controls+'</div><div class="row spending-budget-amount"><div><strong>'+money(v.spent)+'</strong><span class="muted"> / '+(v.configured?money(v.limit):'Not set')+'</span></div><strong>'+(v.configured?v.percent.toFixed(1)+'%':'—')+'</strong></div><div class="spending-budget-track" role="progressbar" aria-label="Budget spent" aria-valuemin="0" aria-valuemax="100" '+(v.configured?'aria-valuenow="'+Math.min(100,Math.max(0,v.percent)).toFixed(1)+'"':'')+'><div style="width:'+Math.min(100,Math.max(0,v.percent))+'%;background:'+color+'"></div></div><div class="row spending-budget-foot"><span class="muted">'+esc(dateLabel)+'</span>'+(v.configured?'<span class="'+(v.remaining<0?'red':'green')+'">'+money(Math.abs(v.remaining))+(v.remaining<0?' over budget':' remaining')+'</span>':'<button type="button" class="secondary" data-go="Settings">Set monthly budget</button>')+'</div>';
 }
 function spendingBudgetCard(){return '<section class="card" id="spendingBudgetCard" data-as-of="'+easternToday()+'">'+spendingBudgetHTML()+'</section>';}
 function refreshSpendingBudgetDate(){
@@ -2111,6 +2124,7 @@ function bind(){
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(!b)return;
     if(b.dataset.spendingPeriod&&['Day','Month','Year'].includes(b.dataset.spendingPeriod)){spendingPeriod=b.dataset.spendingPeriod;const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
+    if(b.hasAttribute('data-budget-shift')||b.hasAttribute('data-budget-current')){spendingAnchor=b.hasAttribute('data-budget-current')?null:spendingShift(spendingAnchor||easternToday(),spendingPeriod,Number(b.dataset.budgetShift));const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
     if(b.dataset.go)go(b.dataset.go);
     if(b.dataset.edit){
       const [key,id]=b.dataset.edit.split(':');
