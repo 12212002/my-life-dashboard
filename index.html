@@ -1111,6 +1111,7 @@ function notify(s){
 }
 function go(p){
   const changed=p!==page;
+  if(p==='Calendar'&&changed){calView='Week';calAnchor=easternToday();calMonth=calAnchor.slice(0,7);}
   if(p==='To Do'&&changed)workFormOpen=false;
   if(p==='Finances'&&page!=='Finances'){spendingPeriod='Month';spendingAnchor=null;}
   page=p;
@@ -1483,7 +1484,7 @@ function university(){
   })))+(courses.length?passingCards(courses,assessments):'')+(courses.length?card('Add or edit assessment',form('university',idSelect('Course','courseId',courses,x.courseId||courseFilter||'','Select course')+field('Test / assignment name','title',x.title||'','text','required')+field('Due date (optional)','date',x.date||'','date')+number('Weight (%)','weight',x.weight??'')+field('Grade (%) — optional','grade',x.grade??'','text','inputmode="decimal"')))+card('Assessments',`<label>Filter by course<select name="courseFilter"><option value="">All courses</option>${courses.map(c=>`<option value="${esc(c.id)}" ${c.id===courseFilter?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`+table(['Course','Assessment','Due','Weight','Grade','Actions'],assessments.filter(a=>!courseFilter||a.courseId===courseFilter).map(a=>[esc(a.course),esc(a.title),esc(a.date||'—'),a.weight+'%',a.grade===null?'—':a.grade+'%',controls('university',a.id)]))):'<p class="notice">Add your courses first, then select one when adding an assessment.</p>'))
 }
 let workCategoryFilter='All',workFormOpen=false;
-let workFilter='All', calView='Month', calAnchor=today(), txFrom='',txTo='',txCategory='All',linkCategory='All',linkQuery='';
+let workFilter='All', calView='Week', calAnchor=today(), txFrom='',txTo='',txCategory='All',linkCategory='All',linkQuery='';
 function workTaskForm(x,statuses){
  const editing=edit?.key==='work';
  const fields=field('Task','title',x.title||'','text','required')+select('Category','category',['Work','Personal','All'],x.category||'Work')+select('Priority','priority',['Normal','High','Low'],x.priority||'Normal')+field('Due date','date',x.date||'','date')+select('Status','status',statuses,x.status||'To do')+'<label class="work-notes-field">Notes / Follow-up<textarea name="notes" rows="8" placeholder="Enter detailed notes, instructions, file locations and follow-up information...">'+esc(x.notes||'')+'</textarea></label>';
