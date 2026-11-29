@@ -1861,9 +1861,11 @@ function layoutWeekEvents(events){
 }
 function validCalendarColor(value){return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);}
 function calendarEventColor(a){
+  if(a.kind==='work'&&!a.calendarId)return a.category==='Personal'?'#3979cf':'#e37400';
   return validCalendarColor(a.eventColor)?a.eventColor:validCalendarColor(a.color)?a.color:a.kind==='school'?'#188038':a.kind==='work'?'#e37400':'#4285f4';
 }
 function eventColorStyle(a,monthTimed=false){
+  if(a.kind==='work'&&!a.calendarId&&a.category==='All'&&!monthTimed)return 'background:linear-gradient(115deg,#e37400 0%,#e37400 48%,#3979cf 48%,#3979cf 100%);color:#ffffff !important;';
   const bg=calendarEventColor(a);
     const stripe=a.calendarId&&validCalendarColor(a.color)&&validCalendarColor(a.eventColor)&&a.color.toLowerCase()!==bg.toLowerCase()?'border-left:4px solid '+a.color+';':'';
   return monthTimed?'background:transparent;color:var(--calendar-text);':'background:'+bg+';color:'+(bg.toLowerCase()==='#ffffff'?'#000000':'#ffffff')+' !important;'+stripe;
