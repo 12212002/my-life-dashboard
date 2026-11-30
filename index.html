@@ -1116,12 +1116,12 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 <dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle">
   <div class="mylife-ai-head"><div><h2 id="mylifeAiTitle">✦ MyLife AI</h2><small class="muted">Powered by Gemini 3.5 Flash Lite</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Close AI assistant">×</button></div>
   <small id="mylifeAiUsage" class="muted"></small><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter>
-  <div class="mylife-ai-notice"><strong>Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
+  <div class="mylife-ai-notice"><strong>Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. The Gemini Developer API is intended for eligible professional or business development; do not use it for an ineligible purpose. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
   <form id="mylifeAiForm">
     <label for="mylifeAiPrompt">How can I help you today?</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Tell me what you'd like to do…"></textarea>
     <label for="mylifeAiFiles">Attach documents or images (optional)</label><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
     <small class="muted">Up to 5 files, 5 MB each and 10 MB total. University, Finances, To Do, local Calendar and Vehicle entries supported.</small>
-    <label class="mylife-ai-check"><input id="mylifeAiConsent" type="checkbox" required> I understand the privacy notice and authorize sending this request and selected attachments to Google.</label>
+    <label class="mylife-ai-check"><input id="mylifeAiConsent" type="checkbox" required> I am 18 or older, meet Google's API eligibility requirements, and authorize sending this request and selected attachments to Google.</label>
     <button type="submit" id="mylifeAiAnalyze">✦ Analyze / send</button>
   </form>
   <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div id="mylifeAiResult"></div>
@@ -2649,9 +2649,9 @@ try{
       const {installMyLifeAI}=await import('./mylife-ai.js');
       if(session!==generation||!cloudReady)return;
       mylifeAI=installMyLifeAI(app,{ready:()=>cloudReady&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
-      button.click();
+      button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
-    finally{button.disabled=false;if(mylifeAI&&session===generation&&!$('mylifeAiDialog').open)button.click();}
+    finally{button.disabled=false;}
   };
   login.disabled=false;
   login.onclick=async()=>{
