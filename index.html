@@ -1016,6 +1016,7 @@ body.dark #mylifeAiDialog .mylife-ai-brand{background:#2c4164;color:#a6bbff}
 #mylifeAiDialog #mylifeAiResult:not(:empty){margin-bottom:18px}
 @media(max-width:600px){#mylifeAiDialog .mylife-ai-workspace-comparison{grid-template-columns:1fr}#mylifeAiDialog .mylife-ai-preview-board>.mylife-ai-widget{grid-column:1/-1!important}}
 #mylifeAiDialog .mylife-ai-change-list{display:grid;gap:8px;margin-top:12px}
+#mylifeAiDialog .mylife-ai-inference{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px}#mylifeAiDialog .mylife-ai-inference .mylife-ai-actions{margin-top:4px}#mylifeAiDialog .mylife-ai-inference input{min-width:0;max-width:100%;flex:1}
 #mylifeAiDialog .mylife-ai-change{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:8px}
 #mylifeAiDialog .mylife-ai-change>strong{grid-column:1/-1;font-size:13px}
 #mylifeAiDialog .mylife-ai-change-value{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:10px;min-width:0;overflow-wrap:anywhere;font-size:13px;white-space:pre-wrap}
@@ -2444,7 +2445,7 @@ function bind(){
   const root=$('content');
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=2');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -2887,7 +2888,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
    out.kind='assessment';
   }
   if(!exact.length){
-   const group=stem(out.title);const peers=group?distinct(all.filter(x=>stem(x.title)===group),x=>norm(x.title)):[];
+   const group=stem(out.title);const related=group?all.filter(x=>stem(x.title)===group):[];const peers=new Set(related.map(x=>norm(x.title))).size>=2?related:[];
    fill(out,'weight',peers,x=>x.weight,v=>number(v)&&v>=0&&v<=100,n=>n+' assessments of the same numbered type in this course and semester share this weight.',true,'the assessment weight (%)');
   }
   if(out.kind==='grade')requireValue(out.grade,'the grade (%)');
@@ -2901,14 +2902,13 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
  if(out.kind==='task'){
   requireValue(out.title,'the task title');const peers=distinct(rowsFor(data.work||[],out.title),x=>x.id);
   fill(out,'category',peers,x=>x.category,v=>['Work','Personal','All'].includes(v),n=>historical(n,'tasks with this name or numbered pattern'),true,'the task category');
-  fill(out,'priority',peers,x=>x.priority,v=>['Normal','High','Low'].includes(v),n=>historical(n,'tasks with this name or numbered pattern'));
+  fill(out,'priority',peers,x=>x.priority,v=>['Normal','High','Low'].includes(v),n=>historical(n,'tasks with this name or numbered pattern'),peers.length>=2,'the task priority');
   if(missing(out.priority)){out.priority='Normal';inferred.push({field:'priority',value:'Normal',reason:'Default priority; no consistent historical priority was found.'});}
  }
  if(out.kind==='event'){
   requireValue(out.title,'the event title');requireValue(out.date,'the event date');
   const peers=distinct(rowsFor(data.calendar||[],out.title),x=>x.id);
-  fill(out,'time',peers,x=>x.time,timeOK,n=>historical(n,'local events with this name or numbered pattern'));
-  if(missing(out.time))out.time='';
+  fill(out,'time',peers,x=>x.time,v=>v===''||timeOK(v),n=>historical(n,'local events with this name or numbered pattern'),true,'the event time (or explicitly say all-day)');
  }
  if(out.kind==='vehicle'){
   requireValue(out.title,'the service name');requireValue(out.date,'the service date');requireValue(out.amount,'the service cost');
