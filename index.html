@@ -2849,11 +2849,123 @@ function aiValidate(item,data=state){
  if(result.existingId){const before=data[result.key].find(x=>x.id===result.existingId);result.before=clone(before);result.details=details(before,result.record,Object.keys(result.record).filter(k=>!k.endsWith('Id')));}
  return result;
 }
+// Local contextual inference: no dashboard records are sent to the model.
+function aiInfer(item,data=state,calendarRows=googleEvents){
+ if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
+ const out=JSON.parse(JSON.stringify(item)),inferred=[];
+ const norm=v=>typeof v==='string'?v.trim().toLowerCase().replace(/\s+/g,' '):'';
+ const missing=v=>v===undefined||v===null;
+ const stem=v=>{const m=norm(v).match(/^(.+?)[\s#-]+(\d+)$/);return m?m[1].trim():null;};
+ const rowsFor=(rows,name)=>{const n=norm(name),st=stem(name);return n?rows.filter(x=>norm(x.title)===n||(st&&stem(x.title)===st)):[];};
+ const distinct=(rows,key)=>[...new Map(rows.filter(x=>x&&key(x)).map(x=>[key(x),x])).values()];
+ const requireValue=(value,label)=>{if(missing(value)||value==='')throw Error('Please specify '+label+'.');};
+ function fill(target,key,rows,get,valid,reason,required=false,label=key,min=2){
+  if(!missing(target[key]))return;
+  const values=rows.map(get);
+  if(rows.length>=min&&values.every(valid)&&values.every(v=>Object.is(v,values[0]))){target[key]=values[0];inferred.push({field:key,value:values[0],reason:reason(rows.length)});}
+  else if(required)throw Error('Please specify '+label+'. '+(rows.length>=min?'Matching records do not have a consistent value.':'Not enough matching records to infer it safely.'));
+ }
+ const number=v=>typeof v==='number'&&Number.isFinite(v);
+ const dateOK=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+ const timeOK=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+ const typed=v=>typeof v==='string'&&v.trim().length>0;
+ const historical=(n,kind)=>n+' matching '+kind+' have the same value.';
+ if(['grade','assessment'].includes(out.kind)){
+  requireValue(out.course,'the course name');requireValue(out.title,'the assessment title');
+  const semesters=data.semesters||[],courses=data.courses||[];
+  const sid=typed(out.semester)?semesters.filter(x=>norm(x.title)===norm(out.semester)):null;
+  if(sid&&sid.length!==1)throw Error('Specify the exact semester name.');
+  let matches=courses.filter(x=>norm(x.title)===norm(out.course)&&(!sid||x.semesterId===sid[0].id));
+  if(matches.length>1&&!sid){const active=matches.filter(x=>x.semesterId===semesterId);if(active.length===1)matches=active;}
+  if(matches.length!==1)throw Error('Specify the exact course and semester.');
+  const c=matches[0],all=(data.university||[]).filter(x=>x.courseId===c.id),exact=all.filter(x=>norm(x.title)===norm(out.title));
+  if(exact.length>1)throw Error('Multiple matching assessments. Specify the exact existing assessment.');
+  if(out.kind==='assessment'&&exact.length)throw Error('This assessment already exists. Ask to update its grade instead.');
+  if(out.kind==='assessment'&&!typed(out.semester)&&courses.filter(x=>norm(x.title)===norm(out.course)).length>1){const sem=semesters.find(x=>x.id===c.semesterId);if(!sem)throw Error('Specify the semester.');out.semester=sem.title;inferred.push({field:'semester',value:sem.title,reason:'Matched the currently selected semester.'});}
+  if(out.kind==='grade'&&typed(out.semester)){// Legacy grade matching does not accept a semester selector; use scoped assessment edit or create.
+   if(exact.length){const changes={grade:out.grade};return {item:{kind:'edit',section:'university',target:{title:exact[0].title,course:c.title,semester:out.semester},changes},inferred};}
+   out.kind='assessment';
+  }
+  if(!exact.length){
+   const group=stem(out.title);const peers=group?distinct(all.filter(x=>stem(x.title)===group),x=>norm(x.title)):[];
+   fill(out,'weight',peers,x=>x.weight,v=>number(v)&&v>=0&&v<=100,n=>n+' assessments of the same numbered type in this course and semester share this weight.',true,'the assessment weight (%)');
+  }
+  if(out.kind==='grade')requireValue(out.grade,'the grade (%)');
+ }
+ if(['expense','income'].includes(out.kind)){
+  requireValue(out.title,'the transaction title');requireValue(out.amount,'the amount');requireValue(out.date,'the transaction date');
+  const type=out.kind==='income'?'Income':'Expense';
+  const peers=distinct(rowsFor((data.transactions||[]).filter(x=>x.type===type),out.title),x=>x.id);
+  fill(out,'category',peers,x=>x.category,v=>financeCategories(type).includes(v),n=>historical(n,'transactions of this type and name'),true,'the transaction category');
+ }
+ if(out.kind==='task'){
+  requireValue(out.title,'the task title');const peers=distinct(rowsFor(data.work||[],out.title),x=>x.id);
+  fill(out,'category',peers,x=>x.category,v=>['Work','Personal','All'].includes(v),n=>historical(n,'tasks with this name or numbered pattern'),true,'the task category');
+  fill(out,'priority',peers,x=>x.priority,v=>['Normal','High','Low'].includes(v),n=>historical(n,'tasks with this name or numbered pattern'));
+  if(missing(out.priority)){out.priority='Normal';inferred.push({field:'priority',value:'Normal',reason:'Default priority; no consistent historical priority was found.'});}
+ }
+ if(out.kind==='event'){
+  requireValue(out.title,'the event title');requireValue(out.date,'the event date');
+  const peers=distinct(rowsFor(data.calendar||[],out.title),x=>x.id);
+  fill(out,'time',peers,x=>x.time,timeOK,n=>historical(n,'local events with this name or numbered pattern'));
+  if(missing(out.time))out.time='';
+ }
+ if(out.kind==='vehicle'){
+  requireValue(out.title,'the service name');requireValue(out.date,'the service date');requireValue(out.amount,'the service cost');
+  const peers=distinct(rowsFor(data.vehicle||[],out.title),x=>x.id);
+  if(missing(out.next)&&dateOK(out.date)){
+   const interval=x=>dateOK(x.date)&&dateOK(x.next)?(Date.parse(x.next+'T00:00:00Z')-Date.parse(x.date+'T00:00:00Z'))/86400000:NaN;
+   const vals=peers.map(interval);
+   if(vals.length>=2&&vals.every(v=>Number.isInteger(v)&&v>0&&v<=3650&&v===vals[0])){
+    const next=new Date(Date.parse(out.date+'T00:00:00Z')+vals[0]*86400000).toISOString().slice(0,10);
+    out.next=next;inferred.push({field:'next',value:next,reason:peers.length+' matching service records have the same '+vals[0]+'-day interval. Historical estimate only; verify the actual maintenance schedule.'});
+   }
+  }
+ }
+ if(out.kind==='google_event'&&out.action==='create'){
+  const c=out.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Specify the event details.');
+  requireValue(c.title,'the event title');requireValue(c.start,'the start date and time (or all-day date)');
+  const peers=distinct(rowsFor((calendarRows||[]).filter(x=>x.editable&&x.raw?.status!=='cancelled'),c.title),x=>x.calendarId+'/'+x.id);
+  fill(out,'calendar',peers,x=>x.calendarName,typed,n=>historical(n,'matching events in the currently loaded Google Calendar view'),true,'the exact Google Calendar name');
+  if(missing(c.allDay)){if(dateOK(c.start))c.allDay=true;else if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start))c.allDay=false;}
+  const same=peers.filter(x=>norm(x.calendarName)===norm(out.calendar));
+  if(missing(c.end)&&c.allDay===false&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start)&&dateOK(c.start.slice(0,10))&&timeOK(c.start.slice(11))){
+   const durations=same.map(x=>x.raw?.start?.dateTime&&x.raw?.end?.dateTime?(Date.parse(x.raw.end.dateTime)-Date.parse(x.raw.start.dateTime))/60000:NaN);
+   if(durations.length>=2&&durations.every(v=>Number.isInteger(v)&&v>0&&v<=1440&&v===durations[0])){
+    const finish=easternParts(new Date(Date.parse(easternInstant(c.start))+durations[0]*60000));c.end=finish.date+'T'+finish.time;
+    inferred.push({field:'end',value:c.end,reason:same.length+' matching events in this calendar share a '+durations[0]+'-minute duration.'});
+   }
+  }
+  requireValue(c.end,'the event end date/time or duration');
+ }
+ if(out.kind==='workspace'&&['append_note','append_link','append_copy'].includes(out.action)){
+  const type={append_note:'knowledge',append_link:'links',append_copy:'copy'}[out.action];
+  let pages=[];try{pages=JSON.parse(data.workspace?.['workspaceFinalTest.pages']||'[]');}catch{}
+  if(!Array.isArray(pages))pages=[];
+  const candidates=pages.filter(p=>!typed(out.tab)||norm(p.name)===norm(out.tab)).flatMap(p=>(Array.isArray(p.elements)?p.elements:[]).filter(e=>e.type===type&&(!typed(out.box)||norm(e.label)===norm(out.box))).map(e=>({tab:p.name,box:e.label})));
+  // A box can be inferred from an explicit tab, or a tab from an explicit box. Never choose an arbitrary global destination.
+  if((missing(out.tab)||missing(out.box))&&(typed(out.tab)||typed(out.box))&&candidates.length===1){
+   for(const k of ['tab','box'])if(missing(out[k])){out[k]=candidates[0][k];inferred.push({field:k,value:out[k],reason:'Only one compatible destination matches your specified '+(k==='tab'?'box':'tab')+'.'});}
+  }
+  requireValue(out.tab,'the Workspace tab');requireValue(out.box,'the Workspace box');
+ }
+ return {item:out,inferred};
+}
+function aiContextValidate(item,data=state){
+ if(item.kind==='delete_task')return aiTaskDelete(item,data);
+ if(item.kind==='delete_local_event')return aiLocalDelete(item,data);
+ if(item.kind==='google_event'&&item.action==='delete')return aiGoogleValidate(item);
+ const p=aiInfer(item,data),v=p.item.kind==='google_event'?aiGoogleValidate(p.item):aiValidate(p.item,data);
+ if(p.inferred.length)v.inferred=p.inferred;
+ return v;
+}
 let aiGooglePrepared=new Map();
 async function aiPrepare(entries){
  aiGooglePrepared=new Map();const session=googleSession,owner=googleOwner;
- for(const item of entries.filter(x=>x?.kind==='google_event').slice(0,30)){
+ for(const original of entries.filter(x=>x?.kind==='google_event').slice(0,30)){
+  let item=original;
   try{
+   if(original.action==='create')item=aiInfer(original).item;
    if(!aiAvailable()||!googleToken)throw Error('Connect Google Calendar first.');
    if(!['create','edit','delete'].includes(item.action))throw Error('Unsupported Calendar action.');
    const matches=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)&&(item.calendar==='primary'?c.primary:String(c.summary).trim().toLowerCase()===String(item.calendar).trim().toLowerCase()));
@@ -2946,9 +3058,9 @@ async function aiCommit(selected,deleteConfirmed=false){
   }
   if(owner===googleOwner&&saver===cloudSave&&aiAvailable()){aiNavigateResults([v]);refreshActiveEventSearch();notify(v.key==='work'?'Task deleted.':'Event deleted.');}return;
  }
- if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiGoogleValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
+ if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiContextValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
  for(const entry of selected){
-  const normalized=aiValidate(entry.item,next);
+  const normalized=aiContextValidate(entry.item,next);
   if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again. Confirm dependent changes separately.');
   const {key,record,existingId}=normalized;
   const fingerprint=key+(existingId||JSON.stringify(record));if(seen.has(fingerprint))throw Error('Duplicate action.');seen.add(fingerprint);
@@ -2981,9 +3093,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=task-delete-focus2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=context-inference1');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):item.kind==='delete_local_event'?aiLocalDelete(item):item.kind==='delete_task'?aiTaskDelete(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
