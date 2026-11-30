@@ -2337,9 +2337,9 @@ function showAIEligibility(force=false){
  check.checked=false;yes.disabled=true;no.disabled=false;msg.textContent='';
  check.onchange=()=>{yes.disabled=!check.checked;};
  d.oncancel=e=>e.preventDefault();
- const choose=async value=>{if(!cloudReady||value&&!check.checked)return;yes.disabled=no.disabled=check.disabled=true;msg.textContent='Saving preference…';const previous=state.aiConsent,enabled=state.aiEnabled;state.aiConsent=value;state.aiEnabled=value;
- try{await cloudSave(JSON.parse(JSON.stringify(state)),true);if(!cloudReady)return;d.close();render();notify(value?'AI eligibility saved':'AI disabled');}
- catch(e){if(cloudReady){state.aiConsent=previous;state.aiEnabled=enabled;msg.textContent='Unable to save preference. Try again.';check.disabled=false;yes.disabled=!check.checked;no.disabled=false;}}};
+ const choose=async value=>{if(!cloudReady||value&&!check.checked)return;const sessionOwner=googleOwner,savePreference=cloudSave;yes.disabled=no.disabled=check.disabled=true;msg.textContent='Saving preference…';const previous=state.aiConsent,enabled=state.aiEnabled;state.aiConsent=value;state.aiEnabled=value;
+ try{await savePreference(JSON.parse(JSON.stringify(state)),true);if(!cloudReady||sessionOwner!==googleOwner||savePreference!==cloudSave)return;d.close();render();notify(value?'AI eligibility saved':'AI disabled');}
+ catch(e){if(cloudReady&&sessionOwner===googleOwner&&savePreference===cloudSave){state.aiConsent=previous;state.aiEnabled=enabled;msg.textContent='Unable to save preference. Try again.';check.disabled=false;yes.disabled=!check.checked;no.disabled=false;}}};
  check.disabled=false;yes.onclick=()=>choose(true);no.onclick=()=>choose(false);d.showModal();
 }
 function settings(){
@@ -2812,7 +2812,7 @@ async function aiPrepare(entries){
    if(item.action==='edit'){
     const t=item.target||{};if(typeof t.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))throw Error('Specify the exact event title and original date.');
     const events=await googleList('calendars/'+encodeURIComponent(cal.id)+'/events',{timeMin:easternInstant(t.date+'T00:00'),timeMax:easternInstant(shiftDay(t.date,1)+'T00:00'),singleEvents:'true',maxResults:'250',timeZone:calendarZone});
-    const same=events.filter(e=>e.status!=='cancelled'&&String(e.summary).trim().toLowerCase()===t.title.trim().toLowerCase()&&(e.start?.date||easternParts(new Date(e.start.dateTime)).date)===t.date);
+    const same=events.filter(e=>e.status!=='cancelled'&&e.start&&e.end&&String(e.summary).trim().toLowerCase()===t.title.trim().toLowerCase()&&(e.start?.date||easternParts(new Date(e.start.dateTime)).date)===t.date);
     if(same.length!==1)throw Error('No unique matching event. Specify its exact calendar, title and start date.');raw=same[0];if(!raw.etag)throw Error('Cannot safely verify event version.');
    }
    if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
@@ -2845,12 +2845,12 @@ function aiNavigate(dest){
  else if(['semesters','courses','university'].includes(dest.key)){if(dest.key==='semesters'){semesterId=dest.id;courseFilter='';}else{semesterId=dest.record.semesterId;courseFilter=dest.key==='courses'?dest.id:dest.record.courseId;}go('University');}
  else if(['calendar','google'].includes(dest.key)){go('Calendar');calAnchor=(dest.record.date||dest.record.start||easternToday()).slice(0,10);calMonth=calAnchor.slice(0,7);calView='Week';if(dest.calendarId)googleVisible.add(dest.calendarId);render();if(googleToken)googleRefresh();}
  else if(dest.key==='transactions'){txFrom='';txTo='';txCategory='All';go('Finances');}
- else if(dest.key==='work'){workFilter='All';workCategoryFilter='All';go('To Do');}
+ else if(dest.key==='work'){workFilter='All';workCategoryFilter='All';go('To Do');if(dest.record.status==='Done'&&state.hideCompletedTasks)notify('Task updated. Completed tasks are hidden by your Settings preference.');}
  else go(dest.key==='vehicle'?'Vehicle':'Settings');
 }
 function aiNavigateResults(destinations){
- if(!destinations.length)return;aiNavigate(destinations[0]);$('aiResultNavigation')?.remove();if(destinations.length<2)return;
- const panel=document.createElement('div');panel.id='aiResultNavigation';panel.className='card';panel.style.cssText='position:fixed;bottom:16px;right:16px;z-index:200;max-width:calc(100vw - 32px);padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0003';const title=document.createElement('strong');title.textContent='View AI changes';panel.append(title);for(const d of destinations){const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent=d.summary;b.style.cssText='display:block;margin-top:6px;width:100%;white-space:normal';b.onclick=()=>aiNavigate(d);panel.append(b);}const close=document.createElement('button');close.type='button';close.textContent='Close shortcuts';close.className='secondary';close.onclick=()=>panel.remove();panel.append(close);document.body.append(panel);
+ if(!destinations.length)return;try{aiNavigate(destinations[0]);}catch(e){notify('Changes saved. Open the affected page manually.');}$('aiResultNavigation')?.remove();if(destinations.length<2)return;
+ const panel=document.createElement('div');panel.id='aiResultNavigation';panel.className='card';panel.style.cssText='position:fixed;bottom:16px;right:16px;z-index:200;max-width:calc(100vw - 32px);padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0003';const title=document.createElement('strong');title.textContent='View AI changes';panel.append(title);for(const d of destinations){const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent=d.summary;b.style.cssText='display:block;margin-top:6px;width:100%;white-space:normal';b.onclick=()=>{try{aiNavigate(d);}catch(e){notify('Open the affected page manually.');}};panel.append(b);}const close=document.createElement('button');close.type='button';close.textContent='Close shortcuts';close.className='secondary';close.onclick=()=>panel.remove();panel.append(close);document.body.append(panel);
 }
 async function aiCommit(selected){
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
@@ -2867,7 +2867,7 @@ async function aiCommit(selected){
   else{const id=uid();next[key].push({...record,id});normalized.id=id;}
   destinations.push({...normalized,id:existingId||normalized.id});
  }
- const old=state,owner=googleOwner;state=next;try{await cloudSave(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner)return;aiNavigateResults(destinations);
+ const old=state,owner=googleOwner,saver=cloudSave;state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner||saver!==cloudSave)return;aiNavigateResults(destinations);
 }
 
 function lock(msg,restoring=false){
@@ -2889,7 +2889,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=workspace-consent2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=all9-final1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
@@ -2999,7 +2999,7 @@ try{
       cloudSave=(data,strict=false)=>{
         pending++;status.textContent='Saving to cloud…';
         return queue=queue.catch(()=>{}).then(async()=>{
-          if(session!==generation)return;
+          if(session!==generation){if(strict)throw Error('Account session changed.');return;}
           try{await setDoc(ref,{state:data});if(session===generation){failed=false;lastRemote=cloudStateKey(data);}}
           catch(e){if(session===generation){failed=true;notify('Cloud save failed. Export a backup in Settings.');}if(strict)throw e;}
           finally{if(session===generation){pending--;status.textContent=failed?'Save failed — export backup':pending?'Saving to cloud…':'Saved to cloud';}}
