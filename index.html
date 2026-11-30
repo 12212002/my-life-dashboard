@@ -2271,7 +2271,16 @@ function monthWeekHTML(days,month){
 let eventSearch={query:'',from:'',to:'',rows:[],status:'',seq:0,session:-1};
 function resetEventSearch(){eventSearch={query:'',from:'',to:'',rows:[],status:'',seq:eventSearch.seq+1,session:-1};}
 function eventSearchDates(from=eventSearch.from,to=eventSearch.to){const d=easternToday();return {from:from||d,to:to||addMonths(d,36)};}
-function searchEventMatch(a,q){return [a.title,a.calendar,a.notes].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()));}
+function searchEventNormalize(v){return String(v||'').toLowerCase().replace(/&/g,' and ').replace(/\s+/g,' ').trim();}
+function searchCalendarMatch(name,q){
+ const n=searchEventNormalize(name),k=searchEventNormalize(q);
+ if(!n||!k)return false;
+ if(n.includes(k))return true;
+ // Also accept singular/plural variants of a complete calendar name, e.g. Test & Due Dates.
+ const words=v=>v.split(' ').map(w=>w.length>3&&w.endsWith('s')?w.slice(0,-1):w).join(' ');
+ return words(n).includes(words(k));
+}
+function searchEventMatch(a,q){const k=searchEventNormalize(q);return searchCalendarMatch(a.calendar||a.calendarName,q)||[a.title,a.notes,a.description,a.raw?.description,a.raw?.location].some(v=>searchEventNormalize(v).includes(k));}
 function searchGoogleRow(e,cal){
  const all=!!e.start.date,s=all?{date:e.start.date,time:''}:easternParts(new Date(e.start.dateTime));
  const end=all?{date:e.end?.date?shiftDay(e.end.date,-1):s.date,time:''}:e.end?.dateTime?easternParts(new Date(e.end.dateTime)):s;
@@ -2290,7 +2299,7 @@ function eventSearchResults(){
  return '<p class="muted" role="status">'+esc(eventSearch.status||'Enter a search term and select Search.')+'</p>'+ (rows.length?'<div class="tablewrap"><table class="event-search-table"><thead><tr>'+['Event','Date & time (Toronto)','Calendar','Location'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((a,i)=>'<tr data-search-event="'+i+'"><td><button type="button" class="event-search-link" data-search-event="'+i+'">'+esc(a.title)+'</button></td><td>'+esc(searchEventWhen(a))+'</td><td>'+esc(a.calendar)+'</td><td>'+esc(a.notes||'—')+'</td></tr>').join('')+'</tbody></table></div>':'');
 }
 function eventSearchCard(){
- return card('Search events','<form id="eventSearchForm"><div class="formgrid">'+field('Search events','eventQuery',eventSearch.query,'search','required')+field('From (optional)','eventFrom',eventSearch.from,'date')+field('To (optional)','eventTo',eventSearch.to,'date')+'</div><div class="actions"><button type="submit">Search</button><button type="button" class="secondary" id="eventSearchClear">Clear</button></div></form><p class="muted">Searches all connected Google calendars and dashboard events in the selected date range, including recurring occurrences. Leave dates blank to search from today through the next three years.</p><div id="eventSearchResults">'+eventSearchResults()+'</div>');
+ return card('Search events','<form id="eventSearchForm"><div class="formgrid">'+field('Search events','eventQuery',eventSearch.query,'search','required')+field('From (optional)','eventFrom',eventSearch.from,'date')+field('To (optional)','eventTo',eventSearch.to,'date')+'</div><div class="actions"><button type="submit">Search</button><button type="button" class="secondary" id="eventSearchClear">Clear</button></div></form><p class="muted">Search by calendar name or event keywords (title, description or location) across connected Google calendars and dashboard events, including recurring occurrences. Leave dates blank to search from today through the next three years.</p><div id="eventSearchResults">'+eventSearchResults()+'</div>');
 }
 function refreshActiveEventSearch(){const form=$('eventSearchForm');if(page==='Calendar'&&eventSearch.query&&form)runEventSearch(form);}
 function openLocalCalendarEvent(id){
@@ -2309,12 +2318,12 @@ async function runEventSearch(form){
  const show=()=>{if(page==='Calendar'&&$('eventSearchResults'))$('eventSearchResults').innerHTML=eventSearchResults();};
  show();
  if(!googleToken){eventSearch.status=eventSearch.rows.length+' dashboard matches. Connect Google Calendar to search Google events.';show();return;}
- const params={q,timeMin:easternInstant(from+'T00:00'),timeMax:easternInstant(shiftDay(to,1)+'T00:00'),singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone};
+ const params={timeMin:easternInstant(from+'T00:00'),timeMax:easternInstant(shiftDay(to,1)+'T00:00'),singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone};
  let batches;
- try{batches=await Promise.allSettled(googleCalendars.map(async cal=>(await googleList('calendars/'+encodeURIComponent(cal.id)+'/events',params)).filter(e=>e.status!=='cancelled'&&e.start).map(e=>searchGoogleRow(e,cal))));}
+ try{batches=await Promise.allSettled(googleCalendars.map(async cal=>{const path='calendars/'+encodeURIComponent(cal.id)+'/events';const matchesCalendar=searchCalendarMatch(cal.summary,q);const events=await googleList(path,matchesCalendar?params:{...params,q});return events.filter(e=>e.status!=='cancelled'&&e.start).map(e=>searchGoogleRow(e,cal));}));}
  catch(e){batches=[];}
  if(seq!==eventSearch.seq||session!==googleSession||owner!==googleOwner||!cloudReady)return;
- eventSearch.rows.push(...batches.filter(b=>b.status==='fulfilled').flatMap(b=>b.value));
+ const found=batches.filter(b=>b.status==='fulfilled').flatMap(b=>b.value);const unique=new Map();for(const a of found){const key=JSON.stringify([a.calendarId,a.id,a.raw?.originalStartTime?.dateTime||a.raw?.originalStartTime?.date||a.raw?.start?.dateTime||a.raw?.start?.date||a.date]);if(!unique.has(key))unique.set(key,a);}eventSearch.rows.push(...unique.values());
  eventSearch.rows.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
  eventSearch.status=eventSearch.rows.length+' matching events'+(batches.some(b=>b.status==='rejected')?' — some calendars could not be searched.':'')+(googleCalendars.length===0?' — no Google calendars loaded.':'')+'.';
  show();
