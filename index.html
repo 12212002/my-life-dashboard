@@ -2855,11 +2855,11 @@ async function aiPrepare(entries){
  for(const item of entries.filter(x=>x?.kind==='google_event').slice(0,30)){
   try{
    if(!aiAvailable()||!googleToken)throw Error('Connect Google Calendar first.');
-   if(!['create','edit'].includes(item.action))throw Error('Unsupported Calendar action.');
+   if(!['create','edit','delete'].includes(item.action))throw Error('Unsupported Calendar action.');
    const matches=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)&&(item.calendar==='primary'?c.primary:String(c.summary).trim().toLowerCase()===String(item.calendar).trim().toLowerCase()));
    if(matches.length!==1)throw Error('Specify the exact writable calendar name.');
    const cal=matches[0];let raw=null;
-   if(item.action==='edit'){
+   if(item.action==='edit'||item.action==='delete'){
     const t=item.target||{};if(typeof t.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))throw Error('Specify the exact event title and original date.');
     const events=await googleList('calendars/'+encodeURIComponent(cal.id)+'/events',{timeMin:easternInstant(t.date+'T00:00'),timeMax:easternInstant(shiftDay(t.date,1)+'T00:00'),singleEvents:'true',maxResults:'250',timeZone:calendarZone});
     const same=events.filter(e=>e.status!=='cancelled'&&e.start&&e.end&&String(e.summary).trim().toLowerCase()===t.title.trim().toLowerCase()&&(e.start?.date||easternParts(new Date(e.start.dateTime)).date)===t.date);
@@ -2873,10 +2873,15 @@ async function aiPrepare(entries){
 function aiGoogleValidate(item){
  const p=aiGooglePrepared.get(JSON.stringify(item));if(!p||p.error)throw Error(p?.error||'Analyze this Calendar request again.');
  if(p.session!==googleSession||p.owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');
- const c=item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description'].includes(k)))throw Error('Unsupported event field.');
+ const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description'].includes(k)))throw Error('Unsupported event field.');
  if(Object.keys(item).some(k=>!['kind','action','calendar','target','changes'].includes(k)))throw Error('Unsupported Calendar action.');
  const raw=p.raw,local=v=>v?.date||(()=>{const d=easternParts(new Date(v.dateTime));return d.date+'T'+d.time;})();
  const before=raw?{title:raw.summary||'',allDay:!!raw.start.date,start:local(raw.start),end:raw.end.date?shiftDay(raw.end.date,-1):local(raw.end),location:raw.location||'',description:eventDescriptionText(raw.description||'')}:null;
+ if(item.action==='delete'){
+  if(!raw||!raw.etag||raw.recurrence?.length||raw.recurringEventId===raw.id)throw Error('Cannot delete a recurring series or an unverified event.');
+  if(Object.keys(item).some(k=>!['kind','action','calendar','target'].includes(k)))throw Error('Deletion must identify one event only.');
+  return {key:'google',section:'Google Calendar',summary:'Delete '+before.title+' / '+p.cal.summary,record:{...before,calendar:p.cal.summary,occurrence:raw.recurringEventId?'Single recurring occurrence':'Single event'},existingId:raw.id,calendarId:p.cal.id,etag:raw.etag,deleteAction:true};
+ }
  const record={...(before||{}),...c};if(typeof record.allDay!=='boolean')throw Error('Specify whether event is all-day.');
  for(const k of ['title','location','description']){if(record[k]===undefined)record[k]='';if(typeof record[k]!=='string'||record[k].length>(k==='description'?8000:500))throw Error('Invalid event text.');}
  if(!record.title.trim())throw Error('Event title required.');
@@ -2902,9 +2907,35 @@ function aiNavigateResults(destinations){
  if(!destinations.length)return;try{aiNavigate(destinations[0]);}catch(e){notify('Changes saved. Open the affected page manually.');}$('aiResultNavigation')?.remove();if(destinations.length<2)return;
  const panel=document.createElement('div');panel.id='aiResultNavigation';panel.className='card';panel.style.cssText='position:fixed;bottom:16px;right:16px;z-index:200;max-width:calc(100vw - 32px);padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0003';const title=document.createElement('strong');title.textContent='View AI changes';panel.append(title);for(const d of destinations){const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent=d.summary;b.style.cssText='display:block;margin-top:6px;width:100%;white-space:normal';b.onclick=()=>{try{aiNavigate(d);}catch(e){notify('Open the affected page manually.');}};panel.append(b);}const close=document.createElement('button');close.type='button';close.textContent='Close shortcuts';close.className='secondary';close.onclick=()=>panel.remove();panel.append(close);document.body.append(panel);
 }
-async function aiCommit(selected){
+function aiLocalDelete(item,data=state){
+ if(Object.keys(item).some(k=>!['kind','target'].includes(k)))throw Error('Deletion must identify one local event only.');
+ const t=item.target||{};
+ if(Object.keys(t).some(k=>!['title','date'].includes(k))||typeof t.title!=='string'||!t.title.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))throw Error('Specify exact local event title and date.');
+ const matches=data.calendar.filter(e=>String(e.title).trim().toLowerCase()===t.title.trim().toLowerCase()&&e.date===t.date);
+ if(matches.length!==1)throw Error('No unique local event match. Check title and date.');
+ const e=matches[0];return {key:'calendar',section:'Local Calendar',summary:'Delete '+e.title,record:JSON.parse(JSON.stringify(e)),existingId:e.id,deleteAction:true};
+}
+async function aiCommit(selected,deleteConfirmed=false){
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
  const next=JSON.parse(JSON.stringify(state)),seen=new Set(),destinations=[];
+ const deletes=selected.filter(x=>x.item.kind==='delete_local_event'||(x.item.kind==='google_event'&&x.item.action==='delete'));
+ if(deletes.length){
+  if(selected.length!==1||deleteConfirmed!==true)throw Error('Confirm one deletion separately.');
+  const entry=deletes[0],v=entry.item.kind==='google_event'?aiGoogleValidate(entry.item):aiLocalDelete(entry.item,next);
+  if(!v.deleteAction||JSON.stringify(v)!==entry.signature)throw Error('Event changed. Analyze again.');
+  const owner=googleOwner,saver=cloudSave,session=googleSession;
+  if(v.key==='google'){
+   const path='calendars/'+encodeURIComponent(v.calendarId)+'/events/'+encodeURIComponent(v.existingId);
+   const fresh=await googleRequest(path);
+   if(!fresh||fresh.etag!==v.etag||fresh.status==='cancelled'||fresh.recurrence?.length||fresh.id!==v.existingId)throw Error('Event changed or is no longer a single occurrence. Analyze again.');
+   if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
+   await googleRequest(path+'?sendUpdates=none',{method:'DELETE',headers:{'If-Match':v.etag}});
+  }else{
+   const old=state;next.calendar=next.calendar.filter(e=>e.id!==v.existingId);state=next;
+   try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. Check Calendar before retrying.');}
+  }
+  if(owner===googleOwner&&saver===cloudSave&&aiAvailable()){aiNavigateResults([v]);refreshActiveEventSearch();notify('Event deleted.');}return;
+ }
  if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiGoogleValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
  for(const entry of selected){
   const normalized=aiValidate(entry.item,next);
@@ -2940,9 +2971,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=drag-drop1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=calendar-delete1');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):item.kind==='delete_local_event'?aiLocalDelete(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
