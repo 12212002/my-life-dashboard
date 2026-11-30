@@ -991,6 +991,8 @@ body.dark #mylifeAiDialog .mylife-ai-brand{background:#2c4164;color:#a6bbff}
 #mylifeAiDialog .mylife-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #mylifeAiDialog .mylife-ai-actions button:first-child{background:var(--bg);color:var(--text);border:1px solid var(--line)}
 #mylifeAiDialog #mylifeAiAnalyze{width:100%;min-height:44px;margin-top:2px}
+#mylifeAiOpen .ai-shortcut{font:inherit;font-size:11px;opacity:.9;border:1px solid currentColor;border-radius:5px;padding:2px 5px;margin-left:5px;white-space:nowrap}
+@media(pointer:coarse){#mylifeAiOpen .ai-shortcut{display:none}}
 #mylifeAiOpen{background:#4263eb;color:#fff;border:1px solid #4263eb;border-radius:999px}
 body.dark #mylifeAiOpen{background:#2c4164;color:#fff;border-color:#405879}
 #mylifeAiDialog #mylifeAiStatus{font-size:13px;color:var(--muted);white-space:pre-wrap}
@@ -1180,7 +1182,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
-<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen" hidden>✦ AI Assistant</button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
+<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" title="Open MyLife AI (Alt + I)" hidden>✦ AI Assistant <kbd class="ai-shortcut">Alt + I</kbd></button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
@@ -2281,9 +2283,12 @@ function vehicle(){
   return card('Maintenance record',form('vehicle',field('Service / repair','title',x.title||'','text','required')+field('Date','date',x.date||today(),'date','required')+field('Odometer (km, optional)','mileage',x.mileage??'','text','inputmode="numeric" autocomplete="off"')+number('Cost (CAD)','amount',x.amount??'')+field('Next service date','next',x.next||'','date')+field('Notes','notes',x.notes||'')))+`<div class="grid">${metric('Latest recorded mileage',latestVehicleMileage(state.vehicle))}${metric('Total recorded service costs',money(sum(state.vehicle.map(a=>a.amount))))}</div>`+card('Service history',table(['Date','Service','Mileage','Cost','Next service','Notes','Actions'],state.vehicle.map(a=>[esc(a.date),esc(a.title),Number.isFinite(a.mileage)?a.mileage.toLocaleString()+' km':'—',money(a.amount),esc(a.next||'—'),esc(a.notes),controls('vehicle',a.id)])))
 }
 function workspace(){
-  return '<iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=orange-hover-4" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe>';
+  return '<iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=ai-shortcut-1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe>';
 }
+function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]'))return;e.preventDefault();b.click();}
+document.addEventListener('keydown',aiShortcut,true);
 window.dashboardWorkspace={
+  openAIShortcut(sender,e){if(page==='Workspace'&&$('workspaceFrame')?.contentWindow===sender)aiShortcut(e);},
   read(sender){
     if(!cloudReady||page!=='Workspace'||$('workspaceFrame')?.contentWindow!==sender)return null;
     const pages=[{id:'general',name:'General',heading:'General',description:'Your notes, links and custom tools.',elements:[
