@@ -1042,6 +1042,13 @@ body.dark #mylifeAiOpen{background:#2c4164;color:#fff;border-color:#405879}
 .access-management .access-user-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:15px;min-width:0;background:var(--panel)}.access-management .access-identity{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%;flex:1 1 210px}.access-management .access-avatar{width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--muted);display:grid;place-items:center;flex:none;font-size:14px;font-weight:700}.access-management .access-details{min-width:0;flex:1}.access-management .access-email{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:600}.access-management .access-statuses{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.access-management .access-pill{font-size:11px;padding:4px 9px;border-radius:20px;background:var(--bg);color:var(--muted);overflow-wrap:anywhere}.access-management .access-pill.approved{color:#15764d;background:#eaf7ef}.access-management .access-pill.admin{color:#3458ab;background:#ebf0ff}.access-management .access-pill.restricted{color:var(--red);background:var(--bg)}body.dark .access-management .access-pill.approved{color:#82dfb1;background:#1c3c32}body.dark .access-management .access-pill.admin{color:#a7baff;background:#263552}
 .access-management .access-user-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;max-width:100%;margin:0}.access-management .access-user-actions button{font-size:12px;border-radius:24px;white-space:normal;padding:9px 12px}.access-management .access-footer{font-size:12px;color:var(--muted);margin:16px 0 0}.access-management .access-empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.access-management button:disabled{opacity:.6;cursor:wait}
 @media(max-width:650px){.access-management .access-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.access-management .access-user-actions{width:100%;justify-content:flex-start}.access-management .access-user-actions button{flex:1 1 auto}.access-management .access-header{flex-wrap:wrap}.access-management .access-filters label{min-width:min(120px,100%)}.access-management .access-filters button{flex:1}.access-management .access-user-row{padding:12px}}
+
+/* Local dashboard events only: soft fill, accent strip and source icon. */
+.cal-scroll .local-dashboard-event{--local-accent:#4285f4;background:#e7effc;background:color-mix(in srgb,var(--local-accent) 14%,var(--calendar-bg));color:#245da5!important;color:color-mix(in srgb,var(--local-accent) 68%,#102746)!important;box-shadow:inset 3px 0 0 var(--local-accent);padding-left:7px}
+body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color-mix(in srgb,var(--local-accent) 25%,var(--calendar-bg));color:#a8caff!important;color:color-mix(in srgb,var(--local-accent) 46%,#fff)!important}
+.cal-scroll .local-dashboard-event .local-calendar-icon,.cal-scroll .week-banner.local-dashboard-event .local-calendar-icon{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px;flex:none}
+.cal-scroll .month-grid .local-dashboard-event{padding-left:7px}
+@media(max-width:760px){.cal-scroll .local-dashboard-event,.cal-scroll .week-event.local-dashboard-event,.cal-scroll .week-event.local-dashboard-event.compact,.cal-scroll .week-banner.local-dashboard-event{padding-left:5px;box-shadow:inset 2px 0 0 var(--local-accent)}.cal-scroll .local-dashboard-event .local-calendar-icon{width:8px;height:8px;margin-right:2px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -2157,7 +2164,12 @@ function calendarEventColor(a){
   if(a.kind==='work'&&!a.calendarId)return a.category==='Personal'?'#3979cf':'#e37400';
   return validCalendarColor(a.eventColor)?a.eventColor:validCalendarColor(a.color)?a.color:a.kind==='school'?'#188038':a.kind==='work'?'#e37400':'#4285f4';
 }
+function localCalendarIcon(){return '<svg class="local-calendar-icon" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12M6 6v8"/></svg>';}
 function eventColorStyle(a,monthTimed=false){
+  if(!a.calendarId&&a.kind==='event'){
+    const accent=calendarEventColor(a);
+    return '--local-accent:'+accent+';';
+  }
   if(a.kind==='work'&&!a.calendarId&&a.category==='All'&&!monthTimed)return 'background:linear-gradient(115deg,#e37400 0%,#e37400 48%,#3979cf 48%,#3979cf 100%);color:#ffffff !important;';
   const bg=calendarEventColor(a);
     const stripe=a.calendarId&&validCalendarColor(a.color)&&validCalendarColor(a.eventColor)&&a.color.toLowerCase()!==bg.toLowerCase()?'border-left:4px solid '+a.color+';':'';
@@ -2185,11 +2197,12 @@ function calEvent(a,extra='',layout=null){
     if(a.endTime)style+='--event-duration:'+Math.max(16,minutes(a.endTime)-minutes(a.time))+';height:calc(var(--event-duration) * var(--minute-px, 1px));';
     if(layout){const height=Math.max(16,layout.end-layout.start);compact=height<38;style+='left:calc('+layout.left+'% + 1px);right:auto;width:calc('+layout.width+'% - 2px);--event-duration:'+height+';height:calc(var(--event-duration) * var(--minute-px, 1px));min-height:0;box-sizing:border-box;z-index:'+Math.min(layout.layer,30)+';';}
   }
-  const title='<span class="event-title">'+esc(a.title)+'</span>';
+  const local=!a.calendarId&&a.kind==='event';
+  const title='<span class="event-title">'+(local?localCalendarIcon():'')+esc(a.title)+'</span>';
   const time=a.time?'<span class="event-time"><span class="event-time-full">'+esc(googleTimeRange(a.time,a.endTime))+'</span>'+(isWeek?'<span class="event-time-mobile">'+esc(timeLabel(a.time).replace(' AM','a').replace(' PM','p').replace(':00',''))+'</span>':'')+'</span>':'';
   const location=isWeek&&!compact&&a.notes?'<span class="event-location">'+esc(a.notes)+'</span>':'';
-  const content=monthTimed?'<span class="event-dot" style="background:'+calendarEventColor(a)+'"></span>'+time+' '+title:title+time+location;
-  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0?'button':'div')+'>';
+  const content=monthTimed?(local?title+' '+time:'<span class="event-dot" style="background:'+calendarEventColor(a)+'"></span>'+time+' '+title):title+time+location;
+  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0?'button':'div')+'>';
 }
 function clockLine(){
   const p=easternParts(new Date()),[h,m]=p.time.split(':').map(Number),line=document.querySelector('.now-line');
@@ -2227,7 +2240,7 @@ function weekBannerHTML(days){
   const backgrounds=days.map((day,i)=>'<div class="week-banner-cell '+(day===easternToday()?'is-today':'')+'" style="grid-column:'+(i+2)+';grid-row:1 / '+(lanes+1)+'"></div>').join('');
   return '<div class="week-banner-grid" style="grid-template-rows:repeat('+lanes+',24px)"><div class="week-banner-label" style="grid-column:1;grid-row:1 / '+(lanes+1)+'">All day</div>'+backgrounds+bars.map(b=>{
     const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,tag=googleIndex>=0?'button':'div';
-    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+esc(event.title)+'</'+tag+'>';
+    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
   }).join('')+'</div>';
 }
 function monthWeekHTML(days,month){
@@ -2241,7 +2254,7 @@ function monthWeekHTML(days,month){
   }).join('');
   const banners=bars.map(b=>{
     const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,tag=index>=0?'button':'div';
-    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+esc(a.title)+'</'+tag+'>';
+    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
   }).join('');
   return '<div class="month-week" style="grid-template-rows:32px '+(lanes?'repeat('+lanes+',23px) ':'')+'minmax(0,1fr)">'+cells+banners+'</div>';
 }
