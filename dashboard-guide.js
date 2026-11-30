@@ -302,8 +302,8 @@ export const tutorialTopics = [
       ],
       [
         "Review, save and navigation",
-        "New items show only proposed preview; edits Current/Proposed. Confirm selected changes then affected page opens; multiple local destinations have shortcuts. Dismiss does not save.",
-        "Review preview, refine as needed, select changes and Confirm and save. Verify destination/cloud status. Reanalyze if record changed; dependent actions/multiple Workspace edits may need separate confirmation.",
+        "New items show only proposed preview; edits Current/Proposed. Local contextual inference can suggest missing assessment weights, finance categories, task category/priority, local event times, Google calendar/duration from loaded events, next service estimates, and uniquely matched Workspace append destinations. Inferred values are labeled with their evidence; existing records and locally inferred values are not automatically sent to Gemini. Confirm selected changes then affected page opens; multiple local destinations have shortcuts. Dismiss does not save.",
+        "Review preview, verify inferred values or use Edit value and Apply locally, refine as needed, select changes and Confirm and save. If patterns conflict or evidence is missing, supply the requested detail. Local corrections are not included in a new AI request; review them again if you continue the conversation. Verify destination/cloud status. Reanalyze if record changed; dependent actions/multiple Workspace edits may need separate confirmation.",
         "review"
       ],
       [
