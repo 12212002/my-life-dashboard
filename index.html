@@ -2605,7 +2605,7 @@ import { getFirestore, doc, getDocFromServer, setDoc, onSnapshot, collection, ge
 const gate=$('authGate'), message=$('authMessage'), login=$('googleLogin'), status=$('cloudStatus');
 let accessUnsubscribe=null,unsubscribe=null,generation=0,pending=0,failed=false,queue=Promise.resolve(),lastRemote=null;
 
-function aiValidate(item, data=state){
+function aiLegacyValidate(item, data=state){
   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
   const str=(v,max=300)=>typeof v==='string'?v.trim().slice(0,max):'';
   const required=(v,label,max=300)=>{const t=str(v,max);if(!t)throw Error(label+' is missing.');return t;};
@@ -2654,18 +2654,101 @@ function aiValidate(item, data=state){
   }
   return {key,section,record,existingId:existing?.id||'',summary};
 }
-function aiCommit(selected){
-  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
-  const next=JSON.parse(JSON.stringify(state)),seen=new Set();
-  for(const entry of selected){
-    const normalized=aiValidate(entry.item,next);
-    if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again before saving.');
-    const {key,record,existingId}=normalized;
-    const fingerprint=key+JSON.stringify(record);if(seen.has(fingerprint))throw Error('Duplicate suggested entries. Select just one.');seen.add(fingerprint);
-    if(existingId){next[key]=next[key].map(a=>a.id===existingId?{...a,...record}:a);}
-    else next[key].push({...record,id:uid()});
+
+function aiValidate(item,data=state){
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),clone=v=>JSON.parse(JSON.stringify(v)),norm=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+ const text=(v,max=300,empty=false)=>{if(typeof v!=='string'||v.length>max||(!empty&&!v.trim()))throw Error('Missing or invalid text.');return v.trim();};
+ const title=v=>text(v),long=v=>text(v,8000,true),n=(v,min,max)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw Error('Invalid number.');return v;},percent=v=>n(v,0,100),grade=v=>v===null?null:percent(v);
+ const choice=(v,opts)=>{if(!opts.includes(v))throw Error('Invalid option: '+String(v));return v;};
+ const date=(v,optional=false)=>{if(optional&&v==='')return '';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw Error('Invalid date.');return v;},optDate=v=>date(v,true);
+ const time=v=>{if(typeof v!=='string'||(v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))throw Error('Invalid time.');return v;};
+ const amount=v=>{n(v,0,1e9);if(Math.abs(v*100-Math.round(v*100))>1e-5)throw Error('Use at most two decimal places.');return v;};
+ const keys=(v,allowed)=>{if(!obj(v)||Object.keys(v).some(k=>!allowed.includes(k)))throw Error('Unsupported field or action.');};
+ const fields=(v,schema)=>{keys(v,Object.keys(schema));return Object.fromEntries(Object.keys(v).map(k=>[k,schema[k](v[k])]));};
+ const unique=(rows,label)=>{if(rows.length!==1)throw Error(rows.length?'Multiple matches for '+label+'. Specify exact title, date or course.':'No matching '+label+'. Use the exact existing name.');return rows[0];};
+ const list=(v,max,fn)=>{if(!Array.isArray(v)||v.length>max)throw Error('Invalid list.');return v.map(fn);};
+ const details=(before,after,ks)=>ks.filter(k=>JSON.stringify(before?.[k]??null)!==JSON.stringify(after?.[k]??null)).map(field=>({field,before:before?.[field]??null,after:after?.[field]??null}));
+ const sem=name=>unique(data.semesters.filter(x=>norm(x.title)===norm(name)),'semester '+name);
+ const course=(name,semester)=>{const sid=semester?sem(semester).id:null;return unique(data.courses.filter(x=>norm(x.title)===norm(name)&&(!sid||x.semesterId===sid)),'course '+name);};
+ const schemas={transactions:{title,type:v=>choice(v,['Income','Expense']),category:title,amount:v=>{amount(v);if(v<=0)throw Error('Amount must be positive.');return v;},date:v=>date(v),repeat:v=>choice(v,['Once','Weekly','Biweekly','Monthly','Yearly']),end:optDate},work:{title,category:v=>choice(v,['Work','Personal','All']),priority:v=>choice(v,['Normal','High','Low']),date:optDate,status:v=>choice(v,['To do','In progress','Waiting','Done']),notes:long},calendar:{title,date:v=>date(v),time,notes:long,description:long},vehicle:{title,date:v=>date(v),amount,mileage:v=>{if(v===null)return null;n(v,0,1e7);if(!Number.isInteger(v))throw Error('Mileage must be an integer.');return v;},next:optDate,notes:long},semesters:{title},courses:{title,finalWeight:percent,finalGrade:grade},university:{title,grade,weight:percent,date:optDate}};
+ const sections={transactions:'Finances',work:'To Do',calendar:'Local Calendar',vehicle:'Vehicle',semesters:'University',courses:'University',university:'University'};
+ function verify(k,r,id=''){
+  if(k==='transactions'){if(!financeCategories(r.type).includes(r.category)||r.amount<=0||(r.end&&r.end<r.date))throw Error('Invalid transaction category, amount or dates.');if(r.repeat==='Once')r.end='';}
+  if(k==='semesters'&&data.semesters.some(x=>x.id!==id&&norm(x.title)===norm(r.title)))throw Error('Semester already exists.');
+  if(k==='courses'){if(data.courses.some(x=>x.id!==id&&x.semesterId===r.semesterId&&norm(x.title)===norm(r.title)))throw Error('Course already exists.');if(sum(data.university.filter(x=>x.courseId===id).map(x=>Number(x.weight)))+Number(r.finalWeight||0)>100.00001)throw Error('Course weights exceed 100%.');}
+  if(k==='university'){const c=data.courses.find(x=>x.id===r.courseId);if(!c)throw Error('Course not found.');if(data.university.some(x=>x.id!==id&&x.courseId===c.id&&norm(x.title)===norm(r.title)))throw Error('Assessment already exists.');if(sum(data.university.filter(x=>x.courseId===c.id&&x.id!==id).map(x=>Number(x.weight)))+r.weight+Number(c.finalWeight||0)>100.00001)throw Error('Assessment weights exceed 100%.');}
+ }
+ if(!obj(item))throw Error('Invalid suggestion.');
+ if(item.kind==='edit'){
+  keys(item,['kind','section','target','changes']);const key=choice(item.section,Object.keys(schemas)),t=item.target;keys(t,['title','date','course','semester']);title(t.title);if(t.date)date(t.date);
+  if(t.course&&key!=='university'||t.semester&&!['university','courses'].includes(key))throw Error('Invalid record selector.');
+  const cid=t.course?course(t.course,t.semester).id:null,sid=t.semester?sem(t.semester).id:null;
+  const before=unique(data[key].filter(a=>norm(a.title)===norm(t.title)&&(!t.date||a.date===t.date)&&(!cid||a.courseId===cid)&&(!sid||a.semesterId===sid)),t.title);
+  const changes=fields(item.changes,schemas[key]),record={...before,...changes};verify(key,record,before.id);
+  const d=details(before,record,Object.keys(record));if(!d.length)throw Error('No change to save.');
+  return {key,section:sections[key],record,existingId:before.id,before:clone(before),summary:'Edit '+before.title,details:d};
+ }
+ if(['semester','course','assessment'].includes(item.kind)){
+  const key=item.kind==='semester'?'semesters':item.kind==='course'?'courses':'university';let record;
+  if(key==='semesters'){keys(item,['kind','title']);record={title:title(item.title)};}
+  if(key==='courses'){keys(item,['kind','title','semester','finalWeight','finalGrade']);record={title:title(item.title),semesterId:sem(title(item.semester)).id,finalWeight:percent(item.finalWeight??0),finalGrade:grade(item.finalGrade??null)};}
+  if(key==='university'){keys(item,['kind','title','course','semester','weight','grade','date']);const c=course(title(item.course),item.semester);record={title:title(item.title),courseId:c.id,semesterId:c.semesterId,course:c.title,weight:percent(item.weight),grade:grade(item.grade??null),date:optDate(item.date??'')};}
+  verify(key,record);return {key,section:sections[key],record,existingId:'',summary:'Add '+record.title+(item.semester?' / '+item.semester:''),details:details(null,record,Object.keys(record).filter(k=>!k.endsWith('Id')))};
+ }
+ if(item.kind==='preferences'){
+  keys(item,['kind','changes']);const record=fields(item.changes,{opening:v=>n(v,-1e9,1e9),budget:percent,monthlySpendingBudget:amount,theme:v=>choice(v,['light','dark']),hideCompletedTasks:v=>{if(typeof v!=='boolean')throw Error('Invalid preference.');return v;}});
+  const d=details(data,record,Object.keys(record));if(!d.length)throw Error('No preference change.');return {key:'preferences',section:'Settings',record,summary:'Update personal preferences',details:d};
+ }
+ if(item.kind==='workspace'){
+  keys(item,['kind','action','tab','box','changes','boxes','heading','description','position']);
+  const storage=clone(data.workspace||{}),store='workspaceFinalTest.pages';
+  const fallback=[{id:'general',name:'General',heading:'General',description:'Your notes, links and custom tools.',elements:[{id:'legacy-links',type:'links',label:'Quick Links',links:data.links.map(l=>({title:l.title,url:l.url,category:l.category||'General'})),pos:{x:0,y:0,w:6,h:18}},{id:'legacy-notes',type:'knowledge',label:'Knowledge Base',notes:data.knowledge.map(x=>({title:x.title,category:x.category||'General',text:x.notes||''})),pos:{x:6,y:0,w:6,h:18}}]}];
+  const pages=storage[store]?JSON.parse(storage[store]):fallback;
+  if(!Array.isArray(pages)||pages.some(p=>!Array.isArray(p.elements)))throw Error('Workspace requires manual migration.');
+  const action=choice(item.action,['create_tab','edit_tab','add_box','edit_box','move_box','append_note','append_link','append_copy']);
+  const tabName=title(item.tab),same=pages.filter(p=>norm(p.name)===norm(tabName)),ids=new Set(pages.flatMap(p=>[p.id,...p.elements.map(e=>e.id)]));
+  let seq=0;const fresh=()=>{let id;do{id='ai_'+tabName.length+'_'+(seq++);}while(ids.has(id)||Object.keys(storage).some(k=>k.includes(id)));ids.add(id);return id;};
+  const safeUrl=v=>{const u=text(v,2000);if(!/^https?:\/\/[^\s<>"'\\]+$/i.test(u))throw Error('Use a valid HTTP(S) URL.');const authority=u.match(/^https?:\/\/([^/?#]+)/i)?.[1];if(!authority||authority.includes('@'))throw Error('Invalid URL or embedded credentials.');if(typeof URL==='function'){const parsed=new URL(u);if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)throw Error('Invalid URL.');}return u;};
+  const link=v=>{keys(v,['title','url','category']);return {title:title(v.title),url:safeUrl(v.url),category:title(v.category||'General')};};
+  const note=v=>{keys(v,['title','text','category']);return {title:title(v.title),text:text(v.text,8000),category:title(v.category||'General')};};
+  const output=v=>{keys(v,['label','buttonLabel','text']);return {label:title(v.label||'Preview'),buttonLabel:title(v.buttonLabel||'Copy Text'),text:text(v.text,8000)};};
+  const boxFields={label:title,type:v=>choice(v,['links','knowledge','copy','textbox','dropdown','checklist']),links:v=>list(v,30,link),notes:v=>list(v,30,note),outputs:v=>list(v,15,output),text:long,placeholder:long,options:v=>list(v,40,title)};
+  const typeKeys={links:['links'],knowledge:['notes'],copy:['outputs'],textbox:['text','placeholder'],dropdown:['options'],checklist:['options']};
+  function buildBox(v,p){const b=fields(v,boxFields),type=choice(b.type,Object.keys(typeKeys));if(Object.keys(b).some(k=>!['label','type',...typeKeys[type]].includes(k)))throw Error('Fields do not match box type.');const e={id:fresh(),type,label:title(b.label),layout:'full',...b};for(const k of typeKeys[type])if(e[k]===undefined)e[k]=['text','placeholder'].includes(k)?'':[];if(type==='copy'){if(!e.outputs.length)throw Error('Copy box requires text.');e.pickerMode='none';e.placeholders=[];}e.pos={x:0,y:Math.max(0,...p.elements.map(x=>x.pos?x.pos.y+x.pos.h:0)),w:12,h:type==='copy'?Math.min(180,Math.max(24,e.outputs.length*20)):24};return e;}
+  const pos=v=>{keys(v,['x','y','w','h']);const p={x:n(v.x,0,11),y:n(v.y,0,10000),w:n(v.w,1,12),h:n(v.h,6,200)};if(Object.values(p).some(x=>!Number.isInteger(x))||p.x+p.w>12)throw Error('Invalid position.');return p;};
+  let before=null,after,summary;
+  if(action==='create_tab'){if(same.length)throw Error('Tab already exists.');const p={id:fresh(),name:tabName,heading:title(item.heading||tabName),description:text(item.description||'',1000,true),elements:[]};for(const b of list(item.boxes||[],12,x=>x)){const e=buildBox(b,p);if(p.elements.some(x=>norm(x.label)===norm(e.label)))throw Error('Duplicate box title.');p.elements.push(e);}pages.push(p);after=p;summary='Create Workspace tab '+tabName;}
+  else{const p=unique(same,tabName);
+   if(action==='edit_tab'){const c=fields(item.changes,{name:title,heading:title,description:v=>text(v,1000,true)});if(c.name&&pages.some(x=>x!==p&&norm(x.name)===norm(c.name)))throw Error('Tab already exists.');before={name:p.name,heading:p.heading,description:p.description};Object.assign(p,c);after={name:p.name,heading:p.heading,description:p.description};summary='Edit tab '+tabName;}
+   else if(action==='add_box'){const e=buildBox(item.changes,p);if(p.elements.some(x=>norm(x.label)===norm(e.label)))throw Error('Box already exists.');p.elements.push(e);after=e;summary='Add box to '+tabName;}
+   else{const e=unique(p.elements.filter(x=>norm(x.label)===norm(title(item.box))),item.box);before=clone(e);
+    if(action==='move_box'){const q=pos(item.position);if(p.elements.some(x=>x!==e&&x.pos&&q.x<x.pos.x+x.pos.w&&x.pos.x<q.x+q.w&&q.y<x.pos.y+x.pos.h&&x.pos.y<q.y+q.h))throw Error('Position overlaps another box.');e.pos=q;}
+    else if(action.startsWith('append_')){const config={append_note:['knowledge','notes',note],append_link:['links','links',link],append_copy:['copy','outputs',output]}[action];if(e.type!==config[0])throw Error('Wrong box type.');const value=config[2](item.changes);e[config[1]]=[...(e[config[1]]||[]),value];}
+    else{const allowed={label:title};for(const k of typeKeys[e.type]||[])allowed[k]=boxFields[k];const c=fields(item.changes,allowed);if(c.label&&p.elements.some(x=>x!==e&&norm(x.label)===norm(c.label)))throw Error('Box already exists.');if(e.type==='copy'&&c.outputs&&!c.outputs.length)throw Error('Copy box requires text.');Object.assign(e,c);}
+    after=clone(e);summary='Edit '+tabName+' / '+item.box;}
   }
-  state=next;save();render();
+  storage[store]=JSON.stringify(pages);if(storage[store].length>600000)throw Error('Workspace would become too large.');
+  if(JSON.stringify(before)===JSON.stringify(after))throw Error('No Workspace change.');
+  return {key:'workspace',section:'Workspace',record:storage,summary,details:[{field:'Workspace change',before,after}]};
+ }
+ const result=aiLegacyValidate(item,data);
+ if(result.existingId){const before=data[result.key].find(x=>x.id===result.existingId);result.before=clone(before);result.details=details(before,result.record,Object.keys(result.record).filter(k=>!k.endsWith('Id')));}
+ return result;
+}
+function aiCommit(selected){
+ if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
+ const next=JSON.parse(JSON.stringify(state)),seen=new Set();
+ for(const entry of selected){
+  const normalized=aiValidate(entry.item,next);
+  if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again. Confirm dependent changes separately.');
+  const {key,record,existingId}=normalized;
+  const fingerprint=key+(existingId||JSON.stringify(record));if(seen.has(fingerprint))throw Error('Duplicate action.');seen.add(fingerprint);
+  if(key==='workspace'){next.workspace=record;continue;}
+  if(key==='preferences'){Object.assign(next,record);continue;}
+  if(existingId){next[key]=next[key].map(a=>a.id===existingId?{...a,...record}:a);if(key==='courses')next.university=next.university.map(a=>a.courseId===existingId?{...a,course:record.title}:a);}
+  else next[key].push({...record,id:uid()});
+ }
+ state=next;save();render();
 }
 
 function lock(msg,restoring=false){
@@ -2686,7 +2769,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=attachments2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=expanded1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
       button.disabled=false;button.click();
