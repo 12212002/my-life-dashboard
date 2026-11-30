@@ -47,12 +47,35 @@ export function installMyLifeAI(app, bridge) {
   function updateUsage() { const n=usage(); $("mylifeAiUsage").textContent=n+" / 500 requests this month (this browser)"; $("mylifeAiMeter").value=Math.min(n,500); }
   function charge() { if(usage()>=500)throw Error("Monthly browser allowance reached."); localStorage.setItem(usageKey(),String(usage()+1)); updateUsage(); }
   function reset() { clearDrag();epoch++;busy=false;history=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Tell me what you’d like to do…";submit.textContent="✦ Analyze / send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent=""; }
-  function close() {reset();if(dialog.open)dialog.close();}
-  function dismiss(){clearDrag();if(dialog.open)dialog.close();}
+  function close() {openingFocus++;reset();if(dialog.open)dialog.close();}
+  function dismiss(){openingFocus++;clearDrag();if(dialog.open)dialog.close();}
   let sessionOwner="";
-  $("mylifeAiOpen").onclick=()=>{if(!bridge.ready())return;if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}updateUsage();if(!dialog.open)dialog.showModal();prompt.focus({preventScroll:true});prompt.scrollIntoView({block:"nearest",inline:"nearest"});};
+  let openingFocus=0;
+  function openAssistant(){
+    if(!bridge.ready())return;
+    if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}
+    updateUsage();form.hidden=false;
+    if(!dialog.open)dialog.showModal();
+    const token=++openingFocus;
+    const focusPrompt=()=>{
+      if(token!==openingFocus||!dialog.open||!bridge.ready())return;
+      const current=document.activeElement;
+      if(current===prompt)return;
+      if(current&&dialog.contains(current)&&current!==dialog&&current!==$("mylifeAiClose"))return;
+      prompt.focus({preventScroll:true});
+      if(document.activeElement===prompt){prompt.setSelectionRange(prompt.value.length,prompt.value.length);prompt.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});}
+    };
+    prompt.focus({preventScroll:true});
+    prompt.setSelectionRange(prompt.value.length,prompt.value.length);
+    prompt.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    requestAnimationFrame(()=>{focusPrompt();requestAnimationFrame(focusPrompt);});
+    setTimeout(focusPrompt,100);
+  }
+  $("mylifeAiOpen").onclick=openAssistant;
   $("mylifeAiClose").onclick=dismiss;
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
+  dialog.addEventListener("pointerdown",()=>{openingFocus++;},true);
+  dialog.addEventListener("keydown",()=>{openingFocus++;},true);
   let backdropDown=false;const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};dialog.addEventListener("pointerdown",e=>{backdropDown=outside(e);});dialog.addEventListener("click",e=>{if(backdropDown&&outside(e))dismiss();backdropDown=false;});
   prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!busy)form.requestSubmit();}});
   function getModel(){
