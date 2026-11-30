@@ -2900,7 +2900,7 @@ function aiNavigate(dest){
  else if(['semesters','courses','university'].includes(dest.key)){if(dest.key==='semesters'){semesterId=dest.id;courseFilter='';}else{semesterId=dest.record.semesterId;courseFilter=dest.key==='courses'?dest.id:dest.record.courseId;}go('University');}
  else if(['calendar','google'].includes(dest.key)){go('Calendar');calAnchor=(dest.record.date||dest.record.start||easternToday()).slice(0,10);calMonth=calAnchor.slice(0,7);calView='Week';if(dest.calendarId)googleVisible.add(dest.calendarId);render();if(googleToken)googleRefresh();}
  else if(dest.key==='transactions'){txFrom='';txTo='';txCategory='All';go('Finances');}
- else if(dest.key==='work'){workFilter='All';workCategoryFilter='All';go('To Do');if(dest.record.status==='Done'&&state.hideCompletedTasks)notify('Task updated. Completed tasks are hidden by your Settings preference.');}
+ else if(dest.key==='work'){workFilter='All';workCategoryFilter='All';go('To Do');if(!dest.deleteAction&&dest.record.status==='Done'&&state.hideCompletedTasks)notify('Task updated. Completed tasks are hidden by your Settings preference.');}
  else go(dest.key==='vehicle'?'Vehicle':'Settings');
 }
 function aiNavigateResults(destinations){
@@ -2915,14 +2915,24 @@ function aiLocalDelete(item,data=state){
  if(matches.length!==1)throw Error('No unique local event match. Check title and date.');
  const e=matches[0];return {key:'calendar',section:'Local Calendar',summary:'Delete '+e.title,record:JSON.parse(JSON.stringify(e)),existingId:e.id,deleteAction:true};
 }
+function aiTaskDelete(item,data=state){
+ if(!item||item.kind!=='delete_task'||Object.keys(item).some(k=>!['kind','target'].includes(k)))throw Error('Deletion must identify one task only.');
+ const t=item.target;
+ if(!t||typeof t!=='object'||Array.isArray(t)||Object.keys(t).some(k=>!['title','date','category'].includes(k))||typeof t.title!=='string'||!t.title.trim())throw Error('Specify the exact task title.');
+ if(Object.hasOwn(t,'date')&&(typeof t.date!=='string'||(t.date!==''&&(!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||!Number.isFinite(Date.parse(t.date+'T00:00:00Z'))||new Date(t.date+'T00:00:00Z').toISOString().slice(0,10)!==t.date))))throw Error('Specify a valid original due date or omit it.');
+ if(Object.hasOwn(t,'category')&&!['Work','Personal','All'].includes(t.category))throw Error('Invalid task category.');
+ const matches=data.work.filter(e=>String(e.title).trim().toLowerCase()===t.title.trim().toLowerCase()&&(!Object.hasOwn(t,'date')||(e.date||'')===t.date)&&(!Object.hasOwn(t,'category')||(e.category||'Work')===t.category));
+ if(matches.length!==1||!matches[0].id)throw Error('No unique task match. Specify exact title, due date and category if needed.');
+ const e=matches[0];return {key:'work',section:'To Do',summary:'Delete '+e.title,record:JSON.parse(JSON.stringify(e)),existingId:e.id,deleteAction:true};
+}
 async function aiCommit(selected,deleteConfirmed=false){
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
  const next=JSON.parse(JSON.stringify(state)),seen=new Set(),destinations=[];
- const deletes=selected.filter(x=>x.item.kind==='delete_local_event'||(x.item.kind==='google_event'&&x.item.action==='delete'));
+ const deletes=selected.filter(x=>x.item.kind==='delete_task'||x.item.kind==='delete_local_event'||(x.item.kind==='google_event'&&x.item.action==='delete'));
  if(deletes.length){
   if(selected.length!==1||deleteConfirmed!==true)throw Error('Confirm one deletion separately.');
-  const entry=deletes[0],v=entry.item.kind==='google_event'?aiGoogleValidate(entry.item):aiLocalDelete(entry.item,next);
-  if(!v.deleteAction||JSON.stringify(v)!==entry.signature)throw Error('Event changed. Analyze again.');
+  const entry=deletes[0],v=entry.item.kind==='google_event'?aiGoogleValidate(entry.item):entry.item.kind==='delete_task'?aiTaskDelete(entry.item,next):aiLocalDelete(entry.item,next);
+  if(!v.deleteAction||JSON.stringify(v)!==entry.signature)throw Error('Record changed. Analyze again.');
   const owner=googleOwner,saver=cloudSave,session=googleSession;
   if(v.key==='google'){
    const path='calendars/'+encodeURIComponent(v.calendarId)+'/events/'+encodeURIComponent(v.existingId);
@@ -2931,10 +2941,10 @@ async function aiCommit(selected,deleteConfirmed=false){
    if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
    await googleRequest(path+'?sendUpdates=none',{method:'DELETE',headers:{'If-Match':v.etag}});
   }else{
-   const old=state;next.calendar=next.calendar.filter(e=>e.id!==v.existingId);state=next;
-   try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. Check Calendar before retrying.');}
+   const old=state;next[v.key]=next[v.key].filter(e=>e.id!==v.existingId);state=next;
+   try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. Check the affected page before retrying.');}
   }
-  if(owner===googleOwner&&saver===cloudSave&&aiAvailable()){aiNavigateResults([v]);refreshActiveEventSearch();notify('Event deleted.');}return;
+  if(owner===googleOwner&&saver===cloudSave&&aiAvailable()){aiNavigateResults([v]);refreshActiveEventSearch();notify(v.key==='work'?'Task deleted.':'Event deleted.');}return;
  }
  if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiGoogleValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
  for(const entry of selected){
@@ -2971,9 +2981,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=calendar-delete1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=task-delete1');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):item.kind==='delete_local_event'?aiLocalDelete(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):item.kind==='delete_local_event'?aiLocalDelete(item):item.kind==='delete_task'?aiTaskDelete(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
