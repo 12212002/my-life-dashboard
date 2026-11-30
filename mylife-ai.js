@@ -6,7 +6,7 @@ export function installMyLifeAI(app, bridge) {
   const $ = id => document.getElementById(id);
   const dialog = $("mylifeAiDialog"), form = $("mylifeAiForm"), result = $("mylifeAiResult"), status = $("mylifeAiStatus");
   const input = $("mylifeAiFiles"), prompt = $("mylifeAiPrompt"), submit = $("mylifeAiAnalyze");
-  let model, busy = false, epoch = 0, proposals = [], reviewed = [], reviewOwner = "";
+  let model, appCheckInitialized=false, busy = false, epoch = 0, proposals = [], reviewed = [], reviewOwner = "";
   const monthKey = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit"}).format(new Date());
   const usageKey = () => "mylife.ai.usage."+bridge.owner()+"."+monthKey();
   function usage() { try {return Math.max(0,Number(localStorage.getItem(usageKey()))||0);} catch {return 0;} }
@@ -19,7 +19,7 @@ export function installMyLifeAI(app, bridge) {
   dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
   function getModel(){
     if(!model){
-      initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider("6Ldw4jguAAAAAKJmH52CCcd0PwtQTJVltBZOBZT1"),isTokenAutoRefreshEnabled:true});
+      if(!appCheckInitialized){initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider("6Ldw4jguAAAAAKJmH52CCcd0PwtQTJVltBZOBZT1"),isTokenAutoRefreshEnabled:true});appCheckInitialized=true;}
       model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:"gemini-3.5-flash-lite",generationConfig:{responseMimeType:"application/json",maxOutputTokens:8192}});
     }
     return model;
