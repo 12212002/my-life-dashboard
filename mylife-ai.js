@@ -50,7 +50,7 @@ export function installMyLifeAI(app, bridge) {
   function close() {reset();if(dialog.open)dialog.close();}
   function dismiss(){clearDrag();if(dialog.open)dialog.close();}
   let sessionOwner="";
-  $("mylifeAiOpen").onclick=()=>{if(!bridge.ready())return;if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}updateUsage();if(!dialog.open)dialog.showModal();};
+  $("mylifeAiOpen").onclick=()=>{if(!bridge.ready())return;if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}updateUsage();if(!dialog.open)dialog.showModal();prompt.focus({preventScroll:true});prompt.scrollIntoView({block:"nearest",inline:"nearest"});};
   $("mylifeAiClose").onclick=dismiss;
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
   let backdropDown=false;const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};dialog.addEventListener("pointerdown",e=>{backdropDown=outside(e);});dialog.addEventListener("click",e=>{if(backdropDown&&outside(e))dismiss();backdropDown=false;});
