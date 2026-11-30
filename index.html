@@ -2246,13 +2246,13 @@ function links(){
   const x=current('links');
   return card('Add bookmark',form('links',field('Name','title',x.title||'','text','required')+field('Website URL','url',x.url||'','url','required')+field('Category','category',x.category||'General')))+card('Your links',`<div class="filterbar">${field('Search links','linkQuery',linkQuery,'search')}${select('Category','linkCategory',['All',...new Set(state.links.map(a=>a.category).filter(Boolean))],linkCategory)}<button class="secondary" data-clear-links>Clear filters</button></div><div id="linkRows">${linkRows()}</div>`)
 }
-let accessAdmin=false,accessAdminLoad=null,accessFilter='active';
+let accessOwner=false,accessAdmin=false,accessAdminLoad=null,accessFilter='active';
 let mylifeAI=null;
 function aiAvailable(){return cloudReady&&accessAdmin&&state.aiEnabled!==false;}
 function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();}
 
 function settings(){
-  return (accessAdmin?card('AI Assistant — administrator pilot','<p class="muted">Enable or disable Gemini for your administrator account across devices. Other users do not have AI access during this pilot. Regular dashboard functions remain available.</p><button type="button" id="toggleMyLifeAI" class="secondary" aria-pressed="'+(state.aiEnabled!==false)+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">For a project-wide API shutdown, disable Firebase AI Logic in Google Cloud. This control does not revoke API credentials.</p>'):'')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke access. Revoking preserves data. Delete User Data is available after revocation.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
+  return (accessAdmin?card('AI Assistant — administrator pilot','<p class="muted">Enable or disable Gemini for your administrator account across devices. Other users do not have AI access during this pilot. Regular dashboard functions remain available.</p><button type="button" id="toggleMyLifeAI" class="secondary" aria-pressed="'+(state.aiEnabled!==false)+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">For a project-wide API shutdown, disable Firebase AI Logic in Google Cloud. This control does not revoke API credentials.</p>'):'')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke ordinary user access. Revoking preserves data. Only the owner can change roles or permanently delete other users’ data.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><p><strong>Your role: </strong>'+(accessOwner?'Owner':'Administrator')+'</p><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -2638,7 +2638,7 @@ function lock(msg,restoring=false){
   mylifeAI?.close();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
-  accessAdmin=false;accessAdminLoad=null;accessFilter='active';$('accessRequestPanel').hidden=true;
+  accessOwner=false;accessAdmin=false;accessAdminLoad=null;accessFilter='active';$('accessRequestPanel').hidden=true;
   googleDisconnect(false);
   cloudReady=false;cloudSave=null;
   document.body.classList.remove('authenticated');
@@ -2702,17 +2702,25 @@ try{
         const ordered=result.docs.filter(entry=>{const s=entry.data().status;return accessFilter==='all'||(accessFilter==='active'&&['pending','approved'].includes(s))||(accessFilter==='revoked'&&['revoked','denied'].includes(s))||(accessFilter==='deleted'&&s==='deleted');}).sort((a,b)=>(a.data().status==='pending'?0:1)-(b.data().status==='pending'?0:1)||String(a.data().email).localeCompare(String(b.data().email)));
         if(!ordered.length){panel.textContent='No users in this view.';return;}
         for(const entry of ordered){
-          const rec=entry.data(),row=document.createElement('div');row.className='access-user-row';
-          const label=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');name.textContent=rec.email;meta.textContent=' · '+({approved:'Approved',pending:'Pending',denied:'Denied',revoked:'Revoked',deleted:'Deleted'}[rec.status]||rec.status);label.append(name,meta);row.append(label);
+          const rec=entry.data(),protectedOwner=rec.email==='ggparise100@gmail.com',isAdminRole=rec.role==='admin',row=document.createElement('div');row.className='access-user-row';
+          const label=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');name.textContent=rec.email;meta.textContent=' · '+({approved:'Approved',pending:'Pending',denied:'Denied',revoked:'Revoked',deleted:'Deleted'}[rec.status]||rec.status)+' · '+(protectedOwner?'Owner':isAdminRole?'Administrator':'User');label.append(name,meta);row.append(label);
           const actions=document.createElement('div');actions.className='actions';
           const action=(title,fn,danger=false)=>{const b=document.createElement('button');b.type='button';b.className=danger?'danger':'secondary';b.textContent=title;b.onclick=async()=>{if(session!==generation||!accessAdmin)return;for(const btn of actions.querySelectorAll('button'))btn.disabled=true;try{const changed=await fn();if(changed===false)return;if(session===generation){notify('Access management updated');await accessAdminLoad();}}catch(e){notify('Action failed: '+(e.code||e.message));}finally{for(const btn of actions.querySelectorAll('button'))btn.disabled=false;}};actions.append(b);};
+          if(accessOwner&&!protectedOwner&&(isAdminRole||rec.status==='approved'))action(isAdminRole?'Demote to User':'Promote to Administrator',async()=>{
+            const previousRole=isAdminRole?'admin':'user',newRole=isAdminRole?'user':'admin';
+            if(!confirm((isAdminRole?'Demote ':'Promote ')+rec.email+'?'))return false;
+            const audit=doc(collection(db,'roleAudit'));
+            await runTransaction(db,async tx=>{const current=await tx.get(entry.ref);if(!current.exists())throw Error('User no longer exists.');const value=current.data();if(value.email==='ggparise100@gmail.com'||(value.role||'user')!==previousRole||(newRole==='admin'&&value.status!=='approved'))throw Error('User status or role changed. Refresh and retry.');tx.update(entry.ref,{role:newRole,roleChangedAt:serverTimestamp(),roleChangedBy:user.uid,roleAuditId:audit.id});tx.set(audit,{userId:entry.id,previousRole,newRole,changedBy:user.uid,changedAt:serverTimestamp()});});
+          });
+          if(!protectedOwner&&!isAdminRole){
           if(rec.status!=='approved')action('Approve',()=>updateDoc(entry.ref,{status:'approved'}));
           if(rec.status==='pending')action('Deny',async()=>{if(!confirm('Deny access to '+rec.email+'?'))return false;await updateDoc(entry.ref,{status:'denied'});},true);
           if(rec.status==='approved')action('Revoke Access',async()=>{if(!confirm('Revoke access for '+rec.email+'? Their data will be preserved.'))return false;await updateDoc(entry.ref,{status:'revoked'});},true);
-          if(rec.status==='revoked'||rec.status==='denied')action('Delete User Data',async()=>{
+          if(accessOwner&&(rec.status==='revoked'||rec.status==='denied'))action('Delete User Data',async()=>{
             if(prompt('Permanently delete dashboard data for '+rec.email+'? Type DELETE to confirm.')!=='DELETE')return false;
             await runTransaction(db,async tx=>{const current=await tx.get(entry.ref);if(!current.exists()||!['revoked','denied'].includes(current.data().status))throw Error('Revoke access first.');tx.delete(doc(db,'users',entry.id,'dashboard','state'));tx.update(entry.ref,{status:'deleted'});});
           },true);
+          }
           row.append(actions);panel.append(row);
         }
       }catch(e){if(session===generation&&panel===$('accessAdminRows'))panel.textContent='Access management unavailable: '+(e.code||e.message);}
@@ -2731,8 +2739,8 @@ try{
       const ownerPromise=isOwner();
       const requestPromise=getDocFromServer(requestRef(user)).then(value=>({value}),error=>({error}));
       const statePromise=getDocFromServer(ref).then(value=>({value}),error=>({error}));
-      const owner=await ownerPromise;if(session!==generation)return;
-      if(!owner){try{const result=await requestPromise;if(result.error)throw result.error;const req=result.value;if(session!==generation)return;if(!req.exists()||req.data().status!=='approved'){showRequestGate(user,req.exists()?req.data():null);return;}}catch(e){if(session!==generation)return;if(e.code!=='permission-denied')throw e;/* Existing rules may not yet support requests. */}}
+      const owner=await ownerPromise;let delegatedAdmin=false;if(session!==generation)return;
+      if(!owner){try{const result=await requestPromise;if(result.error)throw result.error;const req=result.value;if(session!==generation)return;if(!req.exists()||req.data().status!=='approved'){showRequestGate(user,req.exists()?req.data():null);return;}delegatedAdmin=req.data().role==='admin'&&req.data().email===user.email;}catch(e){if(session!==generation)return;if(e.code!=='permission-denied')throw e;/* Existing rules may not yet support requests. */}}
       const stateResult=await statePromise;
       if(session!==generation)return;
       if(stateResult.error)throw stateResult.error;
@@ -2748,8 +2756,8 @@ try{
       lastRemote=cloudStateKey(state);
       const financeMigrated=normalizeFinanceCategories(state);
       migrateUniversity();page='Home';pending=0;failed=false;queue=Promise.resolve();
-      cloudReady=true;accessAdmin=owner;if(owner)setupAccessAdmin(user,session);
-      if(!owner){accessUnsubscribe=onSnapshot(requestRef(user),{includeMetadataChanges:true},snap=>{if(session!==generation||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;if(!snap.exists()||snap.data().status!=='approved'){generation++;if(unsubscribe){unsubscribe();unsubscribe=null;}if(accessUnsubscribe){accessUnsubscribe();accessUnsubscribe=null;}googleForget();lock('Access revoked.');showRequestGate(user,snap.exists()?snap.data():null);}},()=>{});}
+      cloudReady=true;accessOwner=owner;accessAdmin=owner||delegatedAdmin;if(accessAdmin)setupAccessAdmin(user,session);
+      if(!owner){accessUnsubscribe=onSnapshot(requestRef(user),{includeMetadataChanges:true},snap=>{if(session!==generation||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;if(!snap.exists()||snap.data().status!=='approved'){generation++;if(unsubscribe){unsubscribe();unsubscribe=null;}if(accessUnsubscribe){accessUnsubscribe();accessUnsubscribe=null;}googleForget();lock('Access revoked.');showRequestGate(user,snap.exists()?snap.data():null);return;}const nextAdmin=snap.data().role==='admin'&&snap.data().email===user.email;if(nextAdmin!==accessAdmin){accessAdmin=nextAdmin;if(nextAdmin)setupAccessAdmin(user,session);else{accessAdminLoad=null;mylifeAI?.close();}syncAIControl();if(page==='Settings')render();}},()=>{if(session===generation&&accessAdmin){accessAdmin=false;accessAdminLoad=null;syncAIControl();if(page==='Settings')render();}});}
       cloudSave=data=>{
         pending++;status.textContent='Saving to cloud…';
         queue=queue.catch(()=>{}).then(async()=>{
