@@ -1051,6 +1051,8 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 @media(max-width:760px){.cal-scroll .local-dashboard-event,.cal-scroll .week-event.local-dashboard-event,.cal-scroll .week-event.local-dashboard-event.compact,.cal-scroll .week-banner.local-dashboard-event{padding-left:5px;box-shadow:inset 2px 0 0 var(--local-accent)}.cal-scroll .local-dashboard-event .local-calendar-icon{width:8px;height:8px;margin-right:2px}}
 
 .cal-scroll button.local-dashboard-event{cursor:pointer;font-weight:400;border-radius:5px}.cal-scroll button.week-banner.local-dashboard-event{font-weight:600;border-radius:4px}.cal-scroll button.local-dashboard-event:focus-visible{outline:2px solid var(--local-accent);outline-offset:-2px}.cal-scroll button.local-dashboard-event:hover{filter:brightness(.95)}
+
+.home-agenda-event.home-agenda-local{grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;border:1px solid var(--agenda-local-accent,#4285f4);border-radius:9px;padding:9px 11px;background:var(--panel);min-width:0}.home-agenda-local-icon{display:flex;align-items:center;justify-content:center;color:var(--agenda-local-accent,#4285f4)}.home-agenda-local-icon svg{width:16px;height:16px;display:block}.home-agenda-local>div{min-width:0}@media(max-width:480px){.home-agenda-event.home-agenda-local{padding:7px 8px;gap:7px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1471,13 +1473,18 @@ function homeAgendaTime(a){
  const s=fmt(a.time),e=a.endTime?fmt(a.endTime):null;
  return (e?s.clock+(s.period!==e.period?' '+s.period:'')+' – '+e.clock+' '+e.period:s.clock+' '+s.period)+span;
 }
+function homeAgendaEventHTML(a){
+ const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div>';
+ if(a.calendarId)return '<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+accent+'"></span>'+details+'</div>';
+ return '<div class="home-agenda-event home-agenda-local" style="--agenda-local-accent:'+accent+'"><span class="home-agenda-local-icon" aria-hidden="true">'+localCalendarIcon()+'</span>'+details+'</div>';
+}
 function homeAgendaHTML(upcoming){
  const message=homeAgendaLoading?'Loading Google Calendar events…':homeAgendaStatus||(!googleToken?'Connect Google Calendar to see your upcoming Google events.':'Next 7 days, including today.');
  const from=easternToday(),groups=homeAgendaGroups(upcoming,from);
  const year=homeDateHeader(from).replace(/^Date - /,'');
  return '<div class="home-agenda-meta"><span class="muted">'+esc(message)+'</span><span class="muted"> '+esc(year)+'</span></div>'+(!googleToken?'<button type="button" class="secondary" data-go="Calendar">Open Calendar</button>':'')+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
  const d=dateObj(day),month=d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),weekday=d.toLocaleDateString('en-US',{weekday:'long'});
- return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(a=>'<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+calendarEventColor(a)+'"></span><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div></div>').join(''):'<div class="home-agenda-empty muted">'+esc(homeAgendaLoading?'Loading events…':!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
+ return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):'<div class="home-agenda-empty muted">'+esc(homeAgendaLoading?'Loading events…':!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
  }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':'No calendar events in the next 7 days.')+'</div>');
 }
 async function refreshHomeAgenda(){
