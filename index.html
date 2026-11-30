@@ -1109,7 +1109,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
-<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen">✦ AI Assistant</button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
+<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen" hidden>✦ AI Assistant</button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
@@ -1200,6 +1200,7 @@ function updateMobileNav(){
 }
 window.addEventListener('resize',updateMobileNav);
 function render(){
+  syncAIControl();
   const navLeft=$('nav').scrollLeft;
   const oldWeek=document.querySelector('#content .cal-week-scroll');
   const weekPosition=oldWeek?{key:oldWeek.dataset.weekKey,top:oldWeek.querySelector('.week-time-scroll')?.scrollTop??weekStartScroll(),left:oldWeek.scrollLeft}:null;
@@ -2247,7 +2248,7 @@ function links(){
 }
 let accessAdmin=false,accessAdminLoad=null,accessFilter='active';
 function settings(){
-  return (accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke access. Revoking preserves data. Delete User Data is available after revocation.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
+  return (accessAdmin?card('AI Assistant — administrator pilot','<p class="muted">Enable or disable Gemini for your administrator account across devices. Other users do not have AI access during this pilot. Regular dashboard functions remain available.</p><button type="button" id="toggleMyLifeAI" class="secondary" aria-pressed="'+(state.aiEnabled!==false)+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">For a project-wide API shutdown, disable Firebase AI Logic in Google Cloud. This control does not revoke API credentials.</p>'):'')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke access. Revoking preserves data. Delete User Data is available after revocation.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -2299,6 +2300,7 @@ function bind(){
   const root=$('content');
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
+  if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||!accessAdmin)return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
   root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
   root.oninput=e=>{
@@ -2566,6 +2568,8 @@ const gate=$('authGate'), message=$('authMessage'), login=$('googleLogin'), stat
 let accessUnsubscribe=null,unsubscribe=null,generation=0,pending=0,failed=false,queue=Promise.resolve(),lastRemote=null;
 
 let mylifeAI=null;
+function aiAvailable(){return cloudReady&&accessAdmin&&state.aiEnabled!==false;}
+function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();}
 function aiValidate(item, data=state){
   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
   const str=(v,max=300)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -2616,7 +2620,7 @@ function aiValidate(item, data=state){
   return {key,section,record,existingId:existing?.id||'',summary};
 }
 function aiCommit(selected){
-  if(!cloudReady||!cloudSave)throw Error('Sign in again before saving.');
+  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
   const next=JSON.parse(JSON.stringify(state)),seen=new Set();
   for(const entry of selected){
     const normalized=aiValidate(entry.item,next);
@@ -2631,6 +2635,7 @@ function aiCommit(selected){
 
 function lock(msg,restoring=false){
   mylifeAI?.close();
+  $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
   accessAdmin=false;accessAdminLoad=null;accessFilter='active';$('accessRequestPanel').hidden=true;
   googleDisconnect(false);
@@ -2643,12 +2648,12 @@ function lock(msg,restoring=false){
 try{
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
   $('mylifeAiOpen').onclick=async()=>{
-    if(!cloudReady||!auth.currentUser)return;
+    if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
       const {installMyLifeAI}=await import('./mylife-ai.js');
-      if(session!==generation||!cloudReady)return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>cloudReady&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
+      if(session!==generation||!aiAvailable())return;
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
