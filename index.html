@@ -932,7 +932,18 @@ body.dark #mylifeAiDialog .mylife-ai-brand{background:#2c4164;color:#a6bbff}
 #mylifeAiDialog .mylife-ai-upload label{color:var(--text);font-size:14px}
 #mylifeAiDialog .mylife-ai-upload svg{color:var(--muted)}
 #mylifeAiDialog input[type=file]{width:100%;max-width:100%;min-width:0;display:block;border:0;background:transparent;padding:4px;color:var(--muted);font-size:13px;overflow:hidden}
-#mylifeAiDialog input[type=file]::file-selector-button{font:inherit;font-weight:600;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;margin-right:8px;cursor:pointer}
+#mylifeAiDialog input[type=file][hidden]{display:none!important}
+#mylifeAiChoose{justify-self:center;min-width:120px;margin:2px auto;padding:9px 16px}
+#mylifeAiDialog .mylife-ai-upload label{justify-self:center;text-align:center;margin:0}
+#mylifeAiAttachments{display:grid;gap:8px;min-width:0}
+#mylifeAiAttachments>small{text-align:center}
+#mylifeAiDialog .mylife-ai-file-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+#mylifeAiDialog .mylife-ai-file-head button{font-size:12px;padding:5px 10px}
+#mylifeAiDialog .mylife-ai-file-row{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel)}
+#mylifeAiDialog .mylife-ai-file-type{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:9px;background:var(--bg);color:var(--muted);font-size:11px;font-weight:700}
+#mylifeAiDialog .mylife-ai-file-details{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere;font-size:13px}
+#mylifeAiDialog .mylife-ai-file-remove{flex:none;width:34px;height:34px;padding:0;font-size:20px;line-height:1}
+#mylifeAiDialog button:disabled{opacity:.5;cursor:not-allowed}
 #mylifeAiDialog .mylife-ai-check{display:flex;align-items:flex-start;gap:10px;margin:0;line-height:1.5;overflow-wrap:anywhere}
 #mylifeAiDialog input[type=checkbox]{width:18px;height:18px;min-width:18px;margin:2px 0;flex:none;accent-color:var(--accent)}
 #mylifeAiDialog .mylife-ai-entry{border:1px solid var(--line);background:var(--bg);padding:12px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
@@ -1138,7 +1149,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
   <div class="mylife-ai-notice"><strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg> Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. The Gemini Developer API is intended for eligible professional or business development; do not use it for an ineligible purpose. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
   <form id="mylifeAiForm">
     <label for="mylifeAiPrompt">How can I help you today?</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Tell me what you'd like to do…"></textarea>
-    <div class="mylife-ai-upload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Attach documents or images (optional)</label><small>PDF, JPG, PNG or WebP</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf"><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><small class="muted">University, Finances, To Do, local Calendar and Vehicle entries supported.</small>
+    <div class="mylife-ai-upload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Attach documents or images (optional)</label><small>PDF, JPG, PNG or WebP</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden><button type="button" class="secondary" id="mylifeAiChoose">Choose files</button><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><div id="mylifeAiAttachments" aria-live="polite"><small class="muted">No files attached</small></div><small class="muted">University, Finances, To Do, local Calendar and Vehicle entries supported.</small>
     <label class="mylife-ai-check"><input id="mylifeAiConsent" type="checkbox" required> I am 18 or older, meet Google's API eligibility requirements, and authorize sending this request and selected attachments to Google.</label>
     <button type="submit" id="mylifeAiAnalyze">✦ Analyze / send</button>
   </form>
@@ -2671,7 +2682,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=attachments2');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
       button.disabled=false;button.click();
