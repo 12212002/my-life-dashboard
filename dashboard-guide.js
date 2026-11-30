@@ -51,7 +51,7 @@ export const tutorialTopics = [
       [
         "Tasks, categories and priority",
         "Work, Personal or All (both), Normal/High/Low priority, optional due date and notes. Avoid confidential employer/client data.",
-        "Expand Add task. Enter title, category, priority, due date and notes. Choose status and save. Edit or Delete using task card.",
+        "Expand Add task. Enter title, category, priority, due date and notes. Choose status and save. Edit or Delete using task card. To delete using AI, request the exact task title (add due date or category if ambiguous), then Review deletion and Confirm deletion. The task disappears from the dashboard calendar; Google events are unaffected.",
         "task"
       ],
       [
@@ -290,7 +290,7 @@ export const tutorialTopics = [
       ],
       [
         "Help questions and action requests",
-        "Ask how to use features for instructions, not changes. Explicit action requests can create/edit supported local records and Workspace tools. Can delete a single calendar event with separate confirmation, but cannot delete other records, edit code or change permissions/security.",
+        "Ask how to use features for instructions, not changes. Explicit action requests can create/edit supported local records and Workspace tools. Can delete a single calendar event or To Do task with separate confirmation, but cannot delete other records, edit code or change permissions/security.",
         "Ask How do I use placeholders? or Create a practice checklist in a Demo tab. Refine with follow-ups before confirming.",
         "aihelp"
       ],
