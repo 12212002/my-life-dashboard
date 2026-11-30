@@ -909,6 +909,16 @@ body.dark .google-details-description a{color:#9abaff}
 
 .event-search-table tbody tr{cursor:pointer}.event-search-table tbody tr:hover,.event-search-table tbody tr:focus-within{background:var(--bg)}.event-search-table button.event-search-link{background:transparent;color:var(--text);border:0;padding:0;margin:0;text-align:left;font:inherit;white-space:normal}.event-search-table button.event-search-link:hover{text-decoration:underline}
 /* Optional MyLife AI assistant — dashboard theme */
+#aiEligibilityDialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);box-sizing:border-box}
+#aiEligibilityDialog::backdrop{background:#0a1222bb}
+#aiEligibilityDialog .mylife-ai-head{display:flex;align-items:center;gap:12px}
+#aiEligibilityDialog .mylife-ai-brand{font-size:30px;color:var(--accent)}
+#aiEligibilityDialog .mylife-ai-check{display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+#aiEligibilityDialog input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+#aiEligibilityDialog button{display:block;width:100%;margin-top:10px}
+#aiEligibilityDialog p{line-height:1.5;overflow-wrap:anywhere}
+#mylifeAiDialog .mylife-ai-head{position:sticky;top:-24px;z-index:5;background:var(--panel);padding:8px 0}
+@media(max-width:600px){#mylifeAiDialog .mylife-ai-head{top:-16px}}
 #mylifeAiDialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:20px;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 30px);padding:24px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;box-shadow:0 16px 60px #0003}
 #mylifeAiDialog::backdrop{background:rgba(10,18,34,.6)}
 #mylifeAiDialog:not([open]){display:none}
@@ -1174,6 +1184,14 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="aiEligibilityDialog" aria-labelledby="aiEligibilityTitle">
+ <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true">✦</span><h2 id="aiEligibilityTitle">Welcome to MyLife AI</h2></div>
+ <p>MyLife AI can help you organize your Workspace, manage tasks and update records.</p>
+ <h3>AI eligibility and consent</h3><label class="mylife-ai-check"><input type="checkbox" id="aiEligibilityCheck"> I am 18 or older, meet Google's Gemini API eligibility requirements, and consent to sending my prompts, selected files and recent conversation context to Google under the AI privacy terms. Free-tier content may be used to improve Google services. I will not submit sensitive, identifying or confidential information.</label>
+ <p class="muted">AI is optional. You can use the dashboard without it and change your choice in Settings.</p>
+ <p><a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Gemini API terms</a></p>
+ <p id="aiEligibilityStatus" role="status"></p><button type="button" id="aiEligibilityYes" disabled>Enable AI and continue</button><button type="button" id="aiEligibilityNo" class="secondary">Continue without AI</button>
+</dialog>
 <dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle">
   <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true">✦</span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2><small class="muted">Powered by Gemini 3.5 Flash Lite</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Close AI assistant">×</button></div>
   <div class="mylife-ai-usage"><strong>Monthly AI usage</strong><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter><small id="mylifeAiUsage" class="muted"></small></div>
@@ -1181,7 +1199,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
   <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div id="mylifeAiResult"></div><form id="mylifeAiForm">
     <label for="mylifeAiPrompt">How can I help you today?</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Tell me what you'd like to do…"></textarea>
     <div class="mylife-ai-upload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Attach documents or images (optional)</label><small>PDF, JPG, PNG or WebP</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden><button type="button" class="secondary" id="mylifeAiChoose">Choose files</button><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><div id="mylifeAiAttachments" aria-live="polite"><small class="muted">No files attached</small></div><small class="muted">University, Finances, To Do, local Calendar, Vehicle, Workspace and personal preferences supported. Existing records are matched locally.</small>
-    <label class="mylife-ai-check"><input id="mylifeAiConsent" type="checkbox" required> I am 18 or older, meet Google's API eligibility requirements, and authorize sending this request, selected attachments and recent conversation context to Google.</label>
+
     <button type="submit" id="mylifeAiAnalyze">✦ Analyze / send</button>
   </form>
 </dialog>
@@ -1193,7 +1211,7 @@ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g
   style:'currency',currency:'CAD'
 }).format(n), localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, today=()=>localDate(new Date()), dateObj=s=>new Date(s+'T12:00:00'), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), num=v=>Number(v), sum=a=>a.reduce((s,x)=>s+x,0);
 const defaults=()=>({
-  transactions:[],university:[],semesters:[],courses:[],work:[],calendar:[],vehicle:[],knowledge:[],links:[],workspace:null,opening:0,theme:'light',budget:20,monthlySpendingBudget:0,projection:12,hideCompletedTasks:false,forecastSample:'6',forecastPayday:'',forecastExpenseMode:'history',forecastScenario:'Average'
+  transactions:[],university:[],semesters:[],courses:[],work:[],calendar:[],vehicle:[],knowledge:[],links:[],workspace:null,aiConsent:null,opening:0,theme:'light',budget:20,monthlySpendingBudget:0,projection:12,hideCompletedTasks:false,forecastSample:'6',forecastPayday:'',forecastExpenseMode:'history',forecastScenario:'Average'
 });
 let state=defaults(),storageOK=true,cloudReady=false,cloudSave=null;
 let page='Home',edit=null,month=today().slice(0,7),calMonth=today().slice(0,7);
@@ -2310,11 +2328,22 @@ function links(){
 let accessOwner=false,accessAdmin=false,accessAiAllowed=false,accessAdminLoad=null,accessFilter='active',accessRoleFilter='all',accessAIFilter='all';
 function matchesAccessFilters(rec,status,role,ai){const approved=rec.status==='approved',admin=rec.role==='admin';return (status==='all'||(status==='active'&&['pending','approved'].includes(rec.status))||(status==='revoked'&&['revoked','denied'].includes(rec.status))||status===rec.status)&&(role==='all'||(role==='admin'&&admin)||(role==='user'&&!admin))&&(ai==='all'||(approved&&(ai==='enabled'?rec.aiEnabled!==false:rec.aiEnabled===false)));}
 let mylifeAI=null;
-function aiAvailable(){return cloudReady&&(accessOwner||accessAiAllowed)&&state.aiEnabled!==false;}
-function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();}
+function aiAvailable(){return cloudReady&&(accessOwner||accessAiAllowed)&&state.aiConsent===true&&state.aiEnabled!==false;}
+function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();if(cloudReady&&state.aiConsent!==true&&state.aiConsent!==false)showAIEligibility();}
 
+function showAIEligibility(force=false){
+ const d=$('aiEligibilityDialog');if(!cloudReady||d.open||(!force&&typeof state.aiConsent==='boolean'))return;
+ const check=$('aiEligibilityCheck'),yes=$('aiEligibilityYes'),no=$('aiEligibilityNo'),msg=$('aiEligibilityStatus');
+ check.checked=false;yes.disabled=true;no.disabled=false;msg.textContent='';
+ check.onchange=()=>{yes.disabled=!check.checked;};
+ d.oncancel=e=>e.preventDefault();
+ const choose=async value=>{if(!cloudReady||value&&!check.checked)return;yes.disabled=no.disabled=check.disabled=true;msg.textContent='Saving preference…';const previous=state.aiConsent,enabled=state.aiEnabled;state.aiConsent=value;state.aiEnabled=value;
+ try{await cloudSave(JSON.parse(JSON.stringify(state)),true);if(!cloudReady)return;d.close();render();notify(value?'AI eligibility saved':'AI disabled');}
+ catch(e){if(cloudReady){state.aiConsent=previous;state.aiEnabled=enabled;msg.textContent='Unable to save preference. Try again.';check.disabled=false;yes.disabled=!check.checked;no.disabled=false;}}};
+ check.disabled=false;yes.onclick=()=>choose(true);no.onclick=()=>choose(false);d.showModal();
+}
 function settings(){
-  return ((accessOwner||accessAiAllowed)?card('AI Assistant','<p class="muted">Enable or disable Gemini for your own account across devices. Your account must also have AI access granted by the dashboard owner. Regular dashboard functions remain available.</p><button type="button" id="toggleMyLifeAI" class="secondary" aria-pressed="'+(state.aiEnabled!==false)+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">For a project-wide API shutdown, disable Firebase AI Logic in Google Cloud. This control does not revoke API credentials.</p>'):'')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke ordinary user access. Revoking preserves data. Only the owner can change roles, grant or revoke AI access, or permanently delete other users’ data.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div><div><label for="accessRoleFilter">Admin Access</label><select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></div><div><label for="accessAIFilter">AI Access</label><select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></div></div><div class="actions"><span id="accessFilterCount" class="muted" role="status"></span><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><p><strong>Your role: </strong>'+(accessOwner?'Owner':'Administrator')+'</p><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
+  return card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke ordinary user access. Revoking preserves data. Only the owner can change roles, grant or revoke AI access, or permanently delete other users’ data.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div><div><label for="accessRoleFilter">Admin Access</label><select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></div><div><label for="accessAIFilter">AI Access</label><select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></div></div><div class="actions"><span id="accessFilterCount" class="muted" role="status"></span><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><p><strong>Your role: </strong>'+(accessOwner?'Owner':'Administrator')+'</p><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -2366,7 +2395,8 @@ function bind(){
   const root=$('content');
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
+  if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
+  if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
   root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
   root.oninput=e=>{
@@ -2741,24 +2771,29 @@ function aiValidate(item,data=state){
   const link=v=>{keys(v,['title','url','category']);return {title:title(v.title),url:safeUrl(v.url),category:title(v.category||'General')};};
   const note=v=>{keys(v,['title','text','category']);return {title:title(v.title),text:text(v.text,8000),category:title(v.category||'General')};};
   const output=v=>{keys(v,['label','buttonLabel','text']);return {label:title(v.label||'Preview'),buttonLabel:title(v.buttonLabel||'Copy Text'),text:text(v.text,8000)};};
-  const boxFields={label:title,type:v=>choice(v,['links','knowledge','copy','textbox','dropdown','checklist']),links:v=>list(v,30,link),notes:v=>list(v,30,note),outputs:v=>list(v,15,output),text:long,placeholder:long,options:v=>list(v,40,title)};
-  const typeKeys={links:['links'],knowledge:['notes'],copy:['outputs'],textbox:['text','placeholder'],dropdown:['options'],checklist:['options']};
-  function buildBox(v,p){const b=fields(v,boxFields),type=choice(b.type,Object.keys(typeKeys));if(Object.keys(b).some(k=>!['label','type',...typeKeys[type]].includes(k)))throw Error('Fields do not match box type.');const e={id:fresh(),type,label:title(b.label),layout:'full',...b};for(const k of typeKeys[type])if(e[k]===undefined)e[k]=['text','placeholder'].includes(k)?'':[];if(type==='copy'){if(!e.outputs.length)throw Error('Copy box requires text.');e.pickerMode='none';e.placeholders=[];}e.pos={x:0,y:Math.max(0,...p.elements.map(x=>x.pos?x.pos.y+x.pos.h:0)),w:12,h:type==='copy'?Math.min(180,Math.max(24,e.outputs.length*20)):24};return e;}
+  const placeholder=v=>{keys(v,['word','label','options']);const word=title(v.word);if(!/^\{\{[A-Za-z0-9_ -]+\}\}$/.test(word))throw Error('Use a {{TOKEN}} placeholder.');const options=list(v.options,40,title);if(!options.length)throw Error('Placeholder needs options.');return {word,label:title(v.label),options};};
+  const linked=v=>{keys(v,['dropdownLabel','items']);const items=list(v.items,20,it=>{keys(it,['name','fields']);const fields=list(it.fields,15,f=>{keys(f,['name','value','button','mask']);if(f.mask===true)throw Error('Do not use AI to store confidential values.');return {id:fresh(),name:title(f.name),value:long(f.value),button:title(f.button||'Copy '+f.name),mask:false};});if(!fields.length)throw Error('Linked option needs output values.');return {id:fresh(),name:title(it.name),fields};});if(!items.length||new Set(items.map(x=>norm(x.name))).size!==items.length)throw Error('Linked options must be unique and nonempty.');return {dropdownLabel:title(v.dropdownLabel),items};};
+  const boxFields={label:title,type:v=>choice(v,['links','knowledge','copy','textbox','dropdown','checklist','linked']),links:v=>list(v,30,link),notes:v=>list(v,30,note),outputs:v=>list(v,15,output),text:long,placeholder:long,options:v=>list(v,40,title),pickerMode:v=>choice(v,['none','dropdown','dropdownChecklist']),placeholders:v=>list(v,8,placeholder),checklistLabel:title,linked,position:v=>pos(v)};
+  const typeKeys={links:['links'],knowledge:['notes'],copy:['outputs','pickerMode','placeholders','checklistLabel'],textbox:['text','placeholder'],dropdown:['options'],checklist:['options'],linked:['linked']};
+  function verifyBox(e){if(e.type==='copy'){if(!e.outputs?.length)throw Error('Copy box requires text.');e.pickerMode=e.pickerMode||'none';e.placeholders=e.placeholders||[];e.checklistLabel=e.checklistLabel||'Used Items';if(e.pickerMode!=='none'&&(!e.placeholders.length||new Set(e.placeholders.map(x=>x.word)).size!==e.placeholders.length||e.placeholders.some(ph=>!e.outputs.some(o=>o.text.includes(ph.word)))))throw Error('Each dynamic placeholder needs unique token used in a template.');}if(e.type==='linked'&&!e.linked?.items?.length)throw Error('Linked values require options.');}
+  function overlaps(q,p,ignore){return p.elements.some(x=>x!==ignore&&x.pos&&q.x<x.pos.x+x.pos.w&&x.pos.x<q.x+q.w&&q.y<x.pos.y+x.pos.h&&x.pos.y<q.y+q.h);}
+  function buildBox(v,p){const b=fields(v,boxFields),type=choice(b.type,Object.keys(typeKeys));if(Object.keys(b).some(k=>!['label','type','position',...typeKeys[type]].includes(k)))throw Error('Fields do not match box type.');const e={id:fresh(),type,label:title(b.label),layout:'full',...b};delete e.position;for(const k of ['links','notes','options'])if(typeKeys[type].includes(k)&&e[k]===undefined)e[k]=[];if(type==='textbox'){e.text=e.text||'';e.placeholder=e.placeholder||'';}verifyBox(e);let h=type==='copy'?Math.min(180,Math.max(24,e.outputs.reduce((n,o)=>n+Math.max(12,Math.ceil(o.text.length/55/2)+10),0)+(e.placeholders?.length||0)*5)):type==='linked'?Math.min(180,Math.max(18,Math.max(...e.linked.items.map(i=>i.fields.reduce((n,f)=>n+Math.max(7,Math.ceil(f.value.length/55/2)+5),0)))+6)):type==='knowledge'?Math.min(150,Math.max(24,24+(e.notes||[]).length*8)):type==='links'?Math.max(12,5+(e.links||[]).length*3):type==='checklist'?Math.max(12,5+(e.options||[]).length*2):16;
+  e.pos=b.position||{x:0,y:Math.max(0,...p.elements.map(x=>x.pos?x.pos.y+x.pos.h:0)),w:12,h};if(overlaps(e.pos,p))throw Error('New box overlaps another box. Adjust its position.');return e;}
   const pos=v=>{keys(v,['x','y','w','h']);const p={x:n(v.x,0,11),y:n(v.y,0,10000),w:n(v.w,1,12),h:n(v.h,6,200)};if(Object.values(p).some(x=>!Number.isInteger(x))||p.x+p.w>12)throw Error('Invalid position.');return p;};
   let before=null,after,summary;
   if(action==='create_tab'){if(same.length)throw Error('Tab already exists.');const p={id:fresh(),name:tabName,heading:title(item.heading||tabName),description:text(item.description||'',1000,true),elements:[]};for(const b of list(item.boxes||[],12,x=>x)){const e=buildBox(b,p);if(p.elements.some(x=>norm(x.label)===norm(e.label)))throw Error('Duplicate box title.');p.elements.push(e);}pages.push(p);after=p;summary='Create Workspace tab '+tabName;}
   else{const p=unique(same,tabName);
-   if(action==='edit_tab'){const c=fields(item.changes,{name:title,heading:title,description:v=>text(v,1000,true)});if(c.name&&pages.some(x=>x!==p&&norm(x.name)===norm(c.name)))throw Error('Tab already exists.');before={name:p.name,heading:p.heading,description:p.description};Object.assign(p,c);after={name:p.name,heading:p.heading,description:p.description};summary='Edit tab '+tabName;}
+   if(action==='edit_tab'){const c=fields(item.changes,{name:title,heading:title,description:v=>text(v,1000,true),hidden:v=>{if(typeof v!=='boolean')throw Error('Invalid visibility');return v;}});if(c.name&&pages.some(x=>x!==p&&norm(x.name)===norm(c.name)))throw Error('Tab already exists.');const hidden=new Set(JSON.parse(storage['workspaceFinalTest.hiddenTabs']||'[]'));before={name:p.name,heading:p.heading,description:p.description,hidden:hidden.has(p.id)};if(Object.hasOwn(c,'hidden')){if(c.hidden)hidden.add(p.id);else hidden.delete(p.id);storage['workspaceFinalTest.hiddenTabs']=JSON.stringify([...hidden]);delete c.hidden;}Object.assign(p,c);after={name:p.name,heading:p.heading,description:p.description,hidden:hidden.has(p.id)};summary='Edit tab '+tabName;}
    else if(action==='add_box'){const e=buildBox(item.changes,p);if(p.elements.some(x=>norm(x.label)===norm(e.label)))throw Error('Box already exists.');p.elements.push(e);after=e;summary='Add box to '+tabName;}
    else{const e=unique(p.elements.filter(x=>norm(x.label)===norm(title(item.box))),item.box);before=clone(e);
     if(action==='move_box'){const q=pos(item.position);if(p.elements.some(x=>x!==e&&x.pos&&q.x<x.pos.x+x.pos.w&&x.pos.x<q.x+q.w&&q.y<x.pos.y+x.pos.h&&x.pos.y<q.y+q.h))throw Error('Position overlaps another box.');e.pos=q;}
     else if(action.startsWith('append_')){const config={append_note:['knowledge','notes',note],append_link:['links','links',link],append_copy:['copy','outputs',output]}[action];if(e.type!==config[0])throw Error('Wrong box type.');const value=config[2](item.changes);e[config[1]]=[...(e[config[1]]||[]),value];}
-    else{const allowed={label:title};for(const k of typeKeys[e.type]||[])allowed[k]=boxFields[k];const c=fields(item.changes,allowed);if(c.label&&p.elements.some(x=>x!==e&&norm(x.label)===norm(c.label)))throw Error('Box already exists.');if(e.type==='copy'&&c.outputs&&!c.outputs.length)throw Error('Copy box requires text.');Object.assign(e,c);}
+    else{const allowed={label:title};for(const k of typeKeys[e.type]||[])allowed[k]=boxFields[k];const c=fields(item.changes,allowed);if(c.label&&p.elements.some(x=>x!==e&&norm(x.label)===norm(c.label)))throw Error('Box already exists.');if(e.type==='copy'&&c.outputs&&!c.outputs.length)throw Error('Copy box requires text.');Object.assign(e,c);verifyBox(e);}
     after=clone(e);summary='Edit '+tabName+' / '+item.box;}
   }
   storage[store]=JSON.stringify(pages);if(storage[store].length>600000)throw Error('Workspace would become too large.');
   if(JSON.stringify(before)===JSON.stringify(after))throw Error('No Workspace change.');
-  return {key:'workspace',section:'Workspace',record:storage,summary,details:[{field:'Workspace change',before,after}]};
+  return {key:'workspace',section:'Workspace',record:storage,summary,tabId:pages.find(p=>norm(p.name)===norm(action==='edit_tab'?after.name:tabName))?.id,details:[{field:'Workspace change',before,after}]};
  }
  const result=aiLegacyValidate(item,data);
  if(result.existingId){const before=data[result.key].find(x=>x.id===result.existingId);result.before=clone(before);result.details=details(before,result.record,Object.keys(result.record).filter(k=>!k.endsWith('Id')));}
@@ -2781,6 +2816,7 @@ function aiCommit(selected){
 }
 
 function lock(msg,restoring=false){
+  $('aiEligibilityDialog')?.close();
   mylifeAI?.close();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
@@ -2798,7 +2834,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=conversation1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=workspace-consent2');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
       button.disabled=false;button.click();
@@ -2905,12 +2941,12 @@ try{
       migrateUniversity();page='Home';pending=0;failed=false;queue=Promise.resolve();
       cloudReady=true;accessOwner=owner;accessAdmin=owner||delegatedAdmin;accessAiAllowed=owner||delegatedAI;if(accessAdmin)setupAccessAdmin(user,session);
       if(!owner){accessUnsubscribe=onSnapshot(requestRef(user),{includeMetadataChanges:true},snap=>{if(session!==generation||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;if(!snap.exists()||snap.data().status!=='approved'){generation++;if(unsubscribe){unsubscribe();unsubscribe=null;}if(accessUnsubscribe){accessUnsubscribe();accessUnsubscribe=null;}googleForget();lock('Access revoked.');showRequestGate(user,snap.exists()?snap.data():null);return;}const nextAdmin=snap.data().role==='admin'&&snap.data().email===user.email,nextAI=snap.data().email===user.email&&snap.data().aiEnabled!==false;const changed=nextAdmin!==accessAdmin||nextAI!==accessAiAllowed;if(nextAdmin!==accessAdmin){accessAdmin=nextAdmin;if(nextAdmin)setupAccessAdmin(user,session);else accessAdminLoad=null;}accessAiAllowed=nextAI;if(changed){syncAIControl();if(page==='Settings')render();}},()=>{if(session===generation){accessAdmin=false;accessAiAllowed=false;accessAdminLoad=null;syncAIControl();if(page==='Settings')render();}});}
-      cloudSave=data=>{
+      cloudSave=(data,strict=false)=>{
         pending++;status.textContent='Saving to cloud…';
-        queue=queue.catch(()=>{}).then(async()=>{
+        return queue=queue.catch(()=>{}).then(async()=>{
           if(session!==generation)return;
           try{await setDoc(ref,{state:data});if(session===generation){failed=false;lastRemote=cloudStateKey(data);}}
-          catch(e){if(session===generation){failed=true;notify('Cloud save failed. Export a backup in Settings.');}}
+          catch(e){if(session===generation){failed=true;notify('Cloud save failed. Export a backup in Settings.');}if(strict)throw e;}
           finally{if(session===generation){pending--;status.textContent=failed?'Save failed — export backup':pending?'Saving to cloud…':'Saved to cloud';}}
         });
       };
