@@ -1049,6 +1049,8 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 .cal-scroll .local-dashboard-event .local-calendar-icon,.cal-scroll .week-banner.local-dashboard-event .local-calendar-icon{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px;flex:none}
 .cal-scroll .month-grid .local-dashboard-event{padding-left:7px}
 @media(max-width:760px){.cal-scroll .local-dashboard-event,.cal-scroll .week-event.local-dashboard-event,.cal-scroll .week-event.local-dashboard-event.compact,.cal-scroll .week-banner.local-dashboard-event{padding-left:5px;box-shadow:inset 2px 0 0 var(--local-accent)}.cal-scroll .local-dashboard-event .local-calendar-icon{width:8px;height:8px;margin-right:2px}}
+
+.cal-scroll button.local-dashboard-event{cursor:pointer;font-weight:400;border-radius:5px}.cal-scroll button.week-banner.local-dashboard-event{font-weight:600;border-radius:4px}.cal-scroll button.local-dashboard-event:focus-visible{outline:2px solid var(--local-accent);outline-offset:-2px}.cal-scroll button.local-dashboard-event:hover{filter:brightness(.95)}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -2202,7 +2204,7 @@ function calEvent(a,extra='',layout=null){
   const time=a.time?'<span class="event-time"><span class="event-time-full">'+esc(googleTimeRange(a.time,a.endTime))+'</span>'+(isWeek?'<span class="event-time-mobile">'+esc(timeLabel(a.time).replace(' AM','a').replace(' PM','p').replace(':00',''))+'</span>':'')+'</span>':'';
   const location=isWeek&&!compact&&a.notes?'<span class="event-location">'+esc(a.notes)+'</span>':'';
   const content=monthTimed?(local?title+' '+time:'<span class="event-dot" style="background:'+calendarEventColor(a)+'"></span>'+time+' '+title):title+time+location;
-  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0?'button':'div')+'>';
+  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':local?'button type="button" data-local-event="'+esc(String(a.id))+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0||local?'button':'div')+'>';
 }
 function clockLine(){
   const p=easternParts(new Date()),[h,m]=p.time.split(':').map(Number),line=document.querySelector('.now-line');
@@ -2239,8 +2241,8 @@ function weekBannerHTML(days){
   const {bars,lanes}=weekBannerLayout(days,calItems);
   const backgrounds=days.map((day,i)=>'<div class="week-banner-cell '+(day===easternToday()?'is-today':'')+'" style="grid-column:'+(i+2)+';grid-row:1 / '+(lanes+1)+'"></div>').join('');
   return '<div class="week-banner-grid" style="grid-template-rows:repeat('+lanes+',24px)"><div class="week-banner-label" style="grid-column:1;grid-row:1 / '+(lanes+1)+'">All day</div>'+backgrounds+bars.map(b=>{
-    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,tag=googleIndex>=0?'button':'div';
-    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
+    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,local=!event.calendarId&&event.kind==='event',tag=googleIndex>=0||local?'button':'div';
+    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':local?' type="button" data-local-event="'+esc(String(event.id))+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
   }).join('')+'</div>';
 }
 function monthWeekHTML(days,month){
@@ -2253,8 +2255,8 @@ function monthWeekHTML(days,month){
     return '<div class="month-week-cell '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1 / '+(lanes+3)+'"></div><div class="month-week-date '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1"><span class="cal-date">'+Number(day.slice(-2))+'</span></div><div class="month-week-timed '+outside+'" style="grid-column:'+(i+1)+';grid-row:'+(lanes+2)+'">'+timed.map(a=>calEvent(a)).join('')+'</div>';
   }).join('');
   const banners=bars.map(b=>{
-    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,tag=index>=0?'button':'div';
-    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
+    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local?'button':'div';
+    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':local?' type="button" data-local-event="'+esc(String(a.id))+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
   }).join('');
   return '<div class="month-week" style="grid-template-rows:32px '+(lanes?'repeat('+lanes+',23px) ':'')+'minmax(0,1fr)">'+cells+banners+'</div>';
 }
@@ -2284,6 +2286,13 @@ function eventSearchCard(){
  return card('Search events','<form id="eventSearchForm"><div class="formgrid">'+field('Search events','eventQuery',eventSearch.query,'search','required')+field('From (optional)','eventFrom',eventSearch.from,'date')+field('To (optional)','eventTo',eventSearch.to,'date')+'</div><div class="actions"><button type="submit">Search</button><button type="button" class="secondary" id="eventSearchClear">Clear</button></div></form><p class="muted">Searches all connected Google calendars and dashboard events in the selected date range, including recurring occurrences. Leave dates blank to search from today through the next three years.</p><div id="eventSearchResults">'+eventSearchResults()+'</div>');
 }
 function refreshActiveEventSearch(){const form=$('eventSearchForm');if(page==='Calendar'&&eventSearch.query&&form)runEventSearch(form);}
+function openLocalCalendarEvent(id){
+ if(!cloudReady||page!=='Calendar')return;
+ const matches=state.calendar.filter(x=>String(x.id)===String(id));
+ if(matches.length!==1){notify('Event no longer available.');return;}
+ const a=matches[0];
+ calendarDetails({...a,kind:'event',localKey:'calendar',calendarName:'Dashboard events',editable:true,raw:{description:a.description||'',location:a.notes||''}});
+}
 function openSearchEvent(index){const a=eventSearch.rows[index];if(!a||!cloudReady)return;if(a.localKey){const fresh=state[a.localKey].find(x=>x.id===a.id);if(!fresh){notify('Entry no longer available.');refreshActiveEventSearch();return;}calendarDetails({...fresh,kind:a.kind,localKey:a.localKey,calendarName:a.calendar,editable:true,raw:{description:fresh.description||(a.localKey==='work'?fresh.notes:''),location:a.localKey==='calendar'?fresh.notes:''},notes:a.localKey==='calendar'?fresh.notes:''});return;}if(!googleToken||eventSearch.session!==googleSession){notify('Reconnect Google Calendar and search again.');return;}calendarDetails(a);}
 async function runEventSearch(form){
  const f=new FormData(form),q=String(f.get('eventQuery')||'').trim(),rawFrom=String(f.get('eventFrom')||''),rawTo=String(f.get('eventTo')||''),{from,to}=eventSearchDates(rawFrom,rawTo);
@@ -2342,7 +2351,7 @@ function refreshCalendarVisibility(checkbox){
 }
 function calendar(){
   const x=current('calendar'),{grid,title}=calendarGrid();
-  return card('Schedule',`<div data-render-day="${easternToday()}" class="cal-toolbar"><div class="row"><button class="secondary" data-cal="-1">←</button><button class="secondary" data-cal="today">Today</button><button class="secondary" data-cal="1">→</button><strong>${title}</strong></div><div class="row"><button class="${calView==='Month'?'':'secondary'}" data-cal-view="Month">Month</button><button class="${calView==='Week'?'':'secondary'}" data-cal-view="Week">Week</button></div></div><div class="cal-scroll ${calView==='Week'?'cal-week-scroll':''}" data-week-key="${calView==='Week'?weekStart(calAnchor):''}">${grid}</div><p class="muted">Google Calendar colours · Eastern time (Toronto) · Click a Google event for details.</p>`)+googlePanel()+card(edit?.key==='calendar'?'Edit event':'Add event',form('calendar',field('Event','title',x.title||'','text','required')+field('Date','date',x.date||easternToday(),'date','required')+field('Time','time',x.time||'','time')+field('Location / notes','notes',x.notes||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(x.description||'')+'</textarea></label>'))+card('Events',table(['Date','Time','Event','Notes','Actions'],[...state.calendar].sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[esc(a.date),esc(timeLabel(a.time)||'—'),esc(a.title),esc(a.notes),controls('calendar',a.id)])))+eventSearchCard()
+  return card('Schedule',`<div data-render-day="${easternToday()}" class="cal-toolbar"><div class="row"><button class="secondary" data-cal="-1">←</button><button class="secondary" data-cal="today">Today</button><button class="secondary" data-cal="1">→</button><strong>${title}</strong></div><div class="row"><button class="${calView==='Month'?'':'secondary'}" data-cal-view="Month">Month</button><button class="${calView==='Week'?'':'secondary'}" data-cal-view="Week">Week</button></div></div><div class="cal-scroll ${calView==='Week'?'cal-week-scroll':''}" data-week-key="${calView==='Week'?weekStart(calAnchor):''}">${grid}</div><p class="muted">Google Calendar colours · Eastern time (Toronto) · Click a Google or dashboard event for details and available editing options.</p>`)+googlePanel()+card(edit?.key==='calendar'?'Edit event':'Add event',form('calendar',field('Event','title',x.title||'','text','required')+field('Date','date',x.date||easternToday(),'date','required')+field('Time','time',x.time||'','time')+field('Location / notes','notes',x.notes||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(x.description||'')+'</textarea></label>'))+card('Events',table(['Date','Time','Event','Notes','Actions'],[...state.calendar].sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[esc(a.date),esc(timeLabel(a.time)||'—'),esc(a.title),esc(a.notes),controls('calendar',a.id)])))+eventSearchCard()
 }
 function latestVehicleMileage(rows){const values=rows.map(a=>a.mileage).filter(n=>Number.isFinite(n));return values.length?Math.max(...values).toLocaleString()+' km':'—';}
 function vehicle(){
@@ -2552,6 +2561,7 @@ function bind(){
       edit=null;
       render()
     }
+    if(b.hasAttribute('data-local-event')){openLocalCalendarEvent(b.dataset.localEvent);return;}
     if(b.hasAttribute('data-google-details')){calendarDetails(Number(b.dataset.googleDetails));return;}
     if(b.dataset.googleAction){googleAction(b.dataset.googleAction,b.dataset.googleIndex);return;}
     if(b.dataset.cal){
