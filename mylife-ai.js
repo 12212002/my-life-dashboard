@@ -21,15 +21,34 @@ export function installMyLifeAI(app, bridge) {
     const clear=button("Remove all",()=>{if(busy)return;selectedFiles=[];renderFiles();status.textContent="";});clear.className="danger";clear.disabled=busy;header.append(count,clear);list.append(header);
     selectedFiles.forEach((file,index)=>{const row=document.createElement("div");row.className="mylife-ai-file-row";const mark=document.createElement("span");mark.className="mylife-ai-file-type";mark.textContent=file.type==="application/pdf"?"PDF":"IMG";const details=document.createElement("div");details.className="mylife-ai-file-details";const name=document.createElement("strong");name.textContent=file.name;const size=document.createElement("small");size.textContent=file.size>=1048576?(file.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(file.size/1024))+" KB";details.append(name,size);const remove=button("×",()=>{if(busy)return;selectedFiles.splice(index,1);renderFiles();status.textContent="";});remove.className="secondary mylife-ai-file-remove";remove.setAttribute("aria-label","Remove "+file.name);remove.disabled=busy;row.append(mark,details,remove);list.append(row);});
   }
-  if(choose&&list){choose.onclick=()=>{if(!busy)input.click();};input.onchange=()=>{if(busy)return;const incoming=[...input.files];input.value="";const next=selectedFiles.slice();for(const f of incoming){if(!next.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified&&x.type===f.type))next.push(f);}if(!validFiles(next)){status.textContent="Use up to 5 JPG, PNG, WebP or PDF files, 5 MB each and 10 MB total. Existing attachments were kept.";return;}selectedFiles=next;status.textContent="";renderFiles();};}
+  const dropZone=input.closest(".mylife-ai-upload");
+  let dragDepth=0;
+  function clearDrag(){dragDepth=0;dropZone?.classList.remove("is-dragging");}
+  function addFiles(incoming){
+    if(busy||!bridge.ready())return;
+    const next=selectedFiles.slice();
+    for(const f of incoming)if(!next.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified&&x.type===f.type))next.push(f);
+    if(!validFiles(next)){status.textContent="Use up to 5 JPG, PNG, WebP or PDF files, 5 MB each and 10 MB total. Existing attachments were kept.";return;}
+    selectedFiles=next;status.textContent="";renderFiles();
+  }
+  if(choose&&list){choose.onclick=()=>{if(!busy)input.click();};input.onchange=()=>{const incoming=[...input.files];input.value="";addFiles(incoming);};}
+  const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes("Files");
+  if(dropZone){
+    dropZone.ondragenter=e=>{if(!hasFiles(e))return;e.preventDefault();if(!busy&&bridge.ready()){dragDepth++;dropZone.classList.add("is-dragging");}};
+    dropZone.ondragover=e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect=busy||!bridge.ready()?"none":"copy";if(!busy&&bridge.ready())dropZone.classList.add("is-dragging");};
+    dropZone.ondragleave=e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)clearDrag();};
+    dropZone.ondrop=e=>{e.preventDefault();e.stopPropagation();clearDrag();if(busy||!bridge.ready())return;addFiles(Array.from(e.dataTransfer?.files||[]));};
+  }
+  dialog.ondragover=e=>{if(hasFiles(e))e.preventDefault();};
+  dialog.ondrop=e=>{if(hasFiles(e)){e.preventDefault();clearDrag();}};
   const monthKey = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit"}).format(new Date());
   const usageKey = () => "mylife.ai.usage."+bridge.owner()+"."+monthKey();
   function usage() { try {return Math.max(0,Number(localStorage.getItem(usageKey()))||0);} catch {return 0;} }
   function updateUsage() { const n=usage(); $("mylifeAiUsage").textContent=n+" / 500 requests this month (this browser)"; $("mylifeAiMeter").value=Math.min(n,500); }
   function charge() { if(usage()>=500)throw Error("Monthly browser allowance reached."); localStorage.setItem(usageKey(),String(usage()+1)); updateUsage(); }
-  function reset() { epoch++;busy=false;history=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Tell me what you’d like to do…";submit.textContent="✦ Analyze / send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent=""; }
+  function reset() { clearDrag();epoch++;busy=false;history=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Tell me what you’d like to do…";submit.textContent="✦ Analyze / send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent=""; }
   function close() {reset();if(dialog.open)dialog.close();}
-  function dismiss(){if(dialog.open)dialog.close();}
+  function dismiss(){clearDrag();if(dialog.open)dialog.close();}
   let sessionOwner="";
   $("mylifeAiOpen").onclick=()=>{if(!bridge.ready())return;if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}updateUsage();if(!dialog.open)dialog.showModal();};
   $("mylifeAiClose").onclick=dismiss;
