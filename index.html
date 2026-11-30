@@ -2981,7 +2981,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=task-delete1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=task-delete-focus1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):item.kind==='delete_local_event'?aiLocalDelete(item):item.kind==='delete_task'?aiTaskDelete(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
