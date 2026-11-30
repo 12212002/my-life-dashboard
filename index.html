@@ -906,6 +906,25 @@ body.dark .google-details-description a{color:#9abaff}
 .forecast-settings summary{cursor:pointer;font-weight:600}
 .forecast-settings form{margin-top:12px}
 @media(max-width:480px){.forecast-stat{padding:8px}.forecast-stat strong{font-size:12px}.forecast-stat small{font-size:11px}.forecast-horizons{gap:4px}.forecast-horizons button{padding:7px 5px}}
+
+/* Optional MyLife AI assistant */
+#mylifeAiDialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 30px);padding:22px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+#mylifeAiDialog::backdrop{background:rgba(10,18,34,.55)}
+#mylifeAiDialog:not([open]){display:none}
+#mylifeAiDialog h2{margin:0;font-size:22px}#mylifeAiDialog p{overflow-wrap:anywhere;line-height:1.5}
+#mylifeAiDialog .mylife-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+#mylifeAiDialog .mylife-ai-notice{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;margin:14px 0}
+#mylifeAiDialog textarea,#mylifeAiDialog input[type=file]{width:100%;min-width:0;box-sizing:border-box;display:block;margin:8px 0 12px}
+#mylifeAiDialog textarea{min-height:105px;resize:vertical}
+#mylifeAiDialog meter{width:100%;height:9px;accent-color:#8065d8}
+#mylifeAiDialog .mylife-ai-check{display:flex;align-items:flex-start;gap:10px;margin:0;line-height:1.5;overflow-wrap:anywhere}
+#mylifeAiDialog input[type=checkbox]{width:18px;height:18px;min-width:18px;margin:2px 0;flex:none}
+#mylifeAiDialog .mylife-ai-entry{border:1px solid var(--line);padding:12px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+#mylifeAiDialog .mylife-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#mylifeAiDialog #mylifeAiAnalyze{width:100%;margin-top:14px}
+#mylifeAiOpen{background:#7053c7;color:#fff;border-color:#7053c7}
+#mylifeAiDialog #mylifeAiStatus{font-size:13px;color:var(--muted);white-space:pre-wrap}
+@media(max-width:600px){#mylifeAiDialog{padding:16px}#mylifeAiDialog .mylife-ai-actions button{flex:1}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1090,10 +1109,23 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
-<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
+<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen" hidden>✦ AI Assistant</button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button></div>
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle">
+  <div class="mylife-ai-head"><div><h2 id="mylifeAiTitle">✦ MyLife AI</h2><small class="muted">Powered by Gemini 3.5 Flash Lite</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Close AI assistant">×</button></div>
+  <small id="mylifeAiUsage" class="muted"></small><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter>
+  <div class="mylife-ai-notice"><strong>Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. The Gemini Developer API is intended for eligible professional or business development; do not use it for an ineligible purpose. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
+  <form id="mylifeAiForm">
+    <label for="mylifeAiPrompt">How can I help you today?</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Tell me what you'd like to do…"></textarea>
+    <label for="mylifeAiFiles">Attach documents or images (optional)</label><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
+    <small class="muted">Up to 5 files, 5 MB each and 10 MB total. University, Finances, To Do, local Calendar and Vehicle entries supported.</small>
+    <label class="mylife-ai-check"><input id="mylifeAiConsent" type="checkbox" required> I am 18 or older, meet Google's API eligibility requirements, and authorize sending this request and selected attachments to Google.</label>
+    <button type="submit" id="mylifeAiAnalyze">✦ Analyze / send</button>
+  </form>
+  <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div id="mylifeAiResult"></div>
+</dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
@@ -1168,6 +1200,7 @@ function updateMobileNav(){
 }
 window.addEventListener('resize',updateMobileNav);
 function render(){
+  syncAIControl();
   const navLeft=$('nav').scrollLeft;
   const oldWeek=document.querySelector('#content .cal-week-scroll');
   const weekPosition=oldWeek?{key:oldWeek.dataset.weekKey,top:oldWeek.querySelector('.week-time-scroll')?.scrollTop??weekStartScroll(),left:oldWeek.scrollLeft}:null;
@@ -2215,7 +2248,7 @@ function links(){
 }
 let accessAdmin=false,accessAdminLoad=null,accessFilter='active';
 function settings(){
-  return (accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke access. Revoking preserves data. Delete User Data is available after revocation.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
+  return (accessAdmin?card('AI Assistant — administrator pilot','<p class="muted">Enable or disable Gemini for your administrator account across devices. Other users do not have AI access during this pilot. Regular dashboard functions remain available.</p><button type="button" id="toggleMyLifeAI" class="secondary" aria-pressed="'+(state.aiEnabled!==false)+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">For a project-wide API shutdown, disable Firebase AI Logic in Google Cloud. This control does not revoke API credentials.</p>'):'')+(accessAdmin?card('Access Management','<p class="muted">Approve, deny, or revoke access. Revoking preserves data. Delete User Data is available after revocation.</p><div class="filterbar"><div><label for="accessUserFilter">Show users</label><select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></div></div><div id="accessAdminRows">Loading requests…</div><button type="button" class="secondary" id="refreshAccessAdmin">Refresh requests</button>'):'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your data is saved in this browser only. Export backups before moving to a new device or clearing browser data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About this prototype','<p>Single-file local HTML application. No login, Firebase, external APIs or network requests. Data does not sync between devices. Local file storage behavior varies by browser.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -2267,6 +2300,7 @@ function bind(){
   const root=$('content');
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
+  if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||!accessAdmin)return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
   root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
   root.oninput=e=>{
@@ -2532,7 +2566,76 @@ import { getFirestore, doc, getDocFromServer, setDoc, onSnapshot, collection, ge
 
 const gate=$('authGate'), message=$('authMessage'), login=$('googleLogin'), status=$('cloudStatus');
 let accessUnsubscribe=null,unsubscribe=null,generation=0,pending=0,failed=false,queue=Promise.resolve(),lastRemote=null;
+
+let mylifeAI=null;
+function aiAvailable(){return cloudReady&&accessAdmin&&state.aiEnabled!==false;}
+function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();}
+function aiValidate(item, data=state){
+  if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
+  const str=(v,max=300)=>typeof v==='string'?v.trim().slice(0,max):'';
+  const required=(v,label,max=300)=>{const t=str(v,max);if(!t)throw Error(label+' is missing.');return t;};
+  const number=(v,label,min,max)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw Error(label+' is missing or invalid.');return v;};
+  const date=(v,optional=false)=>{if(optional&&(v==null||v===''))return '';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw Error('A valid date is required.');return v;};
+  const choice=(v,values,label)=>{if(!values.includes(v))throw Error('Invalid '+label+'.');return v;};
+  const norm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const title=required(item.title,'Entry title');
+  let key,section,record,existing=null,summary;
+  switch(item.kind){
+    case 'grade':{
+      const courseName=required(item.course,'Course name'),grade=number(item.grade,'Grade',0,100);
+      const matches=data.courses.filter(c=>norm(c.title)===norm(courseName));
+      const active=matches.filter(c=>c.semesterId===semesterId);
+      const course=matches.length===1?matches[0]:active.length===1?active[0]:null;
+      if(!course)throw Error('Course not uniquely matched: '+courseName+'. Use its exact dashboard name.');
+      const assessments=data.university.filter(a=>a.courseId===course.id&&norm(a.title)===norm(title));
+      if(assessments.length>1)throw Error('Multiple matching assessments: '+title);
+      existing=assessments[0]||null;
+      const weight=existing?number(existing.weight,'Existing weight',0,100):number(item.weight,'Assessment weight',0,100);
+      if(sum(data.university.filter(a=>a.courseId===course.id&&a.id!==existing?.id).map(a=>Number(a.weight)))+weight+Number(course.finalWeight||0)>100.00001)throw Error('Assessment weights would exceed 100% for '+course.title);
+      record={courseId:course.id,semesterId:course.semesterId,course:course.title,title:existing?existing.title:title,grade,weight,date:existing?existing.date||'':date(item.date,true)};
+      key='university';section='University';summary=(existing?'Update':'Add')+' '+course.title+' / '+record.title+' — '+(existing?(existing.grade==null?'ungraded':existing.grade+'%')+' → ':'')+grade+'%, weight '+weight+'%, '+(record.date||'no due date');break;
+    }
+    case 'expense':case 'income':{
+      const type=item.kind==='income'?'Income':'Expense',category=choice(item.category,financeCategories(type),'finance category'),amount=number(item.amount,'Amount',0.01,1e9);
+      if(Math.abs(amount*100-Math.round(amount*100))>0.00001)throw Error('Amount must have at most two decimal places.');
+      record={type,category,amount,date:date(item.date),title:category==='Gas'?'Gas':title,repeat:'Once',end:''};key='transactions';section='Finances';summary=type+' · '+record.title+' · '+category+' · '+money(amount)+' · '+record.date;
+      if(data.transactions.some(a=>a.type===type&&a.category===category&&a.amount===amount&&a.date===record.date&&norm(a.title)===norm(record.title)))throw Error('A matching transaction already exists.');break;
+    }
+    case 'task':{
+      record={title,category:choice(item.category,['Work','Personal','All'],'task category'),priority:choice(item.priority,['Normal','High','Low'],'priority'),date:date(item.date,true),status:'To do',notes:str(item.notes,2000)};
+      key='work';section='To Do';summary=title+' · '+record.category+' · '+record.priority+' · '+(record.date||'no due date')+(record.notes?' · '+record.notes:'');break;
+    }
+    case 'event':{
+      const time=str(item.time,5);if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('Invalid event time.');
+      record={title,date:date(item.date),time,notes:str(item.notes,500),description:str(item.description,2000)};
+      key='calendar';section='Local Calendar (not Google Calendar)';summary=title+' · '+record.date+' · '+(time||'all day')+(record.notes?' · '+record.notes:'')+(record.description?' · '+record.description:'');break;
+    }
+    case 'vehicle':{
+      const mileage=item.mileage==null?null:number(item.mileage,'Odometer',0,1e7);if(mileage!==null&&!Number.isInteger(mileage))throw Error('Odometer must be a whole number.');
+      record={title,date:date(item.date),amount:number(item.amount,'Service cost',0,1e9),mileage,next:date(item.next,true),notes:str(item.notes,2000)};
+      key='vehicle';section='Vehicle';summary=title+' · '+record.date+' · '+money(record.amount)+(mileage===null?'':' · '+mileage+' km')+(record.next?' · Next: '+record.next:'')+(record.notes?' · '+record.notes:'');break;
+    }
+    default:throw Error('Unsupported action. Only dashboard data entry is allowed.');
+  }
+  return {key,section,record,existingId:existing?.id||'',summary};
+}
+function aiCommit(selected){
+  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
+  const next=JSON.parse(JSON.stringify(state)),seen=new Set();
+  for(const entry of selected){
+    const normalized=aiValidate(entry.item,next);
+    if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again before saving.');
+    const {key,record,existingId}=normalized;
+    const fingerprint=key+JSON.stringify(record);if(seen.has(fingerprint))throw Error('Duplicate suggested entries. Select just one.');seen.add(fingerprint);
+    if(existingId){next[key]=next[key].map(a=>a.id===existingId?{...a,...record}:a);}
+    else next[key].push({...record,id:uid()});
+  }
+  state=next;save();render();
+}
+
 function lock(msg,restoring=false){
+  mylifeAI?.close();
+  $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
   accessAdmin=false;accessAdminLoad=null;accessFilter='active';$('accessRequestPanel').hidden=true;
   googleDisconnect(false);
@@ -2544,6 +2647,17 @@ function lock(msg,restoring=false){
 }
 try{
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+  $('mylifeAiOpen').onclick=async()=>{
+    if(!aiAvailable()||!auth.currentUser)return;
+    const session=generation,button=$('mylifeAiOpen');button.disabled=true;
+    try{
+      const {installMyLifeAI}=await import('./mylife-ai.js');
+      if(session!==generation||!aiAvailable())return;
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
+      button.disabled=false;button.click();
+    }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
+    finally{button.disabled=false;}
+  };
   login.disabled=false;
   login.onclick=async()=>{
     login.disabled=true;message.textContent='Opening Google sign-in…';
