@@ -290,7 +290,7 @@ export const tutorialTopics = [
       ],
       [
         "Help questions and action requests",
-        "Ask how to use features for instructions, not changes. Explicit action requests can create/edit supported local records and Workspace tools. Cannot delete, edit code or change permissions/security.",
+        "Ask how to use features for instructions, not changes. Explicit action requests can create/edit supported local records and Workspace tools. Can delete a single calendar event with separate confirmation, but cannot delete other records, edit code or change permissions/security.",
         "Ask How do I use placeholders? or Create a practice checklist in a Demo tab. Refine with follow-ups before confirming.",
         "aihelp"
       ],
@@ -308,8 +308,8 @@ export const tutorialTopics = [
       ],
       [
         "Google Calendar AI actions",
-        "Create/edit writable calendar events; locally match exact calendar, title, original date. No fetched events automatically sent to Gemini. No guests, deletes or series changes.",
-        "Connect Google Calendar. Specify calendar, title, date, start/end or all-day; for edit specify original title/date and requested fields. Review and confirm one Google action at a time separately from local changes.",
+        "Create/edit writable calendar events; locally match exact calendar, title, original date. No fetched events automatically sent to Gemini. No guests or whole series changes. Single event/occurrence deletion requires separate confirmation.",
+        "Connect Google Calendar. Specify calendar, title, date, start/end or all-day; for edit specify original title/date and requested fields. Review and confirm one Google action at a time separately from local changes. To delete a local or Google event specify exact title, date and Google calendar name if applicable; click Review deletion then Confirm deletion.",
         "aicalendar"
       ]
     ]
