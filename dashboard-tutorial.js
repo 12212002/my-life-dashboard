@@ -1,4 +1,4 @@
-import {tutorialTopics} from './dashboard-guide.js?v=1';
+import {tutorialTopics} from './dashboard-guide.js?v=3';
 const $=id=>document.getElementById(id);
 const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e;};
 const label=(name,input)=>{const e=node('label');e.append(node('span','',name),input);return e;};
