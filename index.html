@@ -2799,24 +2799,79 @@ function aiValidate(item,data=state){
  if(result.existingId){const before=data[result.key].find(x=>x.id===result.existingId);result.before=clone(before);result.details=details(before,result.record,Object.keys(result.record).filter(k=>!k.endsWith('Id')));}
  return result;
 }
-function aiCommit(selected){
+let aiGooglePrepared=new Map();
+async function aiPrepare(entries){
+ aiGooglePrepared=new Map();const session=googleSession,owner=googleOwner;
+ for(const item of entries.filter(x=>x?.kind==='google_event').slice(0,30)){
+  try{
+   if(!aiAvailable()||!googleToken)throw Error('Connect Google Calendar first.');
+   if(!['create','edit'].includes(item.action))throw Error('Unsupported Calendar action.');
+   const matches=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)&&(item.calendar==='primary'?c.primary:String(c.summary).trim().toLowerCase()===String(item.calendar).trim().toLowerCase()));
+   if(matches.length!==1)throw Error('Specify the exact writable calendar name.');
+   const cal=matches[0];let raw=null;
+   if(item.action==='edit'){
+    const t=item.target||{};if(typeof t.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))throw Error('Specify the exact event title and original date.');
+    const events=await googleList('calendars/'+encodeURIComponent(cal.id)+'/events',{timeMin:easternInstant(t.date+'T00:00'),timeMax:easternInstant(shiftDay(t.date,1)+'T00:00'),singleEvents:'true',maxResults:'250',timeZone:calendarZone});
+    const same=events.filter(e=>e.status!=='cancelled'&&String(e.summary).trim().toLowerCase()===t.title.trim().toLowerCase()&&(e.start?.date||easternParts(new Date(e.start.dateTime)).date)===t.date);
+    if(same.length!==1)throw Error('No unique matching event. Specify its exact calendar, title and start date.');raw=same[0];if(!raw.etag)throw Error('Cannot safely verify event version.');
+   }
+   if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
+   aiGooglePrepared.set(JSON.stringify(item),{cal,raw,session,owner});
+  }catch(e){aiGooglePrepared.set(JSON.stringify(item),{error:e.message});}
+ }
+}
+function aiGoogleValidate(item){
+ const p=aiGooglePrepared.get(JSON.stringify(item));if(!p||p.error)throw Error(p?.error||'Analyze this Calendar request again.');
+ if(p.session!==googleSession||p.owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');
+ const c=item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description'].includes(k)))throw Error('Unsupported event field.');
+ if(Object.keys(item).some(k=>!['kind','action','calendar','target','changes'].includes(k)))throw Error('Unsupported Calendar action.');
+ const raw=p.raw,local=v=>v?.date||(()=>{const d=easternParts(new Date(v.dateTime));return d.date+'T'+d.time;})();
+ const before=raw?{title:raw.summary||'',allDay:!!raw.start.date,start:local(raw.start),end:raw.end.date?shiftDay(raw.end.date,-1):local(raw.end),location:raw.location||'',description:eventDescriptionText(raw.description||'')}:null;
+ const record={...(before||{}),...c};if(typeof record.allDay!=='boolean')throw Error('Specify whether event is all-day.');
+ for(const k of ['title','location','description']){if(record[k]===undefined)record[k]='';if(typeof record[k]!=='string'||record[k].length>(k==='description'?8000:500))throw Error('Invalid event text.');}
+ if(!record.title.trim())throw Error('Event title required.');
+ const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ const timedOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(d)&&dateOK(d.slice(0,10));
+ const body={};if(!raw||Object.hasOwn(c,'title'))body.summary=record.title;
+ if(!raw||Object.hasOwn(c,'location'))body.location=record.location;
+ if(!raw||Object.hasOwn(c,'description'))body.description=record.description.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>');
+ if(record.allDay){if(!dateOK(record.start)||!dateOK(record.end)||record.end<record.start)throw Error('Invalid all-day dates.');if(!raw||['start','end','allDay'].some(k=>Object.hasOwn(c,k))){body.start={date:record.start};body.end={date:shiftDay(record.end,1)};}}
+ else{if(!timedOK(record.start)||!timedOK(record.end))throw Error('Specify start and end date/time.');const start=easternInstant(record.start),end=easternInstant(record.end);if(end<=start)throw Error('End must follow start.');if(!raw||['start','end','allDay'].some(k=>Object.hasOwn(c,k))){body.start={dateTime:start,timeZone:calendarZone};body.end={dateTime:end,timeZone:calendarZone};}}
+ const details=Object.keys(record).filter(k=>!before||before[k]!==record[k]).map(field=>({field,before:before?.[field]??null,after:record[field]}));if(raw&&!details.length)throw Error('No event change.');
+ return {key:'google',section:'Google Calendar',summary:(raw?'Edit ':'Create ')+record.title+' / '+p.cal.summary,record:{...record,calendar:p.cal.summary},existingId:raw?.id||'',details,calendarId:p.cal.id,etag:raw?.etag||'',body};
+}
+function aiNavigate(dest){
+ if(dest.key==='workspace'){if(dest.tabId){try{sessionStorage.setItem('myLifeDashboard.workspace.active.'+googleOwner,dest.tabId);}catch{}}go('Workspace');}
+ else if(['semesters','courses','university'].includes(dest.key)){if(dest.key==='semesters'){semesterId=dest.id;courseFilter='';}else{semesterId=dest.record.semesterId;courseFilter=dest.key==='courses'?dest.id:dest.record.courseId;}go('University');}
+ else if(['calendar','google'].includes(dest.key)){go('Calendar');calAnchor=(dest.record.date||dest.record.start||easternToday()).slice(0,10);calMonth=calAnchor.slice(0,7);calView='Week';if(dest.calendarId)googleVisible.add(dest.calendarId);render();if(googleToken)googleRefresh();}
+ else if(dest.key==='transactions'){txFrom='';txTo='';txCategory='All';go('Finances');}
+ else if(dest.key==='work'){workFilter='All';workCategoryFilter='All';go('To Do');}
+ else go(dest.key==='vehicle'?'Vehicle':'Settings');
+}
+function aiNavigateResults(destinations){
+ if(!destinations.length)return;aiNavigate(destinations[0]);$('aiResultNavigation')?.remove();if(destinations.length<2)return;
+ const panel=document.createElement('div');panel.id='aiResultNavigation';panel.className='card';panel.style.cssText='position:fixed;bottom:16px;right:16px;z-index:200;max-width:calc(100vw - 32px);padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0003';const title=document.createElement('strong');title.textContent='View AI changes';panel.append(title);for(const d of destinations){const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent=d.summary;b.style.cssText='display:block;margin-top:6px;width:100%;white-space:normal';b.onclick=()=>aiNavigate(d);panel.append(b);}const close=document.createElement('button');close.type='button';close.textContent='Close shortcuts';close.className='secondary';close.onclick=()=>panel.remove();panel.append(close);document.body.append(panel);
+}
+async function aiCommit(selected){
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
- const next=JSON.parse(JSON.stringify(state)),seen=new Set();
+ const next=JSON.parse(JSON.stringify(state)),seen=new Set(),destinations=[];
+ if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiGoogleValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
  for(const entry of selected){
   const normalized=aiValidate(entry.item,next);
   if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again. Confirm dependent changes separately.');
   const {key,record,existingId}=normalized;
   const fingerprint=key+(existingId||JSON.stringify(record));if(seen.has(fingerprint))throw Error('Duplicate action.');seen.add(fingerprint);
-  if(key==='workspace'){next.workspace=record;continue;}
-  if(key==='preferences'){Object.assign(next,record);continue;}
+  if(key==='workspace'){next.workspace=record;destinations.push(normalized);continue;}
+  if(key==='preferences'){Object.assign(next,record);destinations.push(normalized);continue;}
   if(existingId){next[key]=next[key].map(a=>a.id===existingId?{...a,...record}:a);if(key==='courses')next.university=next.university.map(a=>a.courseId===existingId?{...a,course:record.title}:a);}
-  else next[key].push({...record,id:uid()});
+  else{const id=uid();next[key].push({...record,id});normalized.id=id;}
+  destinations.push({...normalized,id:existingId||normalized.id});
  }
- state=next;save();render();
+ const old=state,owner=googleOwner;state=next;try{await cloudSave(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner)return;aiNavigateResults(destinations);
 }
 
 function lock(msg,restoring=false){
-  $('aiEligibilityDialog')?.close();
+  $('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();
   mylifeAI?.close();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
@@ -2836,7 +2891,7 @@ try{
     try{
       const {installMyLifeAI}=await import('./mylife-ai.js?v=workspace-consent2');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:aiValidate,commit:aiCommit});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>item.kind==='google_event'?aiGoogleValidate(item):aiValidate(item),prepare:aiPrepare,commit:aiCommit});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
@@ -2960,7 +3015,7 @@ try{
         if(session!==generation||!snap.exists()||snap.metadata.hasPendingWrites||snap.metadata.fromCache||pending||failed)return;
         const remote=snap.data().state;if(!remote||typeof remote!=='object')return;
         const json=cloudStateKey(remote);if(json===lastRemote||json===cloudStateKey(state)){lastRemote=json;return;}
-        const keepWorkspace=page==='Workspace'&&!!$('workspaceFrame')&&cloudStateKey(state.workspace||{})===cloudStateKey(remote.workspace||{})&&state.theme===(remote.theme??defaults().theme)&&cloudStateKey(state.links||[])===cloudStateKey(remote.links||[])&&cloudStateKey(state.knowledge||[])===cloudStateKey(remote.knowledge||[]);lastRemote=json;state={...defaults(),...remote};const financeMigrated=normalizeFinanceCategories(state);migrateUniversity();if(financeMigrated)save();if(!keepWorkspace){edit=null;render();}status.textContent='Synced from cloud';
+        const keepWorkspace=page==='Workspace'&&!!$('workspaceFrame')&&cloudStateKey(state.workspace||{})===cloudStateKey(remote.workspace||{})&&state.theme===(remote.theme??defaults().theme)&&cloudStateKey(state.links||[])===cloudStateKey(remote.links||[])&&cloudStateKey(state.knowledge||[])===cloudStateKey(remote.knowledge||[]);lastRemote=json;state={...defaults(),...remote};const financeMigrated=normalizeFinanceCategories(state);migrateUniversity();if(financeMigrated)save();if(!keepWorkspace){edit=null;render();}else syncAIControl();status.textContent='Synced from cloud';
       },e=>{if(session===generation){if(e.code==='permission-denied'&&!owner){generation++;if(accessUnsubscribe){accessUnsubscribe();accessUnsubscribe=null;}googleForget();lock('Access no longer authorized. Sign in again to check your status.');}else status.textContent='Live sync unavailable: '+e.code;}});
     }catch(e){
       if(session!==generation)return;
