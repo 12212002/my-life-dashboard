@@ -343,4 +343,6 @@ area.addEventListener('submit',ev=>{
 });
 window.onload=loadSavedData;
 
+
+document.addEventListener('keydown',e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key.toLowerCase()==='i'){try{window.parent.dashboardWorkspace?.openAIShortcut(window,e);}catch{}}},true);
 </script></body></html>
