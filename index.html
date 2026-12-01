@@ -1053,6 +1053,10 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 .cal-scroll button.local-dashboard-event{cursor:pointer;font-weight:400;border-radius:5px}.cal-scroll button.week-banner.local-dashboard-event{font-weight:600;border-radius:4px}.cal-scroll button.local-dashboard-event:focus-visible{outline:2px solid var(--local-accent);outline-offset:-2px}.cal-scroll button.local-dashboard-event:hover{filter:brightness(.95)}
 
 .home-agenda-event.home-agenda-local{grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;border:1px solid var(--agenda-local-accent,#4285f4);border-radius:9px;padding:9px 11px;background:var(--panel);min-width:0}.home-agenda-local-icon{display:flex;align-items:center;justify-content:center;color:var(--agenda-local-accent,#4285f4)}.home-agenda-local-icon svg{width:16px;height:16px;display:block}.home-agenda-local>div{min-width:0}@media(max-width:480px){.home-agenda-event.home-agenda-local{padding:7px 8px;gap:7px}}
+
+.tx-register-head,.tx-register-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tx-register-head{margin-bottom:14px}.tx-register-head h2{margin:0}.tx-register-head .actions{margin:0;gap:8px;flex-wrap:wrap}.tx-register-footer{margin-top:14px}.tx-register-footer small{flex:1;min-width:160px}
+#transactionHistoryDialog{width:min(1100px,calc(100% - 24px));max-width:100%;max-height:90vh;max-height:90dvh;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 55px #0004;overflow:hidden}#transactionHistoryDialog[open]{display:flex;flex-direction:column;gap:12px}#transactionHistoryDialog::backdrop{background:#10162480}#transactionHistoryDialog .tx-history-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}#transactionHistoryDialog h2{margin:0}#transactionHistoryDialog .tx-history-tabs{display:flex;gap:7px;flex-wrap:wrap;flex:none}#transactionHistoryDialog .tx-history-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:8px;flex:none}#transactionHistoryDialog .filter-summary{margin:0;flex:none}#transactionHistoryDialog .tx-history-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain}#transactionHistoryDialog .tx-history-scroll .tablewrap{overflow:visible;max-height:none}#transactionHistoryDialog table{border-collapse:separate;border-spacing:0;min-width:720px}#transactionHistoryDialog th{position:sticky;top:0;z-index:1;background:var(--panel)}#transactionHistoryDialog .tx-history-footer{flex:none;padding-top:10px;border-top:1px solid var(--line)}#transactionHistoryDialog .tx-history-editor{flex:0 1 auto;min-height:0;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}#transactionHistoryDialog .tx-history-editor h3{margin:0 0 10px}#transactionHistoryDialog .tx-history-editor p{margin:8px 0}
+@media(max-width:650px){#transactionHistoryDialog{padding:12px;gap:8px;max-height:94dvh}#transactionHistoryDialog .tx-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#transactionHistoryDialog .tx-history-tabs button{font-size:12px;padding:7px 10px}#transactionHistoryDialog .tx-history-head h2{font-size:17px}.tx-register-head .actions button{font-size:12px}.tx-register-footer button{font-size:12px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1243,6 +1247,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="transactionHistoryDialog" aria-labelledby="transactionHistoryTitle"></dialog>
 <dialog id="dashboardTutorialDialog" aria-labelledby="tutorialTitle">
 <header class="guide-head"><div><h2 id="tutorialTitle">Tutorial &amp; Help</h2><small class="muted">MyLife Dashboard user guide · sample data only</small></div><button id="tutorialClose" type="button" class="secondary" aria-label="Close tutorial">×</button></header>
 <label class="guide-search">Search the guide<input id="tutorialSearch" type="search" placeholder="Search placeholders, forecasts, calendar…"></label>
@@ -1362,6 +1367,7 @@ function render(){
     Home:home,Finances:finance,University:university,'To Do':work,Calendar:calendar,Vehicle:vehicle,Workspace:workspace,Settings:settings
   }[page])();
   bind();
+  if($('transactionHistoryDialog')?.open){if(page==='Finances'&&cloudReady){if(!txHistoryEditing)renderTransactionHistory(true);}else closeTransactionHistory();}
   const newWeek=document.querySelector('#content .cal-week-scroll');
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
 }
@@ -1548,9 +1554,88 @@ function transactionFilterDropdown(){
  const option=(name,group)=>'<button type="button" class="tx-filter-option '+(group?'tx-filter-group':'tx-filter-child')+'" data-tx-filter="'+esc(name)+'" aria-pressed="'+(txCategory===name)+'">'+esc(name)+'</button>';
  return '<div class="tx-filter-field"><label id="txFilterLabel">Category</label><details class="tx-filter-dropdown" id="txFilterDropdown"><summary aria-labelledby="txFilterLabel txFilterValue"><span id="txFilterValue">'+esc(txCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Transaction category filters">'+transactionFilterGroups.map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details></div>';
 }
+let txHistoryTab='all',txHistoryFrom='',txHistoryTo='',txHistoryCategory='All',txHistoryEditing=null;
+function registerRows(rows,mode,from,to,category,day){
+ return rows.filter(a=>(mode==='all'||(mode==='future'?a.date>day:a.date<=day))&&(!from||a.date>=from)&&(!to||a.date<=to)&&transactionCategoryMatches(a,category)).sort((a,b)=>mode==='future'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
+}
+function transactionTable(rows){
+ return table(['Start date','Description','Category','Amount','Repeat','End date','Actions'],rows.map(a=>[esc(a.date),esc(a.title),esc(a.category),`<span class="${a.type==='Income'?'green':'red'}">${a.type==='Income'?'+':'−'}${money(a.amount)}</span>`,esc(a.repeat),esc(a.end||'—'),controls('transactions',esc(String(a.id)))]));
+}
 function transactionRows(){
-  const rows=[...state.transactions].filter(a=>(!txFrom||a.date>=txFrom)&&(!txTo||a.date<=txTo)&&transactionCategoryMatches(a,txCategory)).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<p class="filter-summary">${rows.length} of ${state.transactions.length} entries · Filters apply to transaction or recurring-series start dates.</p>`+table(['Start date','Description','Category','Amount','Repeat','End date','Actions'],rows.map(a=>[esc(a.date),esc(a.title),esc(a.category),`<span class="${a.type==='Income'?'green':'red'}">${a.type==='Income'?'+':'−'}${money(a.amount)}</span>`,esc(a.repeat),esc(a.end||'—'),controls('transactions',a.id)]))
+ const day=today(),rows=registerRows(state.transactions,'history',txFrom,txTo,txCategory,day);
+ return `<div id="txRecentRows" data-as-of="${day}"><p class="filter-summary">Showing ${Math.min(rows.length,10)} of ${rows.length} occurred entries · Filters apply to transaction or recurring-series start dates.</p>${transactionTable(rows.slice(0,10))}</div><div class="tx-register-footer"><small>Future entries appear here on their scheduled start date.</small><button type="button" class="secondary" data-open-tx-history="history">View full history</button></div>`;
+}
+function transactionRegisterCard(){
+ const upcoming=state.transactions.filter(a=>a.date>today()).length;
+ return `<section class="card tx-register"><div class="tx-register-head"><h2>Transaction register</h2><div class="actions"><button type="button" class="secondary" data-open-tx-history="future">Upcoming transactions (<span id="txUpcomingCount">${upcoming}</span>)</button><button type="button" class="secondary" data-open-tx-history="all">View all transactions</button></div></div><div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button type="button" class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}</section>`;
+}
+function txHistoryCategoryHTML(){
+ return '<label>Category<select name="historyCategory">'+transactionFilterGroups.map(([group,children])=>'<option value="'+esc(group)+'" '+(txHistoryCategory===group?'selected':'')+'>'+esc(group)+'</option>'+children.map(n=>'<option value="'+esc(n)+'" '+(txHistoryCategory===n?'selected':'')+'>　'+esc(n)+'</option>').join('')).join('')+'</select></label>';
+}
+function closeTransactionHistory(){
+ const d=$('transactionHistoryDialog');if(d?.open)d.close();txHistoryEditing=null;
+}
+function openTransactionHistory(tab){
+ if(!cloudReady||page!=='Finances')return;
+ txHistoryTab=['all','history','future'].includes(tab)?tab:'all';txHistoryFrom='';txHistoryTo='';txHistoryCategory='All';txHistoryEditing=null;
+ const d=$('transactionHistoryDialog');renderTransactionHistory();if(!d.open)d.showModal();d.querySelector('[data-history-close]').focus();
+}
+function renderTransactionHistory(keepScroll=false){
+ const d=$('transactionHistoryDialog');if(!d)return;
+ const old=d.querySelector('.tx-history-scroll'),top=keepScroll?old?.scrollTop||0:0,left=keepScroll?old?.scrollLeft||0:0;
+ const day=today(),rows=registerRows(state.transactions,txHistoryTab,txHistoryFrom,txHistoryTo,txHistoryCategory,day);
+ d.dataset.asOf=day;
+ const e=txHistoryEditing?state.transactions.find(x=>String(x.id)===txHistoryEditing.id):null;
+ if(txHistoryEditing&&!e)txHistoryEditing=null;
+ const tabs=[['all','All transactions'],['history','Past &amp; current'],['future','Upcoming']].map(([v,l])=>'<button type="button" data-history-tab="'+v+'" class="'+(txHistoryTab===v?'':'secondary')+'" aria-pressed="'+(txHistoryTab===v)+'">'+l+'</button>').join('');
+ let editor='';
+ if(e){
+  const title=txHistoryEditing.mode==='delete'?'Delete transaction / series?':'Edit transaction / series';
+  editor='<section class="tx-history-editor"><h3>'+title+'</h3>';
+  if(txHistoryEditing.mode==='delete')editor+='<p>'+esc(e.title)+' will be removed.'+(e.repeat!=='Once'?' All occurrences of this recurring transaction will be removed.':'')+'</p><div class="actions"><button type="button" class="secondary" data-history-cancel>Cancel</button><button type="button" class="danger" data-history-confirm-delete>Confirm deletion</button></div>';
+  else editor+='<form id="txHistoryEditForm"><div class="formgrid">'+select('Type','type',['Expense','Income'],e.type)+number('Amount (CAD)','amount',e.amount)+field('Start date','date',e.date,'date','required')+select('Category','category',financeCategories(e.type),financeCategory(e.type,e.category))+financeDescriptionField(e)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],e.repeat||'Once')+field('End date (optional)','end',e.end||'','date')+'</div><p class="muted">Editing a recurring entry changes its entire series.</p><div class="actions"><button type="submit">Save changes</button><button type="button" class="secondary" data-history-cancel>Cancel</button></div></form>';
+  editor+='<p class="red" id="txHistoryError" role="alert" hidden></p></section>';
+ }
+ d.innerHTML='<div class="tx-history-head"><h2 id="transactionHistoryTitle">Transaction history</h2><button type="button" class="secondary" data-history-close>✕ Close</button></div><div class="tx-history-tabs" role="group" aria-label="Transaction date view">'+tabs+'</div><div class="tx-history-filters">'+field('From date','historyFrom',txHistoryFrom,'date')+field('To date','historyTo',txHistoryTo,'date')+txHistoryCategoryHTML()+'<button type="button" class="secondary" data-history-clear>Clear filters</button></div><p class="filter-summary" role="status">'+rows.length+' matching entries · Scroll to view all</p>'+editor+'<div class="tx-history-scroll" tabindex="0" aria-label="Scrollable transaction list">'+transactionTable(rows)+'</div><small class="tx-history-footer">All '+rows.length+' matching entries on one page. Each recurring series is listed once, by its start date.</small>';
+ const scroll=d.querySelector('.tx-history-scroll');scroll.scrollTop=top;scroll.scrollLeft=left;
+ d.onchange=ev=>{const el=ev.target;if(el.name==='historyFrom')txHistoryFrom=el.value;else if(el.name==='historyTo')txHistoryTo=el.value;else if(el.name==='historyCategory')txHistoryCategory=el.value;else if(el.form?.id==='txHistoryEditForm'){if(el.name==='type')updateFinanceCategories(el.form);if(el.name==='category')updateFinanceDescription(el.form);return;}else return;renderTransactionHistory();};
+ d.onclick=ev=>{
+  if(ev.target===d){const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)closeTransactionHistory();return;}
+  const b=ev.target.closest('button');if(!b||!cloudReady)return;
+  if(b.hasAttribute('data-history-close')){closeTransactionHistory();return;}
+  if(b.dataset.historyTab){txHistoryTab=b.dataset.historyTab;txHistoryEditing=null;renderTransactionHistory();return;}
+  if(b.hasAttribute('data-history-clear')){txHistoryFrom='';txHistoryTo='';txHistoryCategory='All';renderTransactionHistory();return;}
+  if(b.hasAttribute('data-history-cancel')){txHistoryEditing=null;renderTransactionHistory(true);return;}
+  if(b.dataset.edit||b.dataset.delete){
+   const action=b.dataset.edit||b.dataset.delete,id=action.slice('transactions:'.length),row=state.transactions.find(x=>String(x.id)===id);
+   if(!action.startsWith('transactions:')||!row)return;
+   txHistoryEditing={id,mode:b.dataset.edit?'edit':'delete',signature:JSON.stringify(row)};renderTransactionHistory(true);d.querySelector('.tx-history-editor button,.tx-history-editor input')?.focus();return;
+  }
+  if(b.hasAttribute('data-history-confirm-delete')&&txHistoryEditing?.mode==='delete'){
+   const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
+   if(!current||JSON.stringify(current)!==txHistoryEditing.signature){txHistoryEditing=null;renderTransactionHistory(true);notify('Transaction changed. Select it again.');return;}
+   state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();notify('Transaction deleted.');
+  }
+ };
+ const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=ev=>{
+  ev.preventDefault();const error=$('txHistoryError');
+  try{
+   if(!cloudReady||!txHistoryEditing||txHistoryEditing.mode!=='edit')throw Error('Select the transaction again.');
+   const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
+   if(!current||JSON.stringify(current)!==txHistoryEditing.signature)throw Error('Transaction changed. Cancel and select it again.');
+   const a=Object.fromEntries(new FormData(formEl));a.amount=parseAmount(a.amount);a.category=financeCategory(a.type,a.category);
+   if(!a.date||a.amount<=0||a.end&&a.end<a.date)throw Error('Enter a positive amount, valid start date and an end date on or after the start date.');
+   if(!a.title.trim())a.title=a.category==='Other'?a.type:a.category;
+   a.id=current.id;state.transactions=state.transactions.map(x=>x===current?a:x);txHistoryEditing=null;edit=null;save();render();notify('Transaction saved.');
+  }catch(err){error.textContent=err.message;error.hidden=false;}
+ };
+ d.onclose=()=>{txHistoryEditing=null;};d.oncancel=()=>{txHistoryEditing=null;};
+}
+function refreshTransactionRegisterDate(){
+ if(!cloudReady||page!=='Finances')return;
+ const panel=$('txRecentRows'),day=today();
+ if(panel&&panel.dataset.asOf!==day){const container=document.createElement('div');container.innerHTML=transactionRows();panel.replaceWith(container.firstElementChild);const count=$('txUpcomingCount');if(count)count.textContent=String(state.transactions.filter(a=>a.date>day).length);}
+ const d=$('transactionHistoryDialog');if(d?.open&&d.dataset.asOf!==day&&!txHistoryEditing)renderTransactionHistory(true);
 }
 function upcomingPayments(m,asOf=today()){
   return totals(m).list.filter(t=>t.type==='Expense'&&t.date>asOf).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));
@@ -1637,7 +1722,7 @@ function finance(){
   const x=current('transactions'), t=totals(month), actual=totals(today().slice(0,7),today()), now=balance(today()), net=t.income-t.expense;
   const budgetIncome=t.income, target=budgetIncome*state.budget/100, essentials=['Food','Car Payments','Car Insurance','Gas'], essential=sum(t.list.filter(a=>a.type==='Expense'&&essentials.includes(a.category)).map(a=>a.amount)), discretionary=t.expense-essential, allowed=Math.max(0,budgetIncome-essential-target);
   const projection=buildCashForecast();
-  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(projection.rows[0].Average.balance))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${card('Transaction register',`<div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}`)}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${forecastPanel(projection)}`
+  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(projection.rows[0].Average.balance))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${transactionRegisterCard()}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${forecastPanel(projection)}`
 }
 const forecastCases=['Best','Average','Worst'];
 const forecastColors={Best:'#16a34a',Average:'#3b82f6',Worst:'#ef4444'};
@@ -2552,6 +2637,7 @@ function bind(){
     const b=e.target.closest('button');
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(!b)return;
+    if(b.dataset.openTxHistory){openTransactionHistory(b.dataset.openTxHistory);return;}
     if(b.hasAttribute('data-breakdown-filter')){breakdownCategory=b.dataset.breakdownFilter;refreshMonthlyBreakdown();$('breakdownFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(b.hasAttribute('data-breakdown-shift')){breakdownMonth=addMonths((breakdownMonth||month)+'-01',Number(b.dataset.breakdownShift)).slice(0,7);breakdownDay=null;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-shift="'+b.dataset.breakdownShift+'"]')?.focus();return;}
     if(b.hasAttribute('data-breakdown-day')){breakdownDay=breakdownDay===b.dataset.breakdownDay?null:b.dataset.breakdownDay;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-day="'+b.dataset.breakdownDay+'"]')?.focus();return;}
@@ -2752,7 +2838,7 @@ function bind(){
 }
 window.addEventListener('focus',refreshSpendingBudgetDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSpendingBudgetDate();});
-setInterval(()=>{refreshSpendingBudgetDate();if(cloudReady && page==='Calendar')clockLine();if(cloudReady&&page==='Home'&&googleToken&&homeAgendaDay!==easternToday())refreshHomeAgenda();},15000);
+setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if(cloudReady && page==='Calendar')clockLine();if(cloudReady&&page==='Home'&&googleToken&&homeAgendaDay!==easternToday())refreshHomeAgenda();},15000);
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
@@ -3122,6 +3208,7 @@ async function aiCommit(selected,deleteConfirmed=false){
 }
 
 function lock(msg,restoring=false){
+  closeTransactionHistory();txHistoryFrom=txHistoryTo='';txHistoryCategory='All';$('transactionHistoryDialog')?.replaceChildren();
   $('openDashboardTutorial').hidden=true;
   $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();
   mylifeAI?.close();
