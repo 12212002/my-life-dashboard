@@ -1057,6 +1057,8 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 .tx-register-head,.tx-register-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tx-register-head{margin-bottom:14px}.tx-register-head h2{margin:0}.tx-register-head .actions{margin:0;gap:8px;flex-wrap:wrap}.tx-register-footer{margin-top:14px}.tx-register-footer small{flex:1;min-width:160px}
 #transactionHistoryDialog{width:min(1100px,calc(100% - 24px));max-width:100%;max-height:90vh;max-height:90dvh;border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 55px #0004;overflow:hidden}#transactionHistoryDialog[open]{display:flex;flex-direction:column;gap:12px}#transactionHistoryDialog::backdrop{background:#10162480}#transactionHistoryDialog .tx-history-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}#transactionHistoryDialog h2{margin:0}#transactionHistoryDialog .tx-history-tabs{display:flex;gap:7px;flex-wrap:wrap;flex:none}#transactionHistoryDialog .tx-history-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:8px;flex:none}#transactionHistoryDialog .filter-summary{margin:0;flex:none}#transactionHistoryDialog .tx-history-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain}#transactionHistoryDialog .tx-history-scroll .tablewrap{overflow:visible;max-height:none}#transactionHistoryDialog table{border-collapse:separate;border-spacing:0;min-width:720px}#transactionHistoryDialog th{position:sticky;top:0;z-index:1;background:var(--panel)}#transactionHistoryDialog .tx-history-footer{flex:none;padding-top:10px;border-top:1px solid var(--line)}#transactionHistoryDialog .tx-history-editor{flex:0 1 auto;min-height:0;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}#transactionHistoryDialog .tx-history-editor h3{margin:0 0 10px}#transactionHistoryDialog .tx-history-editor p{margin:8px 0}
 @media(max-width:650px){#transactionHistoryDialog{padding:12px;gap:8px;max-height:94dvh}#transactionHistoryDialog .tx-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#transactionHistoryDialog .tx-history-tabs button{font-size:12px;padding:7px 10px}#transactionHistoryDialog .tx-history-head h2{font-size:17px}.tx-register-head .actions button{font-size:12px}.tx-register-footer button{font-size:12px}}
+
+.home-agenda-event.home-agenda-task{grid-template-columns:22px minmax(0,1fr);align-items:center;gap:10px;padding:9px 11px;border-radius:9px;background:var(--bg);min-width:0}.home-agenda-task>div{min-width:0}.home-agenda-task .home-task-check{display:grid;place-items:center;width:22px;height:26px;padding:0;border:0;background:transparent;color:#3979cf;border-radius:5px;cursor:pointer}.home-agenda-task.task-work .home-task-check{color:#e37400}.home-agenda-task.task-all .home-task-check{color:#3979cf;background:linear-gradient(135deg,#e37400 0%,#e37400 48%,#3979cf 48%,#3979cf 100%);color:#fff}.home-agenda-task .home-task-tick{opacity:0}.home-agenda-task .home-task-check:hover .home-task-tick,.home-agenda-task .home-task-check:focus-visible .home-task-tick,.home-agenda-task .home-task-check:disabled .home-task-tick{opacity:1}.home-agenda-task .home-task-check:disabled{cursor:wait;opacity:.7}.home-agenda-task .home-task-check:focus-visible{outline:2px solid var(--accent);outline-offset:2px}body.dark .home-agenda-task.task-personal .home-task-check{color:#92bbff}body.dark .home-agenda-task.task-work .home-task-check{color:#ffab60}@media(max-width:480px){.home-agenda-event.home-agenda-task{padding:7px 8px;gap:7px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1464,7 +1466,7 @@ function homeDateHeader(from=easternToday()){const first=from.slice(0,4),last=sh
 function homeDateLabel(s){return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(dateObj(s));}
 function homeUpcoming(from=easternToday()){
  const to=shiftDay(from,7);
- return [...homeAgendaRows.filter(a=>googleVisible.has(a.calendarId)),...state.calendar.map(a=>({...a,all:!a.time,endDate:a.date}))].filter(a=>a.date&&a.date<to&&((a.endDate||a.date)>from||((a.endDate||a.date)===from&&(a.all||a.endTime!=='00:00'||a.date===from)))).sort((a,b)=>(a.date<from?from:a.date).localeCompare(b.date<from?from:b.date)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
+ return [...homeAgendaRows.filter(a=>googleVisible.has(a.calendarId)),...state.calendar.map(a=>({...a,all:!a.time,endDate:a.date})),...state.work.filter(a=>a.status!=='Done'&&a.date&&a.date>=from&&a.date<to).map(a=>({...a,kind:'work',homeTask:true,time:'',all:true,endDate:a.date}))].filter(a=>a.date&&a.date<to&&((a.endDate||a.date)>from||((a.endDate||a.date)===from&&(a.all||a.endTime!=='00:00'||a.date===from)))).sort((a,b)=>(a.date<from?from:a.date).localeCompare(b.date<from?from:b.date)||Number(!!a.homeTask)-Number(!!b.homeTask)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
 }
 function homeAgendaGroups(upcoming,from=easternToday()){
  const groups=new Map(Array.from({length:7},(_,i)=>[shiftDay(from,i),[]]));
@@ -1480,9 +1482,22 @@ function homeAgendaTime(a){
  return (e?s.clock+(s.period!==e.period?' '+s.period:'')+' – '+e.clock+' '+e.period:s.clock+' '+s.period)+span;
 }
 function homeAgendaEventHTML(a){
+ if(a.homeTask){
+  const category=['Work','Personal','All'].includes(a.category)?a.category:'Work',cls=category.toLowerCase();
+  return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do · '+esc(category)+'</div></div></div>';
+ }
  const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div>';
  if(a.calendarId)return '<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+accent+'"></span>'+details+'</div>';
  return '<div class="home-agenda-event home-agenda-local" style="--agenda-local-accent:'+accent+'"><span class="home-agenda-local-icon" aria-hidden="true">'+localCalendarIcon()+'</span>'+details+'</div>';
+}
+async function completeHomeTask(id,button){
+ if(!cloudReady||page!=='Home'||!cloudSave||button.disabled)return;
+ const matches=state.work.filter(a=>String(a.id)===String(id)&&a.status!=='Done');
+ if(matches.length!==1)return;
+ const task=matches[0],old=task.status,saver=cloudSave,owner=googleOwner;
+ button.disabled=true;task.status='Done';
+ try{await saver(JSON.parse(JSON.stringify(state)),true);if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;render();notify('Task completed.');}
+ catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.work.includes(task)&&task.status==='Done')task.status=old;render();notify('Could not save task completion. Try again.');}
 }
 function homeAgendaHTML(upcoming){
  const message=homeAgendaLoading?'Loading Google Calendar events…':homeAgendaStatus||(!googleToken?'Connect Google Calendar to see your upcoming Google events.':'Next 7 days, including today.');
@@ -2636,6 +2651,7 @@ function bind(){
     const b=e.target.closest('button');
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(!b)return;
+    if(b.hasAttribute('data-home-task-done')){completeHomeTask(b.dataset.homeTaskDone,b);return;}
     if(b.dataset.openTxHistory){openTransactionHistory(b.dataset.openTxHistory);return;}
     if(b.hasAttribute('data-breakdown-filter')){breakdownCategory=b.dataset.breakdownFilter;refreshMonthlyBreakdown();$('breakdownFilterDropdown')?.querySelector('summary')?.focus();return;}
     if(b.hasAttribute('data-breakdown-shift')){breakdownMonth=addMonths((breakdownMonth||month)+'-01',Number(b.dataset.breakdownShift)).slice(0,7);breakdownDay=null;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-shift="'+b.dataset.breakdownShift+'"]')?.focus();return;}
