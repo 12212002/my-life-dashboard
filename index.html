@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.14</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.15</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3432,7 +3432,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   if(matches.length!==1)throw Error('Specify the exact course and semester.');
   const c=matches[0],all=(data.university||[]).filter(x=>x.courseId===c.id),exact=all.filter(x=>norm(x.title)===norm(out.title));
   if(exact.length>1)throw Error('Multiple matching assessments. Specify the exact existing assessment.');
-  if(out.kind==='assessment'&&exact.length)throw Error('This assessment already exists. Ask to update its grade instead.');
+  if(out.kind==='assessment'&&exact.length){const match=aiAssessmentDraftMatch(out,data,new Set());throw Error(match?.error||'Matching saved assessment: '+exact[0].title+'. Keep the saved record or explicitly request an edit.');}
   if(out.kind==='assessment'&&!typed(out.semester)&&courses.filter(x=>norm(x.title)===norm(out.course)).length>1){const sem=semesters.find(x=>x.id===c.semesterId);if(!sem)throw Error('Specify the semester.');out.semester=sem.title;inferred.push({field:'semester',value:sem.title,reason:'Matched the currently selected semester.'});}
   if(out.kind==='grade'&&typed(out.semester)){// Legacy grade matching does not accept a semester selector; use scoped assessment edit or create.
    if(exact.length){const changes={grade:out.grade};return {item:{kind:'edit',section:'university',target:{title:exact[0].title,course:c.title,semester:out.semester},changes},inferred};}
@@ -3733,13 +3733,37 @@ async function aiUndo(id){
 }
 
 
+
+function aiAssessmentDraftMatch(item,data,stagedIds){
+ if(item.kind!=='assessment')return null;
+ if(Object.keys(item).some(k=>!['kind','title','course','semester','weight','grade','date'].includes(k)))return null;
+ const norm=x=>String(x??'').trim().toLowerCase().replace(/\s+/g,' ');
+ if(!norm(item.title)||!norm(item.course))return null;
+ const courses=data.courses.filter(x=>norm(x.title)===norm(item.course)&&(!item.semester||data.semesters.some(s=>s.id===x.semesterId&&norm(s.title)===norm(item.semester))));
+ if(courses.length!==1)return null;
+ const course=courses[0],matches=data.university.filter(x=>x.courseId===course.id&&norm(x.title)===norm(item.title));
+ if(!matches.length)return null;
+ const fmt=x=>String(x??'not set'),describe=x=>String(x.title)+' (date '+fmt(x.date||null)+', weight '+fmt(x.weight)+'%, grade '+fmt(x.grade)+')';
+ if(matches.length!==1)return {error:'Multiple matching assessments: '+matches.slice(0,3).map(x=>(stagedIds.has(x.id)?'Pending draft: ':'Saved record: ')+describe(x)).join('; ')+'. Specify which assessment is intended.'};
+ const row=matches[0],pending=stagedIds.has(row.id);
+ const identical=typeof item.weight==='number'&&item.weight===row.weight&&(item.grade??null)===(row.grade??null)&&(item.date??'')===(row.date??'');
+ if(pending&&identical)return {skip:'Identical pending draft consolidated: '+course.title+' / '+describe(row)+'. Only one copy will be saved.',duplicateId:row.id};
+ const differences=[];
+ for(const [key,label] of [['weight','Weight'],['grade','Grade'],['date','Date']]){
+  const before=row[key]??(key==='date'?'':null),after=item[key]??(key==='date'?'':null);
+  if(before!==after)differences.push(label+': '+fmt(before||before===0?before:null)+' versus '+fmt(after||after===0?after:null));
+ }
+ if(pending)return {error:'Conflicting pending assessment drafts. Nothing has been saved for this duplicate. Earlier draft: '+describe(row)+'. Current draft: '+describe(item)+'. '+(differences.length?'Differences: '+differences.join('; ')+'. ':'')+'Confirm which draft values to keep.'};
+ return {error:'Matching saved assessment: '+course.title+' / '+describe(row)+'. '+(differences.length?'Differences from proposal: '+differences.join('; ')+'. ':'')+'Keep the saved record or explicitly request an edit.'};
+}
+
 function aiAcademicDraft(items,data=state){
- const next=JSON.parse(JSON.stringify(data)),rows=[],kinds=['semester','course','assessment'];
+ const next=JSON.parse(JSON.stringify(data)),rows=[],kinds=['semester','course','assessment'],stagedIds=new Set(),stagedIndexes=new Map();
  const rank=x=>kinds.includes(x.kind)?kinds.indexOf(x.kind):3;
  for(const {item,index} of items.map((item,index)=>({item,index})).sort((a,b)=>rank(a.item)-rank(b.item))){
-  try{const v=aiContextValidate(item,next);
+  try{const duplicate=aiIsFinalExam(item.title)?null:aiAssessmentDraftMatch(item,next,stagedIds);if(duplicate){rows[index]=duplicate.duplicateId?{skip:duplicate.skip,duplicateOf:stagedIndexes.get(duplicate.duplicateId)}:duplicate;continue;}const v=aiContextValidate(item,next);
    if(v.skip){rows[index]={skip:v.summary};continue;}
-   if(kinds.includes(item.kind)&&!v.existingId){const id='ai-draft:'+JSON.stringify([v.key,v.record.semesterId||'',v.record.courseId||'',v.record.title]);if(next[v.key].some(r=>r.id===id))throw Error('Duplicate draft.');next[v.key].push({...v.record,id});}
+   if(kinds.includes(item.kind)&&!v.existingId){const id='ai-draft:'+JSON.stringify([v.key,v.record.semesterId||'',v.record.courseId||'',v.record.title]);if(next[v.key].some(r=>r.id===id))throw Error('Duplicate draft.');next[v.key].push({...v.record,id});stagedIds.add(id);stagedIndexes.set(id,index);}
    rows[index]={value:v};
   }catch(e){rows[index]={error:String(e.message||e)};}
  }return rows;
@@ -3818,7 +3842,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.14');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.15');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
