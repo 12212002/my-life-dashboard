@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.10</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.11</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2304,6 +2304,23 @@ let calendarLastFocusRefresh=0;
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Home'&&googleToken&&!googleRestoring)refreshHomeAgenda();});
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Calendar'&&googleToken&&!googleRestoring&&!googleBusy&&!googleEdit&&Date.now()-calendarLastFocusRefresh>15000){const form=document.getElementById('googleEventForm');if(form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()))return;calendarLastFocusRefresh=Date.now();googleRefresh();}});
 
+
+
+function resolveGoogleEventType(record){
+ const kind=v=>{
+  if(typeof v!=='string')return '';
+  const d=v.slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isFinite(Date.parse(d+'T00:00:00Z'))||new Date(d+'T00:00:00Z').toISOString().slice(0,10)!==d)return '';
+  return v===d?'date':/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?'timed':'';
+ };
+ const start=kind(record.start),end=kind(record.end);
+ // Two explicit clock times are stronger evidence than a missing or erroneous model flag.
+ if(start==='timed'&&end==='timed')return {...record,allDay:false};
+ if(start==='timed'&&(!record.end||end==='timed')&&record.allDay!==true)return {...record,allDay:false};
+ if(start==='date'&&end==='date'&&typeof record.allDay!=='boolean')return {...record,allDay:true};
+ if(start==='date'&&!record.end&&typeof record.allDay!=='boolean')return {...record,allDay:true};
+ return record;
+}
 
 function alignNewWeeklyEvent(record){
  const cfg=record.recurrence;
@@ -3447,7 +3464,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   const peers=distinct(rowsFor((calendarRows||[]).filter(x=>x.editable&&x.raw?.status!=='cancelled'),c.title),x=>x.calendarId+'/'+x.id);
   if(absent(out.calendar)){const matching=mode(peers.map(x=>x.calendarName).filter(typed)),writable=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)),primary=writable.find(c=>c.primary),choice=matching||primary?.summary||(writable.length===1?writable[0].summary:null);if(choice)suggest(out,'calendar',choice,matching?'Matched similar events.':'Suggested primary or only writable calendar.');}
   requireValue(out.calendar,'the exact Google Calendar name');
-  if(missing(c.allDay)){if(dateOK(c.start))c.allDay=true;else if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start))c.allDay=false;}
+  const typedEvent=resolveGoogleEventType(c);if(typedEvent.allDay!==c.allDay)c.allDay=typedEvent.allDay;
   if(absent(c.end)&&c.allDay===true&&dateOK(c.start))suggest(c,'end',c.start,'Suggested one-day all-day event.');
   // Do not guess a one-hour event duration.
   requireValue(c.end,'the event end date/time or duration');
@@ -3627,7 +3644,7 @@ function aiGoogleValidate(item){
   if(Object.keys(item).some(k=>!['kind','action','calendar','target','scope'].includes(k)))throw Error('Deletion must identify one event only.');
   return {key:'google',section:'Google Calendar',summary:'Delete '+before.title+' / '+p.cal.summary,record:{...before,calendar:p.cal.summary,occurrence:item.scope==='all'?'All events in series':item.scope==='following'?'This and following events':raw.recurringEventId?'Single recurring occurrence':'Single event'},existingId:raw.id,calendarId:p.cal.id,etag:raw.etag,deleteAction:true};
  }
- const record={...(before||{}),...c};if(typeof record.allDay!=='boolean')throw Error('Specify whether event is all-day.');
+ const record=resolveGoogleEventType({...(before||{}),...c});if(typeof record.allDay!=='boolean')throw Error('Specify whether event is all-day or timed.');
  for(const k of ['title','location','description']){if(record[k]===undefined)record[k]='';if(typeof record[k]!=='string'||record[k].length>(k==='description'?8000:500))throw Error('Invalid event text.');}
  if(!record.title.trim())throw Error('Event title required.');
  const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -3776,7 +3793,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.10');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.11');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
