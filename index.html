@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.11</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.12</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3459,7 +3459,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   }
  }
  if(out.kind==='google_event'&&out.action==='create'){
-  const c=out.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Specify the event details.');
+  const c=out.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Specify the event details. The event draft is missing its structured changes object; ask the assistant to rebuild it from the original source.');
   requireValue(c.title,'the event title');requireValue(c.start,'the start date and time (or all-day date)');
   const peers=distinct(rowsFor((calendarRows||[]).filter(x=>x.editable&&x.raw?.status!=='cancelled'),c.title),x=>x.calendarId+'/'+x.id);
   if(absent(out.calendar)){const matching=mode(peers.map(x=>x.calendarName).filter(typed)),writable=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)),primary=writable.find(c=>c.primary),choice=matching||primary?.summary||(writable.length===1?writable[0].summary:null);if(choice)suggest(out,'calendar',choice,matching?'Matched similar events.':'Suggested primary or only writable calendar.');}
@@ -3793,7 +3793,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.11');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.12');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
