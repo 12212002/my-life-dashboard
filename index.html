@@ -1294,7 +1294,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.2.3</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.3.0</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1610,7 +1610,7 @@ async function refreshHomeAgenda(){
 function home(){
   const t=totals(today().slice(0,7),today());
   const upcoming=homeUpcoming();
-  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${aiAvailable()?aiBriefingCard():''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -3237,6 +3237,60 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
 }
 
 /* v1.2.2: read-only dashboard queries. No model-generated code is executed. */
+
+/* MyLife 1.3.0: deterministic read-only analysis, no new external services. */
+function aiAdvancedQuery(p,d){
+ const {state:s,now,semesterId,occurrences,balance,forecast,passModel,shiftDay,money}=d;
+ const norm=x=>String(x??'').toLowerCase().trim(),sum=a=>a.reduce((n,x)=>n+Number(x),0),pct=n=>n.toFixed(2)+'%',cash=n=>money(n);
+ const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
+ const number=(x,min,max)=>{if(typeof x!=='number'||!Number.isFinite(x)||x<min||x>max)throw Error('Specify a valid scenario amount.');return x;};
+ const from=p.from||'1900-01-01',to=p.to||now;
+ if(!validDate(from)||!validDate(to)||from>to)throw Error('Invalid date range.');
+ const courses=s.courses.filter(c=>(p.activeOnly===false||p.semester||c.semesterId===semesterId)&&(!p.course||norm(c.title).includes(norm(p.course)))&&(!p.semester||s.semesters.some(t=>t.id===c.semesterId&&norm(t.title).includes(norm(p.semester)))));
+ const label=from==='1900-01-01'?'All time through '+to:from+' to '+to;
+ if(p.metric==='top_expenses'||p.metric==='spending_categories'){
+  const rows=occurrences(to<now?to:now).filter(t=>t.type==='Expense'&&t.date>=from&&(!p.category||t.category===p.category)),limit=Math.min(30,Math.max(1,Number.isInteger(p.limit)?p.limit:5));
+  if(p.metric==='top_expenses')return label+'\n'+(rows.length?rows.sort((a,b)=>b.amount-a.amount).slice(0,limit).map((r,i)=>(i+1)+'. '+r.title+' — '+cash(r.amount)+' · '+r.date).join('\n'):'No recorded expenses.');
+  const groups=new Map();for(const r of rows)groups.set(r.category,(groups.get(r.category)||0)+Number(r.amount));
+  return label+'\n'+([...groups].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+': '+cash(v)).join('\n')||'No recorded expenses.');
+ }
+ if(p.metric==='afford'||p.metric==='payment_scenario'||p.metric==='savings_goal'){
+  const amount=number(p.amount,0,1e9),f=forecast(),base=Number(balance(now)),scenario=['Best','Average','Worst'].includes(p.scenario)?p.scenario:'Average';
+  if(p.metric==='savings_goal'){const hit=base>=amount?'Already reached based on estimated balance.':f.rows.find(r=>r[scenario].balance>=amount);return 'Savings goal: '+cash(amount)+'\n'+(typeof hit==='string'?hit:hit?'Projected to reach goal by '+hit.m+' under the '+scenario.toLowerCase()+' scenario.':'Not reached within the configured forecast horizon.')+'\nProjection uses existing paycheck and spending assumptions, not a guarantee.';}
+  if(p.metric==='afford'){
+   const end=p.to||shiftDay(now,30);if(end<now||!validDate(end)||(Date.parse(end)-Date.parse(now))/86400000>366)throw Error('Choose a date within the next year.');
+   const schedule=occurrences(end).filter(r=>r.date>now),byDay=new Map();for(const r of schedule)byDay.set(r.date,(byDay.get(r.date)||0)+(r.type==='Income'?Number(r.amount):-Number(r.amount)));
+   let running=base-amount,min=running;for(const [,v] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){running+=v;min=Math.min(min,running);}
+   return 'Purchase scenario: '+cash(amount)+'\nEstimated balance immediately after purchase: '+cash(base-amount)+'\nLowest projected scheduled balance through '+end+': '+cash(min)+'\n'+(min<0?'This could leave you short of funds.':'Recorded scheduled cash flow stays nonnegative.')+'\nOnly recorded scheduled transactions included; unrecorded expenses and estimated future paychecks excluded. No purchase made.';
+  }
+  const months=number(p.months??6,1,120);if(!Number.isInteger(months))throw Error('Use a whole number of months.');
+  const rows=f.rows.slice(0,months);return 'Additional monthly expense scenario: '+cash(amount)+'\n'+rows.map((r,i)=>r.m+': '+cash(r[scenario].balance-amount*(i+1))).join('\n')+'\nAssumes the additional payment begins this month; existing forecast unchanged.';
+ }
+ if(['grade_scenario','semester_average','priorities','study_plan'].includes(p.metric)){
+  if(!courses.length)return 'No matching courses in the selected semester.';
+  const models=courses.map(c=>({c,m:passModel(c,s.university)}));
+  if(p.metric==='grade_scenario'){const grade=number(p.grade,0,100);return models.map(({c,m})=>{if(!m.valid||m.f<=0)return c.title+': no valid final exam weight.';if(m.remaining>0.00001&&m.average===null)return c.title+': insufficient graded work to estimate.';const result=m.p+m.f*grade/100+Math.max(0,m.remaining)*(m.average??0)/100;return c.title+': '+pct(result)+' estimated overall with '+pct(grade)+' on the final'+(m.remaining>0.00001?' (remaining coursework assumed at current average)':'')+'.';}).join('\n')+'\nSimulation only; no grades changed.';}
+  if(p.metric==='semester_average'){const vals=models.filter(({m})=>m.valid&&m.average!==null);return vals.length?'Unweighted mean of '+vals.length+' course graded-work averages: '+pct(sum(vals.map(x=>x.m.average))/vals.length)+'. Not an official credit-weighted GPA.':'No graded coursework available.';}
+  const deadlines=s.university.filter(r=>courses.some(c=>c.id===r.courseId)&&r.grade==null&&r.date&&r.date>=now&&r.date<= (p.to||shiftDay(now,14))).sort((a,b)=>a.date.localeCompare(b.date)||b.weight-a.weight);
+  const risks=models.filter(({m})=>m.valid&&m.average!==null).sort((a,b)=>(a.m.average-a.m.target)-(b.m.average-b.m.target));
+  return (p.metric==='study_plan'?'Suggested study priorities (not booked; check calendar availability before scheduling):':'Academic priorities:')+'\n'+(deadlines.slice(0,12).map(r=>r.date+' · '+r.course+' / '+r.title+' · '+r.weight+'% weight').join('\n')||'No upcoming ungraded dated assessments found.')+'\nCourse averages relative to passing target:\n'+(risks.map(({c,m})=>c.title+': '+pct(m.average)+' (target '+pct(m.target)+')').join('\n')||'No graded coursework.')+'\nUngraded does not necessarily mean incomplete.';
+ }
+ throw Error('Unsupported advanced query.');
+}
+function aiDailyInsights(){
+ const now=easternToday(),until=shiftDay(now,7),lines=[],tasks=state.work.filter(t=>t.status!=='Done'),overdue=tasks.filter(t=>t.date&&t.date<now),due=tasks.filter(t=>t.date===now),assessments=state.university.filter(r=>r.grade==null&&r.date&&r.date>=now&&r.date<until).sort((a,b)=>a.date.localeCompare(b.date));
+ lines.push(due.length+' open task(s) due today; '+overdue.length+' overdue.');
+ lines.push(assessments.length+' ungraded dated assessment(s) in the next 7 days.');
+ if(assessments[0])lines.push('Next assessment: '+assessments[0].course+' / '+assessments[0].title+' — '+assessments[0].date+'.');
+ const b=spendingBudgetValues(state.monthlySpendingBudget,now,'Month',occurrences(now));if(b.configured)lines.push(b.remaining<0?'Monthly variable spending exceeds budget by '+money(-b.remaining)+'.':money(b.remaining)+' remains in your monthly variable spending budget.');
+ const maintenance=state.vehicle.filter(r=>r.next&&r.next<=until).sort((a,b)=>a.next.localeCompare(b.next));const latest=new Map();for(const r of state.vehicle.slice().sort((a,b)=>b.date.localeCompare(a.date)))if(!latest.has(r.title.toLowerCase()))latest.set(r.title.toLowerCase(),r);const next=maintenance.find(r=>latest.get(r.title.toLowerCase())===r);if(next)lines.push('Maintenance reminder: '+next.title+' — '+next.next+' (recorded next-service date).');
+ const events=homeUpcoming().filter(r=>!r.homeTask&&r.date<=now&&(r.endDate||r.date)>=now);lines.push(events.length+' event(s) today in the available calendar data.');
+ const timed=events.filter(r=>r.time&&r.endTime&&r.date===now&&r.endDate===now).sort((a,b)=>a.time.localeCompare(b.time));let conflicts=0;for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++)if(timed[j].time<timed[i].endTime)conflicts++;if(conflicts)lines.push(conflicts+' overlapping timed event pair(s) today.');
+ if(!googleToken)lines.push('Google Calendar is disconnected; briefing excludes its events.');else if(homeAgendaDay!==now||homeAgendaLoading||!homeAgendaStatus.startsWith('Next 7 days'))lines.push('Google Calendar data may be incomplete or still loading.');
+ return lines;
+}
+function aiBriefingCard(){return card('Daily briefing','<details><summary>Today’s priorities and insights</summary><p class="muted">Calculated locally; no AI requests used.</p><ul>'+aiDailyInsights().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>');}
+
 async function aiReadDashboard(plans){
  if(!aiAvailable())throw Error('Dashboard access is unavailable.');
  if(!Array.isArray(plans)||plans.length<1||plans.length>8)throw Error('Invalid dashboard query.');
@@ -3248,6 +3302,9 @@ async function aiReadDashboard(plans){
  for(const p of plans){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Invalid query plan.');
   const domain=p.domain,metric=p.metric||'list',q=str(p.search),category=str(p.category),status=str(p.status);
+  const advancedMetrics={finance:['top_expenses','spending_categories','afford','payment_scenario','savings_goal'],university:['grade_scenario','semester_average','priorities','study_plan']};
+  if(domain==='agenda'&&metric==='briefing'){out.push(aiDailyInsights().join('\n'));continue;}
+  if(advancedMetrics[domain]?.includes(metric)){out.push(aiAdvancedQuery(p,{state:snapshot,now,semesterId,occurrences,balance,forecast:buildCashForecast,passModel,shiftDay,money}));continue;}
   const allowed={finance:['list','sum','average','count','balance','budget','forecast','paycheck_average'],university:['list','count','courses','course_count','semesters','semester_count','grades','passing'],tasks:['list','count'],calendar:['list','count'],agenda:['list','count'],vehicle:['list','count','sum','latest'],workspace:['list','count'],settings:['list']};
   if(!allowed[domain]?.includes(metric))throw Error('Unsupported query operation. Please rephrase.');
   if(domain==='finance'&&p.type&&!['Income','Expense'].includes(p.type))throw Error('Invalid transaction type.');
@@ -3314,6 +3371,7 @@ function aiContextValidate(item,data=state){
  if(item.kind==='delete_local_event')return aiLocalDelete(item,data);
  if(item.kind==='google_event'&&item.action==='delete')return aiGoogleValidate(item);
  const p=aiInfer(item,data),v=p.item.kind==='google_event'?aiGoogleValidate(p.item):aiValidate(p.item,data);
+ if(!v.existingId&&['work','calendar','vehicle'].includes(v.key)&&v.record){const r=v.record,n=x=>String(x??'').trim().toLowerCase();if(data[v.key].some(x=>n(x.title)===n(r.title)&&String(x.date||'')===String(r.date||'')&&(v.key!=='work'||x.category===r.category)&&(v.key!=='calendar'||x.time===r.time)&&(v.key!=='vehicle'||x.amount===r.amount)))throw Error('A similar record already exists on this date. Review the existing entry instead.');}
  if(p.inferred.length)v.inferred=p.inferred;
  return v;
 }
@@ -3395,6 +3453,27 @@ function aiTaskDelete(item,data=state){
  if(matches.length!==1||!matches[0].id)throw Error('No unique task match. Specify exact title, due date and category if needed.');
  const e=matches[0];return {key:'work',section:'To Do',summary:'Delete '+e.title,record:JSON.parse(JSON.stringify(e)),existingId:e.id,deleteAction:true};
 }
+
+const aiUndoKeys=['transactions','university','semesters','courses','work','calendar','vehicle','workspace','opening','budget','monthlySpendingBudget','theme','hideCompletedTasks'];
+function aiJournalKey(){return 'mylife.ai.undo.v1.'+googleOwner;}
+function aiJournalRead(){try{return JSON.parse(localStorage.getItem(aiJournalKey())||'[]');}catch{return [];}}
+function aiJournalRecord(before,after,summary){
+ if(!googleOwner)return;
+ try{const changes={};for(const k of aiUndoKeys)if(JSON.stringify(before[k])!==JSON.stringify(after[k]))changes[k]={before:before[k],after:after[k]};
+ if(!Object.keys(changes).length)return;
+ const entry={id:uid(),date:new Date().toISOString(),summary:String(summary).slice(0,500),changes};
+ const entries=[entry,...aiJournalRead()].slice(0,5);while(entries.length&&JSON.stringify(entries).length>300000)entries.pop();localStorage.setItem(aiJournalKey(),JSON.stringify(entries));}catch{}
+}
+function aiActionHistory(){return aiJournalRead().map(({id,date,summary})=>({id,date,summary}));}
+async function aiUndo(id){
+ if(!aiAvailable()||!cloudSave)throw Error('AI access unavailable.');
+ const entries=aiJournalRead(),e=entries[0];if(!e||e.id!==id)throw Error('Only the most recent local AI change can be undone.');
+ const old=state,next=JSON.parse(JSON.stringify(old)),owner=googleOwner,saver=cloudSave;
+ for(const [k,v] of Object.entries(e.changes)){if(!aiUndoKeys.includes(k)||JSON.stringify(old[k])!==JSON.stringify(v.after))throw Error('Affected data has changed since this action. Undo cancelled.');next[k]=v.before;}
+ state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(err){if(state===next&&googleOwner===owner)state=old;throw err;}
+ if(owner!==googleOwner||!aiAvailable())return;try{localStorage.setItem(aiJournalKey(),JSON.stringify(entries.slice(1)));}catch{}migrateUniversity();render();notify('Local AI change undone.');
+}
+
 async function aiCommit(selected,deleteConfirmed=false){
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
  const next=JSON.parse(JSON.stringify(state)),seen=new Set(),destinations=[];
@@ -3428,7 +3507,7 @@ async function aiCommit(selected,deleteConfirmed=false){
   else{const id=uid();next[key].push({...record,id});normalized.id=id;}
   destinations.push({...normalized,id:existingId||normalized.id});
  }
- const old=state,owner=googleOwner,saver=cloudSave;state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner||saver!==cloudSave)return;aiNavigateResults(destinations);
+ const old=state,owner=googleOwner,saver=cloudSave;state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner||saver!==cloudSave)return;aiJournalRecord(old,next,destinations.map(d=>d.summary).join('; '));aiNavigateResults(destinations);
 }
 
 function lock(msg,restoring=false){
@@ -3452,9 +3531,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.2.3');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.0');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
