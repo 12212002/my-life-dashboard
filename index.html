@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.9</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.10</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2304,6 +2304,36 @@ let calendarLastFocusRefresh=0;
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Home'&&googleToken&&!googleRestoring)refreshHomeAgenda();});
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Calendar'&&googleToken&&!googleRestoring&&!googleBusy&&!googleEdit&&Date.now()-calendarLastFocusRefresh>15000){const form=document.getElementById('googleEventForm');if(form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()))return;calendarLastFocusRefresh=Date.now();googleRefresh();}});
 
+
+function alignNewWeeklyEvent(record){
+ const cfg=record.recurrence;
+ if(!cfg||String(cfg.frequency).toLowerCase()!=='weekly'||!Array.isArray(cfg.days)||!cfg.days.length)return record;
+ const codes=['SU','MO','TU','WE','TH','FR','SA'],valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ const timed=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)&&valid(v.slice(0,10));
+ if(typeof record.allDay!=='boolean'||!(record.allDay?valid(record.start)&&valid(record.end):timed(record.start)&&timed(record.end)))return record;
+ if(cfg.days.some(d=>!codes.includes(d)))return record;
+ const first=record.start.slice(0,10),last=record.end.slice(0,10);
+ if(record.allDay?last<first:easternInstant(record.end)<=easternInstant(record.start))return record;
+ const weekday=d=>codes[new Date(d+'T12:00:00Z').getUTCDay()];
+ const exclude=cfg.exclude??[];if(!Array.isArray(exclude)||exclude.some(d=>!valid(d)))return record;
+ const interval=Number(cfg.interval??1);if(!Number.isInteger(interval)||interval<1||interval>999)return record;
+ // Only move a mismatched anchor. An already valid but excluded DTSTART is
+ // deliberately retained: EXDATE suppresses it without changing COUNT or phase.
+ if(cfg.days.includes(weekday(first)))return record;
+ // For multi-week patterns the intended week phase cannot be inferred.
+ if(interval!==1)throw Error('The start date and repeat weekdays conflict for a multi-week pattern. Specify the first actual occurrence to preserve its repeat interval.');
+ if(cfg.ends==='after')throw Error('The start date and repeat weekdays conflict for a count-limited series. Specify the first actual occurrence to preserve its occurrence count.');
+ let delta=0;
+ while(delta<7&&!cfg.days.includes(weekday(shiftDay(first,delta))))delta++;
+ if(delta===7)return record;
+ const startDay=shiftDay(first,delta),endDay=shiftDay(last,delta);
+ if(cfg.ends==='on'&&(!valid(cfg.until)||startDay>cfg.until))throw Error('No matching lecture weekday falls within the specified repeat date range. Confirm the actual teaching dates.');
+ // Retain local wall-clock times, including overnight and multi-day spans.
+ const start=startDay+record.start.slice(10),end=endDay+record.end.slice(10);
+ if(!record.allDay&&Date.parse(easternInstant(end))-Date.parse(easternInstant(start))!==Date.parse(easternInstant(record.end))-Date.parse(easternInstant(record.start)))throw Error('Correcting the first date would change the duration across a daylight-saving transition. Confirm the intended start and end times.');
+ return {...record,start,end};
+}
+
 function recurrenceRules(config,start,allDay){
  if(config==null||config.frequency==='none')return [];
  const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -2317,9 +2347,9 @@ function recurrenceRules(config,start,allDay){
  const utc=s=>new Date(easternInstant(s)).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
  if(ends==='on'){if(!validDate(config.until)||config.until<day)throw Error('Repeat end date must be on or after start.');rule.push('UNTIL='+(allDay?config.until.replace(/-/g,''):utc(config.until+'T23:59')));}
  if(ends==='after'){const count=Number(config.count);if(!Number.isInteger(count)||count<1||count>10000)throw Error('Invalid occurrence count.');rule.push('COUNT='+count);}
- const exclusions=config.exclude??[];if(!Array.isArray(exclusions)||exclusions.length>366||exclusions.some(d=>!validDate(d)||d<day||ends==='on'&&d>config.until))throw Error('Invalid excluded date.');
+ const exclusions=config.exclude??[];if(!Array.isArray(exclusions)||exclusions.length>366||exclusions.some(d=>!validDate(d)||ends==='on'&&d>config.until))throw Error('Invalid excluded date.');
  const lines=['RRULE:'+rule.join(';')];
- if(exclusions.length){const unique=[...new Set(exclusions)].sort();lines.push((allDay?'EXDATE;VALUE=DATE:':'EXDATE:')+unique.map(d=>allDay?d.replace(/-/g,''):utc(d+'T'+start.slice(11,16))).join(','));}
+ const unique=[...new Set(exclusions)].filter(d=>d>=day).sort();if(unique.length){lines.push((allDay?'EXDATE;VALUE=DATE:':'EXDATE:')+unique.map(d=>allDay?d.replace(/-/g,''):utc(d+'T'+start.slice(11,16))).join(','));}
  return lines;
 }
 function recurrenceConfig(lines,start){
@@ -2351,7 +2381,7 @@ function recurrenceEditor(initial,getStart,getAllDay){
  const notice=node('small',cfg.unsupported?'This series uses an advanced rule. Existing recurrence is preserved unless you explicitly replace it.':'Repeat dates use the event start time and Toronto time zone.');root.append(notice);
  const update=()=>{custom.hidden=preset.value!=='custom';daybox.hidden=unit.value!=='weekly';monthly.parentElement.hidden=unit.value!=='monthly';ends.parentElement.hidden=preset.value==='none';until.parentElement.hidden=preset.value==='none'||ends.value!=='on';count.parentElement.hidden=preset.value==='none'||ends.value!=='after';excludes.parentElement.hidden=preset.value==='none';};
  root.addEventListener('change',()=>{changed=true;update();});update();
- root.read=()=>{if(!changed&&cfg.unsupported)return undefined;if(!changed&&cfg.frequency!=='none')return JSON.parse(original);const p=preset.value;if(p==='none')return {frequency:'none'};const start=getStart(),day=start.slice(0,10),dow=['SU','MO','TU','WE','TH','FR','SA'][new Date(day+'T12:00:00Z').getUTCDay()];const frequency=p==='custom'?unit.value:p==='weekday'?'weekly':p;const days=p==='weekday'?['MO','TU','WE','TH','FR']:p==='custom'?Object.keys(checks).filter(k=>checks[k].checked):[dow];const out={frequency,interval:p==='custom'?Number(interval.value):1,ends:ends.value,until:until.value,count:Number(count.value),exclude:excludes.value.split(/[\s,]+/).filter(Boolean)};if(frequency==='weekly')out.days=days.length?days:[dow];if(frequency==='monthly')out.monthly=p==='custom'?monthly.value:'weekday';recurrenceRules(out,start,getAllDay());return out;};
+ root.read=()=>{if(!changed&&cfg.unsupported)return undefined;if(!changed&&cfg.frequency!=='none')return JSON.parse(original);const p=preset.value;if(p==='none')return {frequency:'none'};const start=getStart(),day=start.slice(0,10),dow=['SU','MO','TU','WE','TH','FR','SA'][new Date(day+'T12:00:00Z').getUTCDay()];const frequency=p==='custom'?unit.value:p==='weekday'?'weekly':p;const days=p==='weekday'?['MO','TU','WE','TH','FR']:p==='custom'?Object.keys(checks).filter(k=>checks[k].checked):[dow];const out={frequency,interval:p==='custom'?Number(interval.value):1,ends:ends.value,until:until.value,count:Number(count.value),exclude:excludes.value.split(/[\s,]+/).filter(Boolean)};if(frequency==='weekly')out.days=days.length?days:[dow];if(frequency==='monthly')out.monthly=p==='custom'?monthly.value:'weekday';return out;};
  root.changed=()=>changed;return root;
 }
 function googleEventPath(id,eventId){return 'calendars/'+encodeURIComponent(id)+'/events'+(eventId?'/'+encodeURIComponent(eventId):'');}
@@ -2426,7 +2456,7 @@ async function googleAction(action,index){
       if(!body.summary)throw Error('Enter an event title.');
       if(all){if(e.slice(0,10)<s.slice(0,10))throw Error('End must not precede start.');body.start={date:s.slice(0,10)};body.end={date:shiftDay(e.slice(0,10),1)};}
       else{const si=easternInstant(s),ei=easternInstant(e);if(ei<=si)throw Error('End must be after start.');body.start={dateTime:si,timeZone:calendarZone};body.end={dateTime:ei,timeZone:calendarZone};}
-      const editor=$('googleRepeatMount')?.firstElementChild;if(editor&&(!a||editor.changed())){const cfg=editor.read();if(cfg!==undefined)body.recurrence=recurrenceRules(cfg,s,all);}if(a?.raw?.recurringEventId&&a.scope!=='following'&&body.recurrence?.length)throw Error('Choose all events or this and following to change recurrence.');
+      const editor=$('googleRepeatMount')?.firstElementChild;if(editor&&(!a||editor.changed())){const cfg=editor.read();if(cfg!==undefined){const draft={start:all?s.slice(0,10):s,end:all?e.slice(0,10):e,allDay:all,recurrence:cfg},aligned=a?draft:alignNewWeeklyEvent(draft);if(aligned.start!==draft.start){if(!confirm('First repeat date adjusted to '+aligned.start+' through '+aligned.end+' to match the selected weekday. Save this schedule?'))return;body.start=all?{date:aligned.start}:{dateTime:easternInstant(aligned.start),timeZone:calendarZone};body.end=all?{date:shiftDay(aligned.end,1)}:{dateTime:easternInstant(aligned.end),timeZone:calendarZone};}body.recurrence=recurrenceRules(cfg,aligned.start,all);}}if(a?.raw?.recurringEventId&&a.scope!=='following'&&body.recurrence?.length)throw Error('Choose all events or this and following to change recurrence.');
       googleBusy=true;await googleSeriesWrite(id,a?.raw,a?.scope||'this',a?.master,body);googleEdit=null;await googleRefresh();refreshActiveEventSearch();
     }
   }catch(e){googleMessage=e.message;notify(e.message);}
@@ -3421,6 +3451,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   if(absent(c.end)&&c.allDay===true&&dateOK(c.start))suggest(c,'end',c.start,'Suggested one-day all-day event.');
   // Do not guess a one-hour event duration.
   requireValue(c.end,'the event end date/time or duration');
+  const aligned=alignNewWeeklyEvent(c);if(aligned.start!==c.start){const oldStart=c.start,oldEnd=c.end;c.start=aligned.start;c.end=aligned.end;inferred.push({field:'start',value:c.start,reason:'Aligned the first occurrence with its repeat weekday (was '+oldStart+'). The original class times and duration are preserved.'},{field:'end',value:c.end,reason:'Shifted the end date together with the start (was '+oldEnd+').'});}
  }
  if(out.kind==='workspace'&&['append_note','append_link','append_copy'].includes(out.action)){
   const type={append_note:'knowledge',append_link:'links',append_copy:'copy'}[out.action];
@@ -3745,7 +3776,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.9');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.10');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
