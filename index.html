@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.12</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.13</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3239,6 +3239,28 @@ import { getFirestore, doc, getDocFromServer, setDoc, onSnapshot, collection, ge
 const gate=$('authGate'), message=$('authMessage'), login=$('googleLogin'), status=$('cloudStatus');
 let accessUnsubscribe=null,unsubscribe=null,generation=0,pending=0,failed=false,queue=Promise.resolve(),lastRemote=null;
 
+
+function aiIsFinalExam(title){
+ return /^(?:(?:cumulative|comprehensive|course|end[- ]of[- ]term|end[- ]of[- ]semester)\s+)?(?:final\s+(?:exam(?:ination)?|test)|(?:exam(?:ination)?|test)\s*[-–—:]?\s*final|(?:end[- ]of[- ](?:term|semester))\s+exam(?:ination)?)(?:\s*\([^)]*\))?$/i.test(String(title||'').trim().replace(/\s+/g,' '));
+}
+function aiWeightTotalError(course,rows,proposed,finalWeight){
+ const fmt=n=>Number(Number(n).toFixed(6))+'%',listed=sum(rows.map(a=>Number(a.weight))),total=listed+proposed+finalWeight;
+ return 'Weight conflict for '+course.title+': existing or staged coursework '+fmt(listed)+' + proposed coursework '+fmt(proposed)+' + final exam '+fmt(finalWeight)+' = '+fmt(total)+' (maximum 100%). Check for duplicate assessments or incorrect course settings; do not change a correct source weight.';
+}
+function aiFinalExamValidate(item,data){
+ const norm=x=>String(x??'').trim().toLowerCase().replace(/\s+/g,' '),matches=data.courses.filter(x=>norm(x.title)===norm(item.course)&&(!item.semester||data.semesters.some(s=>s.id===x.semesterId&&norm(s.title)===norm(item.semester))));
+ if(matches.length!==1)throw Error('Specify the exact course and semester for the final exam.');
+ const course=matches[0],weight=item.weight,grade=item.grade;
+ if(weight!=null&&(typeof weight!=='number'||!Number.isFinite(weight)||weight<0||weight>100))throw Error('Final exam weight is invalid. Confirm the official weight.');
+ if(grade!=null&&(typeof grade!=='number'||!Number.isFinite(grade)||grade<0||grade>100))throw Error('Final exam grade is invalid.');
+ const current=Number(course.finalWeight||0);
+ if(weight!=null&&weight!==current)throw Error('Final exam weight conflict: course settings contain '+current+'%, but the proposed final exam is '+weight+'%. Keep the official weight and explicitly request an edit to course settings if needed.');
+ if(current<=0)throw Error('Final exam weight is not configured for this course. Confirm the official weight and explicitly request an edit to course settings.');
+ if(data.university.some(x=>x.courseId===course.id&&aiIsFinalExam(x.title)))throw Error('A final exam already exists as a regular assessment. Review that existing record manually; no existing assessment will be deleted automatically.');
+ if(grade!=null&&grade!==course.finalGrade)throw Error('Final exam grade belongs in course settings, not regular assessments. Explicitly request an update to the course final exam grade.');
+ return {skip:true,section:'University',summary:course.title+' — Final exam '+current+'% already included in course settings; no duplicate assessment will be added.'};
+}
+
 function aiLegacyValidate(item, data=state){
   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
   const str=(v,max=300)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -3260,7 +3282,7 @@ function aiLegacyValidate(item, data=state){
       if(assessments.length>1)throw Error('Multiple matching assessments: '+title);
       existing=assessments[0]||null;
       const weight=existing?number(existing.weight,'Existing weight',0,100):number(item.weight,'Assessment weight',0,100);
-      if(sum(data.university.filter(a=>a.courseId===course.id&&a.id!==existing?.id).map(a=>Number(a.weight)))+weight+Number(course.finalWeight||0)>100.00001)throw Error('Assessment weights would exceed 100% for '+course.title);
+      const weightRows=data.university.filter(a=>a.courseId===course.id&&a.id!==existing?.id);if(sum(weightRows.map(a=>Number(a.weight)))+weight+Number(course.finalWeight||0)>100.00001)throw Error(aiWeightTotalError(course,weightRows,weight,Number(course.finalWeight||0)));
       record={courseId:course.id,semesterId:course.semesterId,course:course.title,title:existing?existing.title:title,grade,weight,date:existing?existing.date||'':date(item.date,true)};
       key='university';section='University';summary=(existing?'Update':'Add')+' '+course.title+' / '+record.title+' — '+(existing?(existing.grade==null?'ungraded':existing.grade+'%')+' → ':'')+grade+'%, weight '+weight+'%, '+(record.date||'no due date');break;
     }
@@ -3309,8 +3331,8 @@ function aiValidate(item,data=state){
  function verify(k,r,id=''){
   if(k==='transactions'){if(!financeCategories(r.type).includes(r.category)||r.amount<=0||(r.end&&r.end<r.date))throw Error('Invalid transaction category, amount or dates.');if(r.repeat==='Once')r.end='';}
   if(k==='semesters'&&data.semesters.some(x=>x.id!==id&&norm(x.title)===norm(r.title)))throw Error('Semester already exists.');
-  if(k==='courses'){if(data.courses.some(x=>x.id!==id&&x.semesterId===r.semesterId&&norm(x.title)===norm(r.title)))throw Error('Course already exists.');if(sum(data.university.filter(x=>x.courseId===id).map(x=>Number(x.weight)))+Number(r.finalWeight||0)>100.00001)throw Error('Course weights exceed 100%.');}
-  if(k==='university'){const c=data.courses.find(x=>x.id===r.courseId);if(!c)throw Error('Course not found.');if(data.university.some(x=>x.id!==id&&x.courseId===c.id&&norm(x.title)===norm(r.title)))throw Error('Assessment already exists.');if(sum(data.university.filter(x=>x.courseId===c.id&&x.id!==id).map(x=>Number(x.weight)))+r.weight+Number(c.finalWeight||0)>100.00001)throw Error('Assessment weights exceed 100%.');}
+  if(k==='courses'){if(data.courses.some(x=>x.id!==id&&x.semesterId===r.semesterId&&norm(x.title)===norm(r.title)))throw Error('Course already exists.');const rows=data.university.filter(x=>x.courseId===id);if(sum(rows.map(x=>Number(x.weight)))+Number(r.finalWeight||0)>100.00001)throw Error(aiWeightTotalError(r,rows,0,Number(r.finalWeight||0)));}
+  if(k==='university'){const c=data.courses.find(x=>x.id===r.courseId);if(!c)throw Error('Course not found.');if(data.university.some(x=>x.id!==id&&x.courseId===c.id&&norm(x.title)===norm(r.title)))throw Error('Assessment already exists.');const rows=data.university.filter(x=>x.courseId===c.id&&x.id!==id);if(sum(rows.map(x=>Number(x.weight)))+r.weight+Number(c.finalWeight||0)>100.00001)throw Error(aiWeightTotalError(c,rows,r.weight,Number(c.finalWeight||0)));}
  }
  if(!obj(item))throw Error('Invalid suggestion.');
  if(item.kind==='edit'){
@@ -3601,6 +3623,7 @@ async function aiReadDashboard(plans){
 }
 
 function aiContextValidate(item,data=state){
+ if(['assessment','grade'].includes(item.kind)&&aiIsFinalExam(item.title))return aiFinalExamValidate(item,data);
  if(item.kind==='delete_task')return aiTaskDelete(item,data);
  if(item.kind==='delete_local_event')return aiLocalDelete(item,data);
  if(item.kind==='google_event'&&item.action==='delete')return aiGoogleValidate(item);
@@ -3715,6 +3738,7 @@ function aiAcademicDraft(items,data=state){
  const rank=x=>kinds.includes(x.kind)?kinds.indexOf(x.kind):3;
  for(const {item,index} of items.map((item,index)=>({item,index})).sort((a,b)=>rank(a.item)-rank(b.item))){
   try{const v=aiContextValidate(item,next);
+   if(v.skip){rows[index]={skip:v.summary};continue;}
    if(kinds.includes(item.kind)&&!v.existingId){const id='ai-draft:'+JSON.stringify([v.key,v.record.semesterId||'',v.record.courseId||'',v.record.title]);if(next[v.key].some(r=>r.id===id))throw Error('Duplicate draft.');next[v.key].push({...v.record,id});}
    rows[index]={value:v};
   }catch(e){rows[index]={error:String(e.message||e)};}
@@ -3727,7 +3751,7 @@ function aiClarificationOptions(){
 async function aiCommitAcademic(selected){
  if(!aiAvailable()||!cloudSave)throw Error('AI access unavailable.');
  const items=selected.map(e=>e.item),preview=aiAcademicDraft(items);
- for(let i=0;i<selected.length;i++)if(preview[i].error||JSON.stringify(preview[i].value)!==selected[i].signature)throw Error('A dependency or record changed. Select the required course and semester, then review again. '+(preview[i].error||''));
+ for(let i=0;i<selected.length;i++)if(preview[i].skip||preview[i].error||JSON.stringify(preview[i].value)!==selected[i].signature)throw Error('A dependency or record changed. Select the required course and semester, then review again. '+(preview[i].error||''));
  const old=state,next=JSON.parse(JSON.stringify(old)),owner=googleOwner,saver=cloudSave,destinations=[],kinds=['semester','course','assessment'];
  for(const item of items.slice().sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind))){const v=aiContextValidate(item,next),id=uid();next[v.key].push({...v.record,id});destinations.push({...v,id});}
  state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Course setup could not be confirmed. Check cloud status before retrying.');}
@@ -3761,6 +3785,7 @@ async function aiCommit(selected,deleteConfirmed=false){
  for(const entry of selected){
   const normalized=aiContextValidate(entry.item,next);
   if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again. Confirm dependent changes separately.');
+  if(normalized.skip)throw Error('Final exam is already included in course settings. Review again.');
   const {key,record,existingId}=normalized;
   const fingerprint=key+(existingId||JSON.stringify(record));if(seen.has(fingerprint))throw Error('Duplicate action.');seen.add(fingerprint);
   if(key==='workspace'){next.workspace=record;destinations.push(normalized);continue;}
@@ -3793,7 +3818,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.12');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.13');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
