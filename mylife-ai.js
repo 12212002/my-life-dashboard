@@ -92,16 +92,28 @@ export function installMyLifeAI(app, bridge) {
   function usage() { try {return Math.max(0,Number(localStorage.getItem(usageKey()))||0);} catch {return 0;} }
   function updateUsage() { const n=usage(); $("mylifeAiUsage").textContent=n+" / 500 requests this month (this browser)"; $("mylifeAiMeter").value=Math.min(n,500); }
   function charge() { if(usage()>=500)throw Error("Monthly browser allowance reached."); localStorage.setItem(usageKey(),String(usage()+1)); updateUsage(); }
-  function reset() { clearDrag();epoch++;busy=false;localOverrides.clear();history=[];lastReadPlans=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Tell me what you’d like to do…";submit.textContent="✦ Analyze / send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent=""; }
-  function close() {openingFocus++;reset();if(dialog.open)dialog.close();}
-  function dismiss(){openingFocus++;clearDrag();if(dialog.open)dialog.close();}
+  function reset() { clearDrag();epoch++;busy=false;localOverrides.clear();history=[];lastReadPlans=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Ask MyLife AI…";submit.textContent="↑ Send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent="";refreshWelcome(); }
+  function close() {openingFocus++;reset();if(dialog.open)dialog.close();$("mylifeAiOpen").setAttribute("aria-expanded","false");}
+  function dismiss(){openingFocus++;clearDrag();if(dialog.open)dialog.close();$("mylifeAiOpen").setAttribute("aria-expanded","false");}
   let sessionOwner="";
   let openingFocus=0;
+
+  function refreshWelcome(){
+    const welcome=$("mylifeAiWelcome"),suggestions=$("mylifeAiSuggestions");
+    if(!welcome||!suggestions)return;
+    welcome.hidden=history.length>0||proposals.length>0;
+    if(welcome.hidden)return;
+    const sets={Home:["What should I prioritize today?","How much have I spent this month?","Check my upcoming assignments"],Finances:["How much have I spent this month?","What are my three biggest expenses?","Show my remaining budget"],University:["What is my semester average?","Which courses should I prioritize?","Check my upcoming assignments"],Calendar:["What do I have today?","What is on my calendar this week?","Give me my daily briefing"],"To Do":["What tasks are overdue?","What do I need to do today?","List my open tasks"],Vehicle:["When is my next service?","Show my recent vehicle maintenance","How much have I spent on vehicle service?"],Workspace:["How do I use Workspace?","How do I add a note?","How do I create a quick link?"]};
+    suggestions.replaceChildren();
+    for(const question of sets[bridge.currentPage?.()||"Home"]||sets.Home){const b=document.createElement("button");b.type="button";b.textContent=question;b.onclick=()=>{if(busy||!bridge.ready())return;prompt.value=question;prompt.focus({preventScroll:true});};suggestions.append(b);}
+  }
+
   function openAssistant(){
     if(!bridge.ready())return;
     if(sessionOwner!==bridge.owner()){reset();sessionOwner=bridge.owner();}
     updateUsage();form.hidden=false;
-    if(!dialog.open)dialog.showModal();
+    if(dialog.open){dismiss();return;}
+    refreshWelcome();dialog.show();$("mylifeAiOpen").setAttribute("aria-expanded","true");
     const token=++openingFocus;
     const focusPrompt=()=>{
       if(token!==openingFocus||!dialog.open||!bridge.ready())return;
@@ -119,10 +131,12 @@ export function installMyLifeAI(app, bridge) {
   }
   $("mylifeAiOpen").onclick=openAssistant;
   $("mylifeAiClose").onclick=dismiss;
+  dialog.addEventListener("close",()=>{$("mylifeAiOpen").setAttribute("aria-expanded","false");});
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
   dialog.addEventListener("pointerdown",()=>{openingFocus++;},true);
   dialog.addEventListener("keydown",()=>{openingFocus++;},true);
-  let backdropDown=false;const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};dialog.addEventListener("pointerdown",e=>{backdropDown=outside(e);});dialog.addEventListener("click",e=>{if(backdropDown&&outside(e))dismiss();backdropDown=false;});
+  dialog.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();dismiss();$("mylifeAiOpen").focus({preventScroll:true});}});
+  document.addEventListener("click",e=>{if(dialog.open&&e.target.closest?.("[data-page],[data-go]"))queueMicrotask(refreshWelcome);});
   prompt.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!busy)form.requestSubmit();}});
   function getModel(){
     if(!model){
@@ -206,6 +220,7 @@ export function installMyLifeAI(app, bridge) {
   function showReview(data){
     result.replaceChildren();form.hidden=false;
     result.append(renderHistory());
+    refreshWelcome();
     const tools=el('details','mylife-ai-entry');tools.append(el('summary','','AI action history and saved preferences'),localHistoryPanel());result.append(tools);
     proposals=Array.isArray(data.entries)?data.entries.slice(0,30):[];
     reviewed=[];
@@ -284,7 +299,8 @@ export function installMyLifeAI(app, bridge) {
     }
     if(reviewed.some(x=>!x.deleteAction))actions.append(button("Confirm and save",()=>applySelected(reviewed.filter(x=>!x.deleteAction&&x.check.checked))));
     result.append(actions);
-    prompt.placeholder="Continue the conversation…";submit.textContent="✦ Send message";
+    prompt.placeholder="Continue the conversation…";submit.textContent="↑ Send";
+    requestAnimationFrame(()=>{const sc=$("mylifeAiScroll");if(sc&&dialog.open)sc.scrollTop=sc.scrollHeight;});
   }
   form.onsubmit=async e=>{
     e.preventDefault();if(busy||!bridge.ready())return;

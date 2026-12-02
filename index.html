@@ -1070,6 +1070,52 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 .pass-course.pass-course-compact{padding:16px 0;margin:0}.pass-course-compact .pass-course-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.pass-course-compact .pass-course-heading h3{font-size:23px;line-height:1.25;margin:0;font-weight:700;overflow-wrap:anywhere;min-width:0}.pass-course-compact .pass-course-result{text-align:right;max-width:50%;min-width:0}.pass-course-compact .pass-course-result .metric{font-size:25px;line-height:1.2;margin:3px 0}.pass-course-compact .pass-course-result p{font-size:11px;line-height:1.35;margin:4px 0 0}.pass-course-compact .course-weight-breakdown{border:0;padding:0;margin:12px 0}.pass-course-compact .course-weight-track{height:10px}.pass-course-compact .course-weight-legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px}.pass-course-compact .course-weight-legend>div{display:flex;align-items:center;gap:6px;font-size:13px}.pass-course-compact .course-weight-breakdown p{margin:7px 0 0}.pass-course-compact .final-exam-entry{margin:9px 0 0;align-items:center;gap:8px}.pass-course-compact .final-exam-entry label{display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0;margin:0;flex-wrap:wrap}.pass-course-compact .final-exam-entry input{width:125px;margin:0}.pass-course-compact .final-exam-entry button{padding:8px 13px;font-size:12px}@media(max-width:560px){.pass-course-compact .pass-course-heading h3{font-size:19px}.pass-course-compact .pass-course-result .metric{font-size:21px}.pass-course-compact .pass-course-heading{gap:8px}.pass-course-compact .final-exam-entry label{flex-wrap:wrap}.pass-course-compact .course-weight-legend{gap:6px 12px}}
 
 .pass-course-compact .final-exam-entry .passing-target-input{width:78px}.pass-course-compact .final-exam-entry{gap:8px 14px}@media(max-width:560px){.pass-course-compact .final-exam-entry label{flex-wrap:wrap;gap:5px}.pass-course-compact .final-exam-entry input{max-width:100%}}
+
+/* v1.3.2 integrated floating AI */
+#mylifeAiOpen,#mylifeAiOpen:hover,body.dark #mylifeAiOpen,body.dark #mylifeAiOpen:hover{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:62px;height:66px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;z-index:220;filter:drop-shadow(0 5px 9px #0004);transition:transform .18s;line-height:0}
+#mylifeAiOpen[hidden]{display:none!important}
+#mylifeAiOpen:hover{transform:translateY(-3px)}
+#mylifeAiOpen:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:50%}
+#mylifeAiOpen svg{width:100%;height:100%;display:block}
+.mylife-ai-launcher-outline{fill:var(--panel);stroke:#c5d1e2}
+body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
+#mylifeAiDialog[open]{display:flex;flex-direction:column;position:fixed;inset:auto 18px calc(91px + env(safe-area-inset-bottom,0px)) auto;margin:0;width:min(420px,calc(100vw - 36px));height:min(650px,calc(100dvh - 112px - env(safe-area-inset-bottom,0px)));max-height:calc(100dvh - 112px);max-width:calc(100vw - 36px);padding:0;border-radius:16px;overflow:hidden;z-index:219;box-shadow:0 12px 35px #0005;resize:both;min-width:min(310px,calc(100vw - 36px))}
+#mylifeAiDialog::backdrop{background:transparent}
+#mylifeAiDialog .mylife-ai-head{position:static;flex:none;padding:12px 14px;margin:0;border-bottom:1px solid var(--line);gap:10px}
+#mylifeAiDialog h2{font-size:16px}
+#mylifeAiDialog .mylife-ai-brand,body.dark #mylifeAiDialog .mylife-ai-brand{width:32px;height:32px;background:transparent;border-radius:0}
+#mylifeAiDialog .mylife-ai-heading small{font-size:11px}
+#mylifeAiDialog #mylifeAiClose{width:32px;height:32px;border-radius:9px}
+#mylifeAiDialog .mylife-ai-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:15px 16px}
+#mylifeAiDialog .mylife-ai-connected{display:inline-block;color:var(--accent);border:1px solid var(--line);border-radius:7px;font-size:11px;padding:6px 9px}
+#mylifeAiWelcome h3{font-size:22px;letter-spacing:-.4px;margin:18px 0 6px}
+#mylifeAiWelcome p{font-size:12px;margin:0 0 12px}
+#mylifeAiSuggestions{display:grid;gap:7px}
+#mylifeAiSuggestions button{width:100%;text-align:left;white-space:normal;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:12px;padding:9px 10px;line-height:1.4}
+#mylifeAiSuggestions button:hover{background:var(--bg);border-color:var(--accent)}
+#mylifeAiDialog .mylife-ai-info{margin:14px 0 8px;color:var(--muted);font-size:12px}
+#mylifeAiDialog .mylife-ai-info summary{cursor:pointer;margin-bottom:8px}
+#mylifeAiDialog .mylife-ai-notice{font-size:12px;padding:10px;margin-bottom:8px}
+#mylifeAiDialog #mylifeAiForm:not([hidden]){flex:none;display:grid;gap:7px;margin:0;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel);max-height:58%;overflow:auto}
+#mylifeAiDialog #mylifeAiPrompt{font-size:14px;min-height:60px;height:64px;max-height:140px;resize:vertical;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
+#mylifeAiDialog .mylife-ai-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#mylifeAiDialog .mylife-ai-composer-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mylifeAiDialog .mylife-ai-upload{display:flex;align-items:center;background:transparent;border:0;padding:0;gap:0}
+#mylifeAiDialog .mylife-ai-upload>svg,#mylifeAiDialog .mylife-ai-upload>label,#mylifeAiDialog .mylife-ai-upload>small{display:none}
+#mylifeAiDialog #mylifeAiChoose{min-width:0;margin:0;padding:7px 11px;font-size:12px;border-radius:8px}
+#mylifeAiDialog #mylifeAiAnalyze{width:auto;min-height:35px;margin:0;padding:7px 14px;border-radius:8px;font-size:13px}
+#mylifeAiDialog #mylifeAiAttachments{max-height:100px;overflow:auto}
+#mylifeAiDialog #mylifeAiAttachments>small{display:none}
+#mylifeAiDialog #mylifeAiForm>small{display:none}
+#mylifeAiDialog #mylifeAiStatus{font-size:12px;margin:0}
+#mylifeAiDialog .mylife-ai-footer{font-size:10px;color:var(--muted);text-align:center}
+#mylifeAiDialog .mylife-ai-bubble{font-size:13px;max-width:96%;padding:10px}
+#mylifeAiDialog .mylife-ai-workspace-comparison{grid-template-columns:1fr}
+#mylifeAiDialog .mylife-ai-preview-board>.mylife-ai-widget{grid-column:1/-1!important}
+@media(max-width:760px){#mylifeAiOpen,#mylifeAiOpen:hover,body.dark #mylifeAiOpen,body.dark #mylifeAiOpen:hover{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:58px;height:62px}#mylifeAiDialog[open]{right:10px;bottom:calc(83px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 20px));height:min(650px,calc(100dvh - 96px - env(safe-area-inset-bottom,0px)));max-width:calc(100vw - 20px);min-width:0;resize:none}#mylifeAiDialog #mylifeAiPrompt{font-size:16px}}
+@media(max-height:480px){#mylifeAiDialog[open]{height:calc(100dvh - 26px);max-height:calc(100dvh - 26px);bottom:12px;right:84px;width:min(420px,calc(100vw - 96px));min-width:0;resize:none}}
+@media(prefers-reduced-motion:reduce){#mylifeAiOpen{transition:none}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1294,11 +1340,11 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.3.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.3.2</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
-<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" title="Open MyLife AI" hidden>✦ AI Assistant</button><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button><button type="button" class="secondary" id="openDashboardTutorial" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7-1 10 2 3-3 6-3 10-2V5c-3-1-7-1-10 2v14"/></svg> Tutorial &amp; Help</button></div>
+<div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button><button type="button" class="secondary" id="openDashboardTutorial" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7-1 10 2 3-3 6-3 10-2V5c-3-1-7-1-10 2v14"/></svg> Tutorial &amp; Help</button></div>
 <div id="content"></div>
 </main>
 <div id="toast" role="status"></div>
@@ -1318,15 +1364,16 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
  <p><a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Gemini API terms</a></p>
  <p id="aiEligibilityStatus" role="status"></p><button type="button" id="aiEligibilityYes" disabled>Enable AI and continue</button><button type="button" id="aiEligibilityNo" class="secondary">Continue without AI</button>
 </dialog>
-<dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle">
-  <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true">✦</span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2><small class="muted">Powered by Gemini 3.5 Flash Lite</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Close AI assistant">×</button></div>
-  <div class="mylife-ai-usage"><strong>Monthly AI usage</strong><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter><small id="mylifeAiUsage" class="muted"></small></div>
+<button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" aria-label="Toggle MyLife AI" aria-controls="mylifeAiDialog" aria-expanded="false" title="MyLife AI" hidden><svg viewBox="0 0 64 68" aria-hidden="true"><defs><linearGradient id="mylifeLauncherGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path class="mylife-ai-launcher-outline" d="M32 3A28 28 0 0 1 50 52L53 63L39 58A28 28 0 1 1 32 3Z" stroke-width="1.5" stroke-linejoin="round"/><path fill="url(#mylifeLauncherGradient)" d="M32 13C34 24 39 29 50 31C39 33 34 38 32 49C30 38 25 33 14 31C25 29 30 24 32 13Z"/></svg></button>
+<dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle" aria-modal="false">
+  <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2><small class="muted">Dashboard assistant · Gemini</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Minimize AI assistant" title="Minimize">−</button></div>
+  <div class="mylife-ai-scroll" id="mylifeAiScroll"><div id="mylifeAiWelcome"><span class="mylife-ai-connected">● Connected to your dashboard</span><h3>How can I help?</h3><p class="muted">Ask about your dashboard or make changes with your confirmation.</p><div id="mylifeAiSuggestions"></div></div><details class="mylife-ai-info"><summary>AI usage &amp; privacy</summary><div class="mylife-ai-usage"><strong>Monthly AI usage</strong><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter><small id="mylifeAiUsage" class="muted"></small></div>
   <div class="mylife-ai-notice"><strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg> Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. The Gemini Developer API is intended for eligible professional or business development; do not use it for an ineligible purpose. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
-  <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div id="mylifeAiResult"></div><form id="mylifeAiForm">
-    <label for="mylifeAiPrompt">How can I help you today?</label><textarea id="mylifeAiPrompt" autofocus maxlength="8000" placeholder="Tell me what you'd like to do…"></textarea>
-    <div class="mylife-ai-upload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Drag and drop files here</label><small>PDF, JPG, PNG or WebP</small><small class="muted">or</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden><button type="button" class="secondary" id="mylifeAiChoose">Choose files</button><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><div id="mylifeAiAttachments" aria-live="polite"><small class="muted">No files attached</small></div><small class="muted">University, Finances, To Do, local Calendar, Vehicle, Workspace and personal preferences supported. Existing records are matched locally.</small>
+  </details><div id="mylifeAiResult"></div></div><form id="mylifeAiForm">
+    <label class="mylife-ai-visually-hidden" for="mylifeAiPrompt">Ask MyLife AI</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Ask MyLife AI…"></textarea>
+    <div class="mylife-ai-composer-tools"><div class="mylife-ai-upload" title="Drop or attach files"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Drag and drop files here</label><small>PDF, JPG, PNG or WebP</small><small class="muted">or</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden><button type="button" class="secondary" id="mylifeAiChoose" aria-label="Attach files">＋ Attach</button><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><button type="submit" id="mylifeAiAnalyze">↑ Send</button></div><div id="mylifeAiAttachments" aria-live="polite"><small class="muted">No files attached</small></div><small class="muted">University, Finances, To Do, local Calendar, Vehicle, Workspace and personal preferences supported. Existing records are matched locally.</small>
 
-    <button type="submit" id="mylifeAiAnalyze">✦ Analyze / send</button>
+    <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div class="mylife-ai-footer">Changes require your confirmation</div>
   </form>
 </dialog>
 <script>
@@ -2611,7 +2658,7 @@ function vehicle(){
 function workspace(){
   return '<iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=ai-shortcut-1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe>';
 }
-function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]'))return;e.preventDefault();b.click();}
+function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
 window.dashboardWorkspace={
   openAIShortcut(sender,e){if(page==='Workspace'&&$('workspaceFrame')?.contentWindow===sender)aiShortcut(e);},
@@ -3534,9 +3581,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.2');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
