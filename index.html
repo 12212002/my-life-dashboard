@@ -1294,7 +1294,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.3.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.3.1</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1404,7 +1404,7 @@ function updateMobileNav(){
 window.addEventListener('resize',updateMobileNav);
 function render(){
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
-  syncAIControl();
+  try{syncAIControl();}catch(error){console.warn('Optional AI controls unavailable:',error);const button=$('mylifeAiOpen');if(button)button.hidden=true;}
   const navLeft=$('nav').scrollLeft;
   const oldWeek=document.querySelector('#content .cal-week-scroll');
   const weekPosition=oldWeek?{key:oldWeek.dataset.weekKey,top:oldWeek.querySelector('.week-time-scroll')?.scrollTop??weekStartScroll(),left:oldWeek.scrollLeft}:null;
@@ -1607,10 +1607,27 @@ async function refreshHomeAgenda(){
  }catch(e){if(seq===homeAgendaSeq&&session===googleSession){homeAgendaRows=[];homeAgendaStatus='Unable to load Google Calendar events.';}}
  finally{if(seq===homeAgendaSeq){homeAgendaLoading=false;if(page==='Home'&&cloudReady)render();}}
 }
+function aiDailyInsights(){
+ const now=easternToday(),until=shiftDay(now,7),lines=[],tasks=state.work.filter(t=>t.status!=='Done'),overdue=tasks.filter(t=>t.date&&t.date<now),due=tasks.filter(t=>t.date===now),assessments=state.university.filter(r=>r.grade==null&&r.date&&r.date>=now&&r.date<until).sort((a,b)=>a.date.localeCompare(b.date));
+ lines.push(due.length+' open task(s) due today; '+overdue.length+' overdue.');
+ lines.push(assessments.length+' ungraded dated assessment(s) in the next 7 days.');
+ if(assessments[0])lines.push('Next assessment: '+assessments[0].course+' / '+assessments[0].title+' — '+assessments[0].date+'.');
+ const b=spendingBudgetValues(state.monthlySpendingBudget,now,'Month',occurrences(now));if(b.configured)lines.push(b.remaining<0?'Monthly variable spending exceeds budget by '+money(-b.remaining)+'.':money(b.remaining)+' remains in your monthly variable spending budget.');
+ const maintenance=state.vehicle.filter(r=>r.next&&r.next<=until).sort((a,b)=>a.next.localeCompare(b.next));const latest=new Map();for(const r of state.vehicle.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))))if(!latest.has(String(r.title||'').toLowerCase()))latest.set(String(r.title||'').toLowerCase(),r);const next=maintenance.find(r=>latest.get(String(r.title||'').toLowerCase())===r);if(next)lines.push('Maintenance reminder: '+next.title+' — '+next.next+' (recorded next-service date).');
+ const events=homeUpcoming().filter(r=>!r.homeTask&&r.date<=now&&(r.endDate||r.date)>=now);lines.push(events.length+' event(s) today in the available calendar data.');
+ const timed=events.filter(r=>r.time&&r.endTime&&r.date===now&&r.endDate===now).sort((a,b)=>a.time.localeCompare(b.time));let conflicts=0;for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++)if(timed[j].time<timed[i].endTime)conflicts++;if(conflicts)lines.push(conflicts+' overlapping timed event pair(s) today.');
+ if(!googleToken)lines.push('Google Calendar is disconnected; briefing excludes its events.');else if(homeAgendaDay!==now||homeAgendaLoading||!homeAgendaStatus.startsWith('Next 7 days'))lines.push('Google Calendar data may be incomplete or still loading.');
+ return lines;
+}
+function aiBriefingCard(){return card('Daily briefing','<details><summary>Today’s priorities and insights</summary><p class="muted">Calculated locally; no AI requests used.</p><ul>'+aiDailyInsights().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>');}
+function safeAiBriefingCard(){
+ if(!aiAvailable())return '';
+ try{return aiBriefingCard();}catch(error){console.warn('Optional daily briefing unavailable:',error);return card('Daily briefing','<p class="muted">Briefing temporarily unavailable. Your dashboard and records are unaffected.</p>');}
+}
 function home(){
   const t=totals(today().slice(0,7),today());
   const upcoming=homeUpcoming();
-  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${aiAvailable()?aiBriefingCard():''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${safeAiBriefingCard()}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -3277,20 +3294,6 @@ function aiAdvancedQuery(p,d){
  }
  throw Error('Unsupported advanced query.');
 }
-function aiDailyInsights(){
- const now=easternToday(),until=shiftDay(now,7),lines=[],tasks=state.work.filter(t=>t.status!=='Done'),overdue=tasks.filter(t=>t.date&&t.date<now),due=tasks.filter(t=>t.date===now),assessments=state.university.filter(r=>r.grade==null&&r.date&&r.date>=now&&r.date<until).sort((a,b)=>a.date.localeCompare(b.date));
- lines.push(due.length+' open task(s) due today; '+overdue.length+' overdue.');
- lines.push(assessments.length+' ungraded dated assessment(s) in the next 7 days.');
- if(assessments[0])lines.push('Next assessment: '+assessments[0].course+' / '+assessments[0].title+' — '+assessments[0].date+'.');
- const b=spendingBudgetValues(state.monthlySpendingBudget,now,'Month',occurrences(now));if(b.configured)lines.push(b.remaining<0?'Monthly variable spending exceeds budget by '+money(-b.remaining)+'.':money(b.remaining)+' remains in your monthly variable spending budget.');
- const maintenance=state.vehicle.filter(r=>r.next&&r.next<=until).sort((a,b)=>a.next.localeCompare(b.next));const latest=new Map();for(const r of state.vehicle.slice().sort((a,b)=>b.date.localeCompare(a.date)))if(!latest.has(r.title.toLowerCase()))latest.set(r.title.toLowerCase(),r);const next=maintenance.find(r=>latest.get(r.title.toLowerCase())===r);if(next)lines.push('Maintenance reminder: '+next.title+' — '+next.next+' (recorded next-service date).');
- const events=homeUpcoming().filter(r=>!r.homeTask&&r.date<=now&&(r.endDate||r.date)>=now);lines.push(events.length+' event(s) today in the available calendar data.');
- const timed=events.filter(r=>r.time&&r.endTime&&r.date===now&&r.endDate===now).sort((a,b)=>a.time.localeCompare(b.time));let conflicts=0;for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++)if(timed[j].time<timed[i].endTime)conflicts++;if(conflicts)lines.push(conflicts+' overlapping timed event pair(s) today.');
- if(!googleToken)lines.push('Google Calendar is disconnected; briefing excludes its events.');else if(homeAgendaDay!==now||homeAgendaLoading||!homeAgendaStatus.startsWith('Next 7 days'))lines.push('Google Calendar data may be incomplete or still loading.');
- return lines;
-}
-function aiBriefingCard(){return card('Daily briefing','<details><summary>Today’s priorities and insights</summary><p class="muted">Calculated locally; no AI requests used.</p><ul>'+aiDailyInsights().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>');}
-
 async function aiReadDashboard(plans){
  if(!aiAvailable())throw Error('Dashboard access is unavailable.');
  if(!Array.isArray(plans)||plans.length<1||plans.length>8)throw Error('Invalid dashboard query.');
@@ -3531,7 +3534,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.0');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
