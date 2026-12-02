@@ -1294,7 +1294,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.2.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.2.3</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3248,27 +3248,44 @@ async function aiReadDashboard(plans){
  for(const p of plans){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Invalid query plan.');
   const domain=p.domain,metric=p.metric||'list',q=str(p.search),category=str(p.category),status=str(p.status);
+  const allowed={finance:['list','sum','average','count','balance','budget','forecast','paycheck_average'],university:['list','count','courses','course_count','semesters','semester_count','grades','passing'],tasks:['list','count'],calendar:['list','count'],agenda:['list','count'],vehicle:['list','count','sum','latest'],workspace:['list','count'],settings:['list']};
+  if(!allowed[domain]?.includes(metric))throw Error('Unsupported query operation. Please rephrase.');
+  if(domain==='finance'&&p.type&&!['Income','Expense'].includes(p.type))throw Error('Invalid transaction type.');
+  if(domain==='finance'&&category&&!['All','All Income','Fixed Expenses','Variable Expenses',...financeCategories('Income'),...financeCategories('Expense')].includes(category))throw Error('Unknown transaction category: '+category);
+  if(status&&!['All','To do','In progress','Waiting','Done'].includes(status))throw Error('Unknown task status.');
+  if(p.groupBy&&!['month','category'].includes(p.groupBy))throw Error('Unsupported grouping.');
   if(!['finance','university','tasks','calendar','agenda','vehicle','workspace','settings'].includes(domain))throw Error('Unsupported dashboard area.');
   if((p.from&&!dateOK(p.from))||(p.to&&!dateOK(p.to)))throw Error('Invalid query date.');
   const from=p.from||(['agenda','calendar'].includes(domain)?now:'1900-01-01'),to=p.to||now;
   if(from>to)throw Error('Date range is reversed.');
   const within=d=>d&&d>=from&&d<=to,lines=[];
-  const list=(rows,format)=>{lines.push(rows.length+' matching record(s).');for(const r of rows.slice(0,60))lines.push('• '+format(r));if(rows.length>60)lines.push('Showing first 60; narrow the query for more details.');};
+  const list=(rows,format)=>{lines.push(rows.length+' matching '+(rows.length===1?'record':'records')+'.');if(metric==='count')return;for(const r of rows.slice(0,60))lines.push('• '+format(r));if(rows.length>60)lines.push('Showing first 60; narrow the query for more details.');};
   if(domain==='finance'){
    const type=['Income','Expense'].includes(p.type)?p.type:'',end=p.includeFuture===true?to:(to<now?to:now);
    let rows=occurrences(end).filter(t=>within(t.date)&&(!type||t.type===type)&&(!category||transactionCategoryMatches(t,category))&&matches(t,q,['title','category']));
-   lines.push('Finances — '+from+' to '+end+(p.includeFuture===true?' (includes scheduled occurrences)':' (through today only)'));
+   const period=from==='1900-01-01'?'All time through '+end:from+' to '+end;
+   lines.push(period+(p.includeFuture===true?' (includes scheduled transactions)':'')+(category&&category!=='All'?' · '+category:'')+(q?' · Search: '+q:''));
    if(metric==='balance')lines.push('Estimated balance: '+cash(balance(end)));
    else if(metric==='budget'){const b=spendingBudgetValues(snapshot.monthlySpendingBudget,now,'Month',occurrences(now));lines.push(!b.configured?'No monthly budget configured.':'Monthly variable spending: '+cash(b.spent)+' of '+cash(b.limit)+'. Remaining: '+cash(b.remaining)+'. Estimated month-end spending at current daily pace: '+cash(b.spent/Number(now.slice(-2))*b.days)+'. Fixed expenses excluded; projection is an estimate.');}
    else if(metric==='forecast'){const f=buildCashForecast(),r=f.rows.find(x=>x.m===to.slice(0,7));lines.push(r?'Projected month-end balance ('+r.m+'): best '+cash(r.Best.balance)+', average '+cash(r.Average.balance)+', worst '+cash(r.Worst.balance)+'. Based on '+f.n+' observed paychecks and configured assumptions.':'Requested month outside forecast horizon.');}
    else if(metric==='paycheck_average'){rows=snapshot.transactions.filter(t=>t.type==='Income'&&t.category==='Paycheck'&&t.repeat==='Once'&&within(t.date)&&t.date<=now);lines.push(rows.length?'Average recorded paycheck: '+cash(sum(rows.map(t=>Number(t.amount)))/rows.length)+' across '+rows.length+' one-time paycheck(s).':'No recorded one-time paychecks in range.');}
    else if(metric==='list')list(rows.sort((a,b)=>b.date.localeCompare(a.date)),r=>r.date+' · '+r.title+' · '+r.type+' · '+r.category+' · '+cash(r.amount));
-   else{const inc=sum(rows.filter(r=>r.type==='Income').map(r=>Number(r.amount))),exp=sum(rows.filter(r=>r.type==='Expense').map(r=>Number(r.amount)));lines.push('Income: '+cash(inc)+'; spending: '+cash(exp)+'; net: '+cash(inc-exp)+'; '+rows.length+' occurrence(s).');if(metric==='average')lines.push(rows.length?'Average matching transaction: '+cash(sum(rows.map(r=>Number(r.amount)))/rows.length):'No matching transactions to average.');if(['month','category'].includes(p.groupBy)){const groups=new Map();for(const r of rows){const k=p.groupBy==='month'?r.date.slice(0,7):r.category,a=groups.get(k)||{i:0,e:0};a[r.type==='Income'?'i':'e']+=Number(r.amount);groups.set(k,a);}for(const [k,v] of [...groups].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,120))lines.push(k+': income '+cash(v.i)+', spending '+cash(v.e)+', net '+cash(v.i-v.e));}}
+   else{
+    const summarize=rs=>{const inc=sum(rs.filter(r=>r.type==='Income').map(r=>Number(r.amount))),exp=sum(rs.filter(r=>r.type==='Expense').map(r=>Number(r.amount)));return type==='Expense'?'Spending: '+cash(exp):type==='Income'?'Income: '+cash(inc):'Income: '+cash(inc)+'; spending: '+cash(exp)+'; net: '+cash(inc-exp);};
+    if(metric==='count')lines.push(rows.length+' matching transactions.');
+    else if(metric==='average')lines.push(rows.length?'Average '+(type==='Expense'?'expense':type==='Income'?'income transaction':'transaction')+': '+cash(sum(rows.map(r=>Number(r.amount)))/rows.length)+' across '+rows.length+' transactions.':'No matching transactions to average.');
+    else lines.push(summarize(rows)+' across '+rows.length+' '+(type==='Expense'?'expense ':type==='Income'?'income ':'')+'transactions.');
+    if(['month','category'].includes(p.groupBy)){const groups=new Map();for(const r of rows){const k=p.groupBy==='month'?r.date.slice(0,7):r.category;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}for(const [k,v] of [...groups].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,120))lines.push(k+': '+summarize(v));}
+   }
   }else if(domain==='university'){
    const sem=str(p.semester),course=str(p.course)||q;let courses=snapshot.courses.filter(c=>(!course||matches(c,course,['title']))&&(!sem||snapshot.semesters.some(s=>s.id===c.semesterId&&norm(s.title).includes(norm(sem))))&&(!p.activeOnly||c.semesterId===semesterId));
    if(course&&!sem&&courses.length>1){const a=courses.filter(c=>c.semesterId===semesterId);if(a.length===1)courses=a;}
-   lines.push('University');
-   if(['grades','passing'].includes(metric)){if(!courses.length)lines.push('No matching courses.');for(const c of courses.slice(0,50)){const m=passModel(c,snapshot.university),f=finalCourseResult(c,m),sem=snapshot.semesters.find(s=>s.id===c.semesterId)?.title||'',req=m.valid&&m.f>0&&(m.average!==null||m.remaining<=0.00001)?requiredExam(m):null;lines.push(c.title+' ('+sem+'): '+(f?'course grade '+pct(f.estimate)+(f.complete?' (final)':' (provisional)'):'graded-work average '+pct(m.average))+', '+pct(m.w)+' coursework graded; target '+pct(m.target)+'. '+(!m.valid?'Invalid weights.':f?'Final exam recorded.':m.f===0?'No final exam configured.':req===null?'Insufficient graded work to estimate exam requirement.':'Required final exam grade '+pct(req)+(m.remaining>0.00001?' (estimated using current coursework average).':'.')));}}
+   const activeName=snapshot.semesters.find(s=>s.id===semesterId)?.title;
+   if(p.activeOnly&&!activeName){out.push('No active semester selected. Select one in University first.');continue;}
+   lines.push('University'+(p.activeOnly?' — '+activeName:sem?' — '+sem:''));
+   if(['courses','course_count'].includes(metric)){lines.push('You have '+courses.length+' '+(courses.length===1?'course':'courses')+(p.activeOnly?' in '+activeName:sem?' in the matching semester(s)':' in the selected records')+'.');for(const r of courses.slice(0,60))lines.push('• '+r.title);if(courses.length>60)lines.push('Showing first 60 courses.');}
+   else if(['semesters','semester_count'].includes(metric)){const semesters=snapshot.semesters.filter(s=>(!sem||norm(s.title).includes(norm(sem)))&&(!p.activeOnly||s.id===semesterId));lines.push('You have '+semesters.length+' '+(semesters.length===1?'semester':'semesters')+'.');for(const s of semesters.slice(0,60))lines.push('• '+s.title);}
+   else if(['grades','passing'].includes(metric)){if(!courses.length)lines.push('No matching courses.');for(const c of courses.slice(0,50)){const m=passModel(c,snapshot.university),f=finalCourseResult(c,m),sem=snapshot.semesters.find(s=>s.id===c.semesterId)?.title||'',req=m.valid&&m.f>0&&(m.average!==null||m.remaining<=0.00001)?requiredExam(m):null;lines.push(c.title+' ('+sem+'): '+(f?'course grade '+pct(f.estimate)+(f.complete?' (final)':' (provisional)'):'graded-work average '+pct(m.average))+', '+pct(m.w)+' coursework graded; target '+pct(m.target)+'. '+(!m.valid?'Invalid weights.':f?'Final exam recorded.':m.f===0?'No final exam configured.':req===null?'Insufficient graded work to estimate exam requirement.':'Required final exam grade '+pct(req)+(m.remaining>0.00001?' (estimated using current coursework average).':'.')));}}
    else{const ids=new Set(courses.map(c=>c.id)),rows=snapshot.university.filter(r=>ids.has(r.courseId)&&((!p.from&&!p.to)||within(r.date))&&(!p.ungradedOnly||r.grade==null)&&matches(r,str(p.assessment),['title']));list(rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),r=>r.course+' · '+r.title+' · '+(r.date||'No due date')+' · '+(r.grade==null?'Ungraded':pct(r.grade))+' · weight '+pct(r.weight));}
   }else if(['tasks','agenda','calendar'].includes(domain)){
    lines.push((domain==='agenda'?'Combined agenda':domain==='tasks'?'To Do':'Calendar')+' — '+from+' to '+to);
@@ -3435,7 +3452,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.2.2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.2.3');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard});
       button.disabled=false;button.click();
