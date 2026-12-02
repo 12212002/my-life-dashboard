@@ -1121,6 +1121,26 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 #mylifeAiDialog .mylife-ai-bubble .mylife-ai-message-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--muted);margin:0 0 4px;line-height:1.4}
 #mylifeAiDialog .mylife-ai-message-label svg{width:17px;height:17px;flex:none;color:#9780db}
 #mylifeAiDialog .mylife-ai-bubble.assistant>.mylife-ai-preview-text{padding-left:24px}
+
+#mylifeAiDialog .mylife-ai-markdown{white-space:normal;min-width:0;overflow-wrap:anywhere;word-break:normal}
+#mylifeAiDialog .mylife-ai-markdown p{margin:0 0 9px;line-height:inherit}
+#mylifeAiDialog .mylife-ai-markdown>:last-child{margin-bottom:0}
+#mylifeAiDialog .mylife-ai-markdown h1,#mylifeAiDialog .mylife-ai-markdown h2,#mylifeAiDialog .mylife-ai-markdown h3,#mylifeAiDialog .mylife-ai-markdown h4,#mylifeAiDialog .mylife-ai-markdown h5,#mylifeAiDialog .mylife-ai-markdown h6{margin:14px 0 6px;line-height:1.35;font-size:15px;font-weight:700}
+#mylifeAiDialog .mylife-ai-markdown h1{font-size:18px}
+#mylifeAiDialog .mylife-ai-markdown h2{font-size:16px}
+#mylifeAiDialog .mylife-ai-markdown ul,#mylifeAiDialog .mylife-ai-markdown ol{margin:6px 0 10px;padding-inline-start:20px}
+#mylifeAiDialog .mylife-ai-markdown li{margin:4px 0;padding:0;line-height:inherit}
+#mylifeAiDialog .mylife-ai-markdown li>ul,#mylifeAiDialog .mylife-ai-markdown li>ol{margin:3px 0}
+#mylifeAiDialog .mylife-ai-markdown a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
+#mylifeAiDialog .mylife-ai-markdown code{font-family:monospace;font-size:.9em;background:var(--bg);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+#mylifeAiDialog .mylife-ai-markdown pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;margin:8px 0;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:auto}
+#mylifeAiDialog .mylife-ai-markdown pre code{padding:0;background:transparent}
+#mylifeAiDialog .mylife-ai-markdown hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+#mylifeAiDialog .mylife-ai-table-wrap{max-width:100%;min-width:0;overflow-x:auto;margin:9px 0;border:1px solid var(--line);border-radius:8px}
+#mylifeAiDialog .mylife-ai-markdown table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto;font-size:12px;margin:0}
+#mylifeAiDialog .mylife-ai-markdown th,#mylifeAiDialog .mylife-ai-markdown td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#mylifeAiDialog .mylife-ai-markdown th{background:var(--bg);font-weight:600}
+
 #mylifeAiDialog .mylife-ai-workspace-comparison{grid-template-columns:1fr}
 #mylifeAiDialog .mylife-ai-preview-board>.mylife-ai-widget{grid-column:1/-1!important}
 @media(max-width:760px){#mylifeAiOpen,#mylifeAiOpen:hover,body.dark #mylifeAiOpen,body.dark #mylifeAiOpen:hover{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:58px;height:62px}#mylifeAiDialog[open]{right:10px;bottom:calc(83px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 20px));height:min(650px,calc(100dvh - 96px - env(safe-area-inset-bottom,0px)));max-width:calc(100vw - 20px);min-width:0;resize:none}#mylifeAiDialog #mylifeAiPrompt{font-size:16px}}
@@ -1351,7 +1371,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.3</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3619,7 +3639,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.3');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

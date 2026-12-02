@@ -357,6 +357,66 @@ export function installMyLifeAI(app, bridge) {
     }
     if(changes.childNodes.length)card.append(changes);
   }
+
+// Render a bounded Markdown subset with DOM nodes only. Never interpret raw HTML.
+function aiMarkdown(text, doc=document){
+ const root=doc.createElement("div");root.className="mylife-ai-preview-text mylife-ai-markdown";
+ const node=(tag,value)=>{const n=doc.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
+ const appendText=(parent,s)=>{if(s)parent.append(doc.createTextNode(s));};
+ const safeUrl=s=>{try{const u=new URL(s);return /^https?:\/\//i.test(s)&&["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+ function link(parent,label,url){const safe=safeUrl(url);if(!safe){appendText(parent,label+" ("+url+")");return;}const a=node("a",label);a.href=safe;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}
+ function inline(parent,s,depth=0){
+  if(depth>8){appendText(parent,s);return;}
+  const re=/\\[\\\x60*_\[\]#~|]|(\x60+)([^\n]*?)\1|(?<image>!?)\[(?<label>[^\]\n]+)\]\((?<url>[^)\s]+)\)|\*\*\*([^\n]+?)\*\*\*|___([^\n]+?)___|\*\*([^\n]+?)\*\*|__([^\n]+?)__|(?<!\w)\*([^*\n]+)\*(?!\*)|(?<!\w)_([^_\n]+)_(?!\w)|~~([^\n]+?)~~|https?:\/\/[^\s<>"\x60]+/g;
+  let pos=0;
+  for(const match of s.matchAll(re)){
+   appendText(parent,s.slice(pos,match.index));const raw=match[0];pos=match.index+raw.length;
+   if(raw[0]==="\\"){appendText(parent,raw.slice(1));continue;}
+   if(match[1]){parent.append(node("code",match[2]));continue;}
+   if(match.groups.label!==undefined){if(match.groups.image)appendText(parent,raw);else link(parent,match.groups.label,match.groups.url);continue;}
+   if(/^https?:\/\//i.test(raw)){const url=raw.replace(/[.,;!?]+$/,"");link(parent,url,url);appendText(parent,raw.slice(url.length));continue;}
+   const triple=raw.startsWith("***")||raw.startsWith("___"),bold=raw.startsWith("**")||raw.startsWith("__"),strike=raw.startsWith("~~"),n=node(triple||bold?"strong":strike?"s":"em"),len=triple?3:bold||strike?2:1;
+   if(triple){const em=node("em");inline(em,raw.slice(len,-len),depth+1);n.append(em);}else inline(n,raw.slice(len,-len),depth+1);parent.append(n);
+  }
+  appendText(parent,s.slice(pos));
+ }
+ const rows=String(text??"").replace(/\r\n?/g,"\n").split("\n");
+ const cells=s=>s.trim().replace(/^\|/,"").replace(/\|$/,"").split(/(?<!\\)\|/).map(x=>x.trim());
+ const separator=s=>s.includes("|")&&cells(s).every(x=>/^:?-{3,}:?$/.test(x));
+ const bullet=s=>s.match(/^(\s*)([-+*]|\d+[.)])\s+(.+)$/);
+ const fence=s=>s.match(/^\s{0,3}(\x60{3,}|~{3,})(.*)$/);
+ const rule=s=>/^\s{0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/.test(s);
+ const heading=s=>s.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*$/);
+ const isTable=i=>rows[i]?.includes("|")&&rows[i+1]!==undefined&&separator(rows[i+1])&&cells(rows[i]).length===cells(rows[i+1]).length;
+ const special=i=>!rows[i]?.trim()||fence(rows[i])||heading(rows[i])||rule(rows[i])||bullet(rows[i])||isTable(i);
+ function listAt(i,level=0){
+  const first=bullet(rows[i]),ordered=/^\d/.test(first[2]),indent=first[1].length,list=node(ordered?"ol":"ul");if(ordered)list.start=parseInt(first[2],10);
+  let last=null;
+  while(i<rows.length){
+   const b=bullet(rows[i]);if(!b||rule(rows[i])||b[1].length<indent)break;
+   if(b[1].length>indent){if(!last||level>=8)break;const sub=listAt(i,level+1);last.append(sub.list);i=sub.i;continue;}
+   if(/^\d/.test(b[2])!==ordered)break;
+   last=node("li");inline(last,b[3]);list.append(last);i++;
+  }return {list,i};
+ }
+ for(let i=0;i<rows.length;){
+  const line=rows[i];if(!line.trim()){i++;continue;}
+  const f=fence(line);if(f){const code=[];i++;while(i<rows.length&&!new RegExp("^\\s{0,3}"+f[1][0]+"{"+f[1].length+",}\\s*$").test(rows[i]))code.push(rows[i++]);if(i<rows.length)i++;const pre=node("pre");pre.append(node("code",code.join("\n")));root.append(pre);continue;}
+  const h=heading(line);if(h){const n=node("h"+h[1].length);inline(n,h[2]);root.append(n);i++;continue;}
+  if(rule(line)){root.append(node("hr"));i++;continue;}
+  if(isTable(i)){
+   const wrap=node("div");wrap.className="mylife-ai-table-wrap";const table=node("table"),thead=node("thead"),tbody=node("tbody"),tr=node("tr"),headers=cells(line),alignment=cells(rows[i+1]);
+   const addCell=(row,tag,value,j)=>{const td=node(tag);if(alignment[j].endsWith(":"))td.style.textAlign=alignment[j].startsWith(":")?"center":"right";inline(td,value);row.append(td);};
+   headers.forEach((v,j)=>addCell(tr,"th",v,j));thead.append(tr);table.append(thead,tbody);i+=2;
+   while(i<rows.length&&rows[i].trim()&&rows[i].includes("|")&&cells(rows[i]).length===headers.length){const row=node("tr");cells(rows[i++]).forEach((v,j)=>addCell(row,"td",v,j));tbody.append(row);}
+   wrap.append(table);root.append(wrap);continue;
+  }
+  if(bullet(line)){const parsed=listAt(i);root.append(parsed.list);i=parsed.i;continue;}
+  const p=node("p");inline(p,line);i++;while(i<rows.length&&!special(i)){p.append(node("br"));inline(p,rows[i++]);}root.append(p);
+ }
+ return root;
+}
+
   function renderHistory(){
     const log=el("div","mylife-ai-conversation");
     for(const turn of history){
@@ -369,7 +429,7 @@ export function installMyLifeAI(app, bridge) {
         path.setAttribute("d","M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z");path.setAttribute("fill","currentColor");icon.append(path);
         label.append(icon,document.createTextNode("MyLife AI"));bubble.append(label);
       }
-      bubble.append(el("div","mylife-ai-preview-text",turn.text));log.append(bubble);
+      bubble.append(isUser||turn.localRead?el("div","mylife-ai-preview-text",turn.text):aiMarkdown(turn.text));log.append(bubble);
     }
     return log;
   }
