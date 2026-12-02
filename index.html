@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.16</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.17</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2231,9 +2231,12 @@ function googleDisconnect(revoke=true){
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
 async function googleRequest(path,options={}){
+  const requestSession=googleSession,requestToken=googleToken;
   if(!googleToken||Date.now()>=googleExpiry){googleForget();googleDisconnect(false);throw Error('Calendar authorization expired. Reconnect Google Calendar.');}
   const response=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+googleToken,'Content-Type':'application/json',...(options.headers||{})}});
+  if(requestSession!==googleSession||requestToken!==googleToken)throw Error('Calendar connection changed during request. Retry validation.');
   if(response.status===401){googleForget();googleDisconnect(false);googleMessage='Calendar authorization expired. Reconnect Google Calendar.';if(page==='Calendar'||page==='Home')render();throw Error(googleMessage);}
+  if(response.status===403)throw Error('Google Calendar permission denied (403). Check calendar write access and authorization scopes.');
   if(!response.ok)throw Error('Google Calendar request failed ('+response.status+').');
   return response.status===204?null:response.json();
 }
@@ -2250,7 +2253,7 @@ function googleConnect(){
     if(response.error){googleMessage=response.error;render();return;}
     googleToken=response.access_token;googleExpiry=Date.now()+Number(response.expires_in||3600)*1000-15000;
     googleStore();
-    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
+    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
   },error_callback:e=>{if(session===googleSession){googleMessage=e.type||'Authorization failed';render();}}});
   client.requestAccessToken({prompt:''});
 }
@@ -3670,12 +3673,14 @@ function aiContextValidate(item,data=state){
 }
 let aiGooglePrepared=new Map();
 async function aiPrepare(entries){
- aiGooglePrepared=new Map();const session=googleSession,owner=googleOwner;
- for(const original of entries.filter(x=>x?.kind==='google_event').slice(0,30)){
+ const prepared=new Map();aiGooglePrepared=prepared;const session=googleSession,owner=googleOwner,token=googleToken;
+ const calendarEntries=entries.filter(x=>x?.kind==='google_event').slice(0,30);
+ if(calendarEntries.length&&token&&Date.now()<googleExpiry){try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession||owner!==googleOwner||token!==googleToken)return;googleCalendars=list;}catch(e){if(session===googleSession&&owner===googleOwner)for(const item of calendarEntries)prepared.set(JSON.stringify(item),{error:e.message,session,owner});return;}}
+ for(const original of calendarEntries){
   let item=original;
   try{
+   if(!aiAvailable()||!googleToken||Date.now()>=googleExpiry)throw Error('Calendar authorization expired or not connected. Reconnect Google Calendar.');
    if(original.action==='create')item=aiInfer(original).item;
-   if(!aiAvailable()||!googleToken)throw Error('Connect Google Calendar first.');
    if(!['create','edit','delete'].includes(item.action))throw Error('Unsupported Calendar action.');
    const matches=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)&&(item.calendar==='primary'?c.primary:String(c.summary).trim().toLowerCase()===String(item.calendar).trim().toLowerCase()));
    if(matches.length!==1)throw Error('Specify the exact writable calendar name.');
@@ -3687,13 +3692,14 @@ async function aiPrepare(entries){
     if(same.length!==1)throw Error('No unique matching event. Specify its exact calendar, title and start date.');raw=same[0];if(!raw.etag)throw Error('Cannot safely verify event version.');if(raw.recurringEventId&&!['this','all','following'].includes(item.scope))throw Error('Specify recurring scope: this event, this and following, or all events.');
    }
    if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
-   let master=null;if(raw?.recurringEventId&&['all','following'].includes(item.scope)){master=await googleRequest(googleEventPath(cal.id,raw.recurringEventId));if(!master?.etag||!master.recurrence?.length)throw Error('Cannot verify series.');if(item.scope==='all')raw=master;if(item.scope==='following')trimRecurrence(master,raw.originalStartTime);}aiGooglePrepared.set(JSON.stringify(item),{cal,raw,master,session,owner});
-  }catch(e){aiGooglePrepared.set(JSON.stringify(item),{error:e.message});}
+   let master=null;if(raw?.recurringEventId&&['all','following'].includes(item.scope)){master=await googleRequest(googleEventPath(cal.id,raw.recurringEventId));if(!master?.etag||!master.recurrence?.length)throw Error('Cannot verify series.');if(item.scope==='all')raw=master;if(item.scope==='following')trimRecurrence(master,raw.originalStartTime);}if(session!==googleSession||owner!==googleOwner||token!==googleToken)return;prepared.set(JSON.stringify(item),{cal,raw,master,session,owner});
+  }catch(e){if(session!==googleSession||owner!==googleOwner||token!==googleToken)return;prepared.set(JSON.stringify(item),{error:e.message,session,owner});}
  }
 }
 function aiGoogleValidate(item){
- const p=aiGooglePrepared.get(JSON.stringify(item));if(!p||p.error)throw Error(p?.error||'Analyze this Calendar request again.');
- if(p.session!==googleSession||p.owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');
+ if(!googleToken||Date.now()>=googleExpiry)throw Error('Calendar authorization expired or not connected. Reconnect Google Calendar.');
+ const p=aiGooglePrepared.get(JSON.stringify(item));if(!p)throw Error('Calendar validation is outdated. Retry validation locally.');
+ if(p.session!==googleSession||p.owner!==googleOwner)throw Error('Calendar validation is outdated. Retry validation locally.');if(p.error)throw Error(p.error);
  const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Invalid event structure: event changes must be an object.');const unknownEvent=Object.keys(c).filter(k=>!['title','start','end','allDay','location','description','recurrence'].includes(k));if(unknownEvent.length)throw Error('Unsupported event field(s): '+unknownEvent.join(', ')+'.');
  const unknownCalendar=Object.keys(item).filter(k=>!['kind','action','calendar','target','changes','scope'].includes(k));if(unknownCalendar.length)throw Error('Unsupported Calendar field(s): '+unknownCalendar.join(', ')+'.');
  const raw=p.raw,local=v=>v?.date||(()=>{const d=easternParts(new Date(v.dateTime));return d.date+'T'+d.time;})();
@@ -3878,7 +3884,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.16');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.17');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
