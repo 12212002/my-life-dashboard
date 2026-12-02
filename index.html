@@ -1225,6 +1225,47 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 .home-agenda-empty{font-size:13px;padding:8px 0;line-height:1.4}
 
 .spending-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-right:auto;margin-left:8px;min-width:0}.spending-nav button{font-size:13px;padding:7px 12px}.spending-nav strong{font-size:14px;min-width:116px;text-align:center}.spending-budget-head{justify-content:flex-start}.spending-budget-head .spending-period{margin-left:auto}@media(max-width:760px){.spending-nav{order:3;width:100%;margin:0;justify-content:flex-start;gap:6px}.spending-nav strong{min-width:0;flex:1}.spending-nav button{padding:7px 10px}.spending-budget-head .spending-period{margin-left:auto}}
+
+/* Version 1.2.1: scoped mobile University and transaction history layouts. */
+@media(max-width:760px){
+ #content[data-page="University"]>.card{min-width:0;max-width:100%}
+ #content[data-page="University"] .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+ #content[data-page="University"] .formgrid>label{min-width:0;overflow-wrap:anywhere}
+ #content[data-page="University"] .formgrid>label:has([name="activeSemester"]),
+ #content[data-page="University"] form[data-form="semesters"] .formgrid>label,
+ #content[data-page="University"] form[data-form="courses"] .formgrid>label:first-child,
+ #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="courseId"]),
+ #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="title"]),
+ #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="date"]){grid-column:1/-1}
+ #content[data-page="University"] .pass-course-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #content[data-page="University"] .pass-course-result{text-align:left;max-width:100%;overflow-wrap:anywhere}
+ #content[data-page="University"] .final-exam-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
+ #content[data-page="University"] .final-exam-entry label{display:grid;gap:6px;min-width:0}
+ #content[data-page="University"] .final-exam-entry input,#content[data-page="University"] .final-exam-entry .passing-target-input{width:100%;min-height:44px;max-width:100%}
+ #content[data-page="University"] .final-exam-entry .actions,#content[data-page="University"] .final-exam-error{grid-column:1/-1}
+ #content[data-page="University"] .actions button{min-height:44px;max-width:100%;white-space:normal}
+ #content[data-page="University"] .tablewrap{width:100%;max-width:100%;overflow-x:auto}
+ #transactionHistoryDialog{width:calc(100% - 16px);max-width:calc(100% - 16px);padding:12px;gap:10px;max-height:94vh;max-height:94dvh;overflow-y:auto}
+ #transactionHistoryDialog .tx-history-head{min-width:0;flex-wrap:wrap}
+ #transactionHistoryDialog .tx-history-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #transactionHistoryDialog .tx-history-tabs button{min-width:0;min-height:44px;white-space:normal;padding:7px 5px;overflow-wrap:anywhere}
+ #transactionHistoryDialog .tx-history-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+ #transactionHistoryDialog .tx-history-filters>*,#transactionHistoryDialog .tx-history-editor .formgrid>*{min-width:0;max-width:100%}
+ #transactionHistoryDialog label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #transactionHistoryDialog input,#transactionHistoryDialog select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-inline-size:0;max-inline-size:100%;min-height:44px;font-size:16px}
+ #transactionHistoryDialog input[type="date"]{display:block;appearance:none;-webkit-appearance:none;height:44px;padding:8px 10px;line-height:1.4;text-align:left}
+ #transactionHistoryDialog input[type="date"]::-webkit-date-and-time-value{min-width:0;max-width:100%;text-align:left;margin:0;min-height:1.4em}
+ #transactionHistoryDialog input[type="date"]::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0;overflow:hidden}
+ #transactionHistoryDialog .tx-history-filters>label:has([name="historyCategory"]){grid-column:1/-1}
+ #transactionHistoryDialog [data-history-clear]{grid-column:1/-1;width:100%;min-height:44px;white-space:normal}
+ #transactionHistoryDialog .tx-history-editor .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #transactionHistoryDialog .tx-history-scroll{min-height:100px;min-width:0;max-width:100%;overflow:auto}
+ #transactionHistoryDialog .tx-history-footer{overflow-wrap:anywhere}
+}
+@media(max-width:370px){
+ #content[data-page="University"] .formgrid,#content[data-page="University"] .final-exam-entry,
+ #transactionHistoryDialog .tx-history-filters,#transactionHistoryDialog .tx-history-editor .formgrid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 <div id="authGate" class="restoring-session"><div class="session-loader" role="status" aria-live="polite"><img src="./mylife-sidebar.svg?v=4" width="86" height="52" alt="MyLife"><span id="sessionLoadingMessage">Loading your dashboard…</span></div><div class="login-shell">
 <div class="login-brand"><img src="./mylife-sidebar.svg?v=4" alt="" width="43" height="28"><span>MyLife - Dashboard</span></div>
@@ -1253,7 +1294,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.2.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.2.1</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1377,6 +1418,7 @@ function render(){
   $('nav').scrollLeft=navLeft;
   updateMobileNav();
   if(matchMedia('(max-width:760px)').matches){const nav=$('nav'),active=nav.querySelector('.active');if(active){const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();if(a.left<n.left)nav.scrollLeft-=n.left-a.left;else if(a.right>n.right)nav.scrollLeft+=a.right-n.right;}}
+  $('content').dataset.page=page;
   $('content').innerHTML=(!storageOK?'<p class="notice">Browser storage is unavailable. Export a backup before closing.</p>':'')+({
     Home:home,Finances:finance,University:university,'To Do':work,Calendar:calendar,Vehicle:vehicle,Workspace:workspace,Settings:settings
   }[page])();
