@@ -1059,6 +1059,8 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 @media(max-width:650px){#transactionHistoryDialog{padding:12px;gap:8px;max-height:94dvh}#transactionHistoryDialog .tx-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#transactionHistoryDialog .tx-history-tabs button{font-size:12px;padding:7px 10px}#transactionHistoryDialog .tx-history-head h2{font-size:17px}.tx-register-head .actions button{font-size:12px}.tx-register-footer button{font-size:12px}}
 
 .home-agenda-event.home-agenda-task{grid-template-columns:22px minmax(0,1fr);align-items:center;gap:10px;padding:9px 11px;border-radius:9px;background:var(--bg);min-width:0}.home-agenda-task>div{min-width:0}.home-agenda-task .home-task-check{display:grid;place-items:center;width:22px;height:26px;padding:0;border:0;background:transparent;color:#3979cf;border-radius:5px;cursor:pointer}.home-agenda-task.task-work .home-task-check{color:#e37400}.home-agenda-task.task-all .home-task-check{color:#3979cf;background:linear-gradient(135deg,#e37400 0%,#e37400 48%,#3979cf 48%,#3979cf 100%);color:#fff}.home-agenda-task .home-task-tick{opacity:0}.home-agenda-task .home-task-check:hover .home-task-tick,.home-agenda-task .home-task-check:focus-visible .home-task-tick,.home-agenda-task .home-task-check:disabled .home-task-tick{opacity:1}.home-agenda-task .home-task-check:disabled{cursor:wait;opacity:.7}.home-agenda-task .home-task-check:focus-visible{outline:2px solid var(--accent);outline-offset:2px}body.dark .home-agenda-task.task-personal .home-task-check{color:#92bbff}body.dark .home-agenda-task.task-work .home-task-check{color:#ffab60}@media(max-width:480px){.home-agenda-event.home-agenda-task{padding:7px 8px;gap:7px}}
+
+.final-exam-entry{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0 16px}.final-exam-entry label{flex:0 1 190px;min-width:110px}.final-exam-entry .actions{margin:0;flex-wrap:wrap;gap:8px}.final-exam-entry .final-exam-error{width:100%;margin:0}.final-exam-entry button:disabled{opacity:.6;cursor:wait}
 </style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon.svg?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="./mylife-apple-touch-icon-v2.png">
@@ -1854,18 +1856,42 @@ function passModel(c,all){
 function requiredExam(m){
   return (50-m.p-Math.max(0,m.remaining)*m.average/100)*100/m.f
 }
+function finalCourseResult(c,m){
+ const g=c.finalGrade;
+ if(!m.valid||m.f<=0||typeof g!=='number'||!Number.isFinite(g)||g<0||g>100)return null;
+ const points=m.p+m.f*g/100,remaining=Math.max(0,m.remaining);
+ return {points,remaining,complete:remaining<=0.00001,estimate:remaining<=0.00001?points:m.average===null?null:points+remaining*m.average/100};
+}
+async function saveFinalExamGrade(form){
+ if(!cloudReady||page!=='University'||!cloudSave||form.dataset.saving==='true')return;
+ const course=state.courses.find(c=>String(c.id)===form.dataset.finalExamForm&&c.semesterId===semesterId);
+ if(!course||!(Number(course.finalWeight)>0)){notify('No final exam configured.');return;}
+ const input=form.elements.namedItem('finalExamGrade'),error=form.querySelector('.final-exam-error'),old=course.finalGrade,owner=googleOwner,saver=cloudSave;
+ error.hidden=true;
+ let grade;
+ try{grade=input.value.trim()===''?null:parseAssessmentWeight(input.value);}catch(e){error.textContent='Enter an exam grade between 0 and 100.';error.hidden=false;return;}
+ form.dataset.saving='true';for(const el of form.elements)el.disabled=true;
+ course.finalGrade=grade;
+ try{await saver(JSON.parse(JSON.stringify(state)),true);if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;const pos={top:window.scrollY,left:window.scrollX};render();window.scrollTo({...pos,behavior:'instant'});notify(grade===null?'Final exam grade cleared.':'Final exam grade saved.');}
+ catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.courses.includes(course)&&course.finalGrade===grade)course.finalGrade=old;error.textContent='Could not save the grade. Try again.';error.hidden=false;}
+ finally{form.dataset.saving='false';for(const el of form.elements)el.disabled=false;}
+}
 function passingCards(courses,assessments){
-  return card('Final exam passing calculator',`<p class="muted">Required final exam grade to finish with 50% overall. Set the final exam weight in the course settings; do not add it as a regular assessment.</p>`+courses.map(c=>{
+  return card('Final exam passing calculator',`<p class="muted">See the final exam grade required to finish with 50%, or enter your actual exam grade to calculate your course result. Set the exam weight in course settings; do not add the exam as a regular assessment.</p>`+courses.map(c=>{
     const m=passModel(c,assessments);
-    let result;
+    let result;const final=finalCourseResult(c,m);
     if(!m.valid)result='<p class="red">Check assessment weights: the total exceeds 100%.</p>';
     else if(!m.f)result='<p>No final exam configured.</p>';
+    else if(final){
+      const value=final.estimate;
+      result='<small>'+(final.complete?'Final course grade':value===null?'Confirmed overall points':'Provisional course grade')+'</small><div class="metric '+(value!==null&&value<50?'red':final.complete?'green':'')+'">'+(value===null?final.points:value).toFixed(2)+'%</div><p class="muted">'+(final.complete?(value>=50?'Passed — 50% target met.':'Below the 50% passing target.'):'Exam grade included. '+final.remaining.toFixed(2)+'% of course weight is ungraded or not listed.'+(value===null?' No coursework average is available for an estimate.':' Estimate assumes remaining coursework averages '+m.average.toFixed(2)+'%.'))+'</p>';
+    }
     else if(m.average===null&&m.remaining>0)result='<p>Add a graded assessment to calculate an estimate.</p>';
     else{
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with 50%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above 50% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course"><h3>${esc(c.title)}</h3><p>Final exam weight: ${m.f}% · Passing grade: 50%</p>${result}</section>`
+    return `<section class="pass-course"><h3>${esc(c.title)}</h3><p>Final exam weight: ${m.f}% · Passing grade: 50%</p>${m.f>0?`<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><div class="actions"><button type="submit">Save grade</button><button type="button" class="secondary" data-clear-final-exam>Clear grade</button></div><p class="red final-exam-error" role="alert" hidden></p></form>`:''}<div aria-live="polite">${result}</div></section>`
   }).join(''))
 }
 function university(){
@@ -2615,6 +2641,10 @@ function showDelete(key,id){
 }
 function bind(){
   const root=$('content');
+  root.querySelectorAll('form[data-final-exam-form]').forEach(f=>{
+    f.onsubmit=e=>{e.preventDefault();saveFinalExamGrade(f);};
+    f.querySelector('[data-clear-final-exam]').onclick=()=>{f.elements.namedItem('finalExamGrade').value='';saveFinalExamGrade(f);};
+  });
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
   if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=2');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
