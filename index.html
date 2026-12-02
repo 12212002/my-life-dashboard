@@ -1071,6 +1071,9 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 
 .pass-course-compact .final-exam-entry .passing-target-input{width:78px}.pass-course-compact .final-exam-entry{gap:8px 14px}@media(max-width:560px){.pass-course-compact .final-exam-entry label{flex-wrap:wrap;gap:5px}.pass-course-compact .final-exam-entry input{max-width:100%}}
 
+/* v1.3.3: show a drop target only while dragging files over the AI popup. */
+#mylifeAiDialog.is-dragging::after{content:"Drop files to attach";position:absolute;inset:6px;z-index:30;display:grid;place-items:center;background:var(--panel);color:var(--accent);border:2px dashed var(--accent);border-radius:12px;font-size:18px;font-weight:600;pointer-events:none}
+#mylifeAiDialog.is-dragging{outline:2px solid var(--accent)}
 /* v1.3.2 integrated floating AI */
 #mylifeAiOpen,#mylifeAiOpen:hover,body.dark #mylifeAiOpen,body.dark #mylifeAiOpen:hover{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:62px;height:66px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;z-index:220;filter:drop-shadow(0 5px 9px #0004);transition:transform .18s;line-height:0}
 #mylifeAiOpen[hidden]{display:none!important}
@@ -1340,7 +1343,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.3.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.3.3</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1674,7 +1677,7 @@ function safeAiBriefingCard(){
 function home(){
   const t=totals(today().slice(0,7),today());
   const upcoming=homeUpcoming();
-  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${safeAiBriefingCard()}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  return `<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -3581,7 +3584,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.2');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.3');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
