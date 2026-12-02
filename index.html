@@ -1023,6 +1023,28 @@ body.dark #mylifeAiDialog .mylife-ai-brand{background:#2c4164;color:#a6bbff}
 #mylifeAiDialog .mylife-ai-change-value small{display:block;margin-bottom:5px;font-weight:600}
 @media(max-width:480px){#mylifeAiDialog .mylife-ai-change{grid-template-columns:1fr}}
 #mylifeAiDialog .mylife-ai-entry{border:1px solid var(--line);background:var(--bg);padding:12px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+
+#mylifeAiDialog .mylife-ai-compact-review{display:grid;gap:7px;margin:10px 0}
+#mylifeAiDialog .mylife-ai-compact-group{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#mylifeAiDialog .mylife-ai-compact-group>summary{display:flex;align-items:center;gap:9px;padding:10px;cursor:pointer;background:var(--bg)}
+#mylifeAiDialog .mylife-ai-compact-group>summary>small{margin-left:auto;color:var(--muted)}
+#mylifeAiDialog .mylife-ai-compact-group>summary::after,#mylifeAiDialog .mylife-ai-compact-row>summary::after{content:"⌄";color:var(--muted);flex:none}
+#mylifeAiDialog .mylife-ai-compact-group[open]>summary::after,#mylifeAiDialog .mylife-ai-compact-row[open]>summary::after{content:"⌃"}
+#mylifeAiDialog .mylife-ai-compact-line{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+#mylifeAiDialog .mylife-ai-compact-line>input,#mylifeAiDialog .mylife-ai-compact-group>summary>input{width:16px;height:16px;flex:none;margin:3px 0}
+#mylifeAiDialog .mylife-ai-compact-row{flex:1;min-width:0}
+#mylifeAiDialog .mylife-ai-compact-row>summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+#mylifeAiDialog .mylife-ai-compact-label{flex:1;min-width:0;overflow-wrap:anywhere}
+#mylifeAiDialog .mylife-ai-compact-label small{display:block;color:var(--muted);font-size:11px}
+#mylifeAiDialog .mylife-ai-negative{color:#dc5656;white-space:nowrap}
+#mylifeAiDialog .mylife-ai-positive{color:#269b69;white-space:nowrap}
+#mylifeAiDialog .mylife-ai-compact-row .mylife-ai-entry{padding:9px;margin:7px 0 0}
+#mylifeAiDialog .mylife-ai-compact-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#mylifeAiDialog .mylife-ai-compact-editor label{min-width:0;display:grid;gap:4px}
+#mylifeAiDialog .mylife-ai-compact-editor input,#mylifeAiDialog .mylife-ai-compact-editor select{min-width:0;width:100%;box-sizing:border-box}
+#mylifeAiDialog .mylife-ai-compact-editor button{grid-column:1/-1}
+#mylifeAiDialog .mylife-ai-compact-editor [hidden]{display:none!important}
+
 #mylifeAiDialog .mylife-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #mylifeAiDialog .mylife-ai-actions button:first-child{background:var(--bg);color:var(--text);border:1px solid var(--line)}
 #mylifeAiDialog #mylifeAiAnalyze{width:100%;min-height:44px;margin-top:2px}
@@ -1371,7 +1393,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.7</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.8</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3107,7 +3129,7 @@ function aiLegacyValidate(item, data=state){
     case 'expense':case 'income':{
       const type=item.kind==='income'?'Income':'Expense',category=choice(item.category,financeCategories(type),'finance category'),amount=number(item.amount,'Amount',0.01,1e9);
       if(Math.abs(amount*100-Math.round(amount*100))>0.00001)throw Error('Amount must have at most two decimal places.');
-      record={type,category,amount,date:date(item.date),title:category==='Gas'?'Gas':title,repeat:'Once',end:''};key='transactions';section='Finances';summary=type+' · '+record.title+' · '+category+' · '+money(amount)+' · '+record.date;
+      const repeat=choice(item.repeat??'Once',['Once','Weekly','Biweekly','Monthly','Yearly'],'frequency'),end=repeat==='Once'?'':date(item.end,true),when=date(item.date);if(end&&end<when)throw Error('End date must not precede transaction date.');record={type,category,amount,date:when,title:category==='Gas'&&item.keepTitle!==true?'Gas':title,repeat,end};key='transactions';section='Finances';summary=type+' · '+record.title+' · '+category+' · '+money(amount)+' · '+record.date;
       if(data.transactions.some(a=>a.type===type&&a.category===category&&a.amount===amount&&a.date===record.date&&norm(a.title)===norm(record.title)))throw Error('A matching transaction already exists.');break;
     }
     case 'task':{
@@ -3639,7 +3661,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.6');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.8');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
