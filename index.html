@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.13</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.14</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3319,7 +3319,7 @@ function aiValidate(item,data=state){
  const date=(v,optional=false)=>{if(optional&&v==='')return '';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw Error('Invalid date.');return v;},optDate=v=>date(v,true);
  const time=v=>{if(typeof v!=='string'||(v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))throw Error('Invalid time.');return v;};
  const amount=v=>{n(v,0,1e9);if(Math.abs(v*100-Math.round(v*100))>1e-5)throw Error('Use at most two decimal places.');return v;};
- const keys=(v,allowed)=>{if(!obj(v)||Object.keys(v).some(k=>!allowed.includes(k)))throw Error('Unsupported field or action.');};
+ const keys=(v,allowed)=>{if(!obj(v))throw Error('Invalid proposal structure: expected an object.');const extra=Object.keys(v).filter(k=>!allowed.includes(k));if(extra.length)throw Error('Unsupported field(s): '+extra.map(k=>String(k).slice(0,80)).join(', ')+'. Allowed fields: '+allowed.join(', ')+'.');};
  const fields=(v,schema)=>{keys(v,Object.keys(schema));return Object.fromEntries(Object.keys(v).map(k=>[k,schema[k](v[k])]));};
  const unique=(rows,label)=>{if(rows.length!==1)throw Error(rows.length?'Multiple matches for '+label+'. Specify exact title, date or course.':'No matching '+label+'. Use the exact existing name.');return rows[0];};
  const list=(v,max,fn)=>{if(!Array.isArray(v)||v.length>max)throw Error('Invalid list.');return v.map(fn);};
@@ -3658,8 +3658,8 @@ async function aiPrepare(entries){
 function aiGoogleValidate(item){
  const p=aiGooglePrepared.get(JSON.stringify(item));if(!p||p.error)throw Error(p?.error||'Analyze this Calendar request again.');
  if(p.session!==googleSession||p.owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');
- const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description','recurrence'].includes(k)))throw Error('Unsupported event field.');
- if(Object.keys(item).some(k=>!['kind','action','calendar','target','changes','scope'].includes(k)))throw Error('Unsupported Calendar action.');
+ const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Invalid event structure: event changes must be an object.');const unknownEvent=Object.keys(c).filter(k=>!['title','start','end','allDay','location','description','recurrence'].includes(k));if(unknownEvent.length)throw Error('Unsupported event field(s): '+unknownEvent.join(', ')+'.');
+ const unknownCalendar=Object.keys(item).filter(k=>!['kind','action','calendar','target','changes','scope'].includes(k));if(unknownCalendar.length)throw Error('Unsupported Calendar field(s): '+unknownCalendar.join(', ')+'.');
  const raw=p.raw,local=v=>v?.date||(()=>{const d=easternParts(new Date(v.dateTime));return d.date+'T'+d.time;})();
  const before=raw?{title:raw.summary||'',allDay:!!raw.start.date,start:local(raw.start),end:raw.end.date?shiftDay(raw.end.date,-1):local(raw.end),location:raw.location||'',description:eventDescriptionText(raw.description||''),...(raw.recurrence?.length?{recurrence:recurrenceConfig(raw.recurrence,local(raw.start))}:{})}:null;
  if(item.action==='delete'){
@@ -3818,7 +3818,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.13');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.14');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
