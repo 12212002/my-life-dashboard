@@ -1044,6 +1044,7 @@ body.dark #mylifeAiDialog .mylife-ai-brand{background:#2c4164;color:#a6bbff}
 #mylifeAiDialog .mylife-ai-compact-editor input,#mylifeAiDialog .mylife-ai-compact-editor select{min-width:0;width:100%;box-sizing:border-box}
 #mylifeAiDialog .mylife-ai-compact-editor button{grid-column:1/-1}
 #mylifeAiDialog .mylife-ai-compact-editor [hidden]{display:none!important}
+#googleRepeatMount .google-repeat-editor,#mylifeAiDialog .google-repeat-editor{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0} .google-repeat-custom{display:grid;gap:8px}.google-repeat-days{display:flex;flex-wrap:wrap;gap:8px}.google-repeat-days label{display:flex!important;align-items:center;gap:4px}.google-repeat-days input{width:16px!important;height:16px!important}.google-repeat-editor [hidden]{display:none!important}
 
 #mylifeAiDialog .mylife-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #mylifeAiDialog .mylife-ai-actions button:first-child{background:var(--bg);color:var(--text);border:1px solid var(--line)}
@@ -1393,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.8</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.9</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2302,6 +2303,96 @@ async function googleRefresh(){
 let calendarLastFocusRefresh=0;
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Home'&&googleToken&&!googleRestoring)refreshHomeAgenda();});
 window.addEventListener('focus',()=>{if(cloudReady&&page==='Calendar'&&googleToken&&!googleRestoring&&!googleBusy&&!googleEdit&&Date.now()-calendarLastFocusRefresh>15000){const form=document.getElementById('googleEventForm');if(form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()))return;calendarLastFocusRefresh=Date.now();googleRefresh();}});
+
+function recurrenceRules(config,start,allDay){
+ if(config==null||config.frequency==='none')return [];
+ const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ if(typeof config!=='object'||Array.isArray(config)||!validDate(start.slice(0,10)))throw Error('Invalid recurrence or start date.');
+ const freq=String(config.frequency||'').toUpperCase(),interval=Number(config.interval??1),day=start.slice(0,10),codes=['SU','MO','TU','WE','TH','FR','SA'],dow=codes[new Date(day+'T12:00:00Z').getUTCDay()];
+ if(!['DAILY','WEEKLY','MONTHLY','YEARLY'].includes(freq)||!Number.isInteger(interval)||interval<1||interval>999)throw Error('Invalid repeat frequency or interval.');
+ const rule=['FREQ='+freq,'INTERVAL='+interval];
+ if(freq==='WEEKLY'){const days=config.days??[dow];if(!Array.isArray(days)||!days.length||days.some(d=>!codes.includes(d))||!days.includes(dow))throw Error('Choose repeat weekdays including the first event weekday.');rule.push('BYDAY='+codes.filter(d=>days.includes(d)).join(','));}
+ if(freq==='MONTHLY'){if(config.monthly==='weekday'){const n=Number(day.slice(8)),next=shiftDay(day,7);rule.push('BYDAY='+(next.slice(0,7)!==day.slice(0,7)?'-1':Math.ceil(n/7))+dow);}else rule.push('BYMONTHDAY='+Number(day.slice(8)));}
+ const ends=config.ends??'never';if(!['never','on','after'].includes(ends))throw Error('Specify how the recurrence ends.');
+ const utc=s=>new Date(easternInstant(s)).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+ if(ends==='on'){if(!validDate(config.until)||config.until<day)throw Error('Repeat end date must be on or after start.');rule.push('UNTIL='+(allDay?config.until.replace(/-/g,''):utc(config.until+'T23:59')));}
+ if(ends==='after'){const count=Number(config.count);if(!Number.isInteger(count)||count<1||count>10000)throw Error('Invalid occurrence count.');rule.push('COUNT='+count);}
+ const exclusions=config.exclude??[];if(!Array.isArray(exclusions)||exclusions.length>366||exclusions.some(d=>!validDate(d)||d<day||ends==='on'&&d>config.until))throw Error('Invalid excluded date.');
+ const lines=['RRULE:'+rule.join(';')];
+ if(exclusions.length){const unique=[...new Set(exclusions)].sort();lines.push((allDay?'EXDATE;VALUE=DATE:':'EXDATE:')+unique.map(d=>allDay?d.replace(/-/g,''):utc(d+'T'+start.slice(11,16))).join(','));}
+ return lines;
+}
+function recurrenceConfig(lines,start){
+ const defaults={frequency:'none',interval:1,days:[],monthly:'date',ends:'never',until:'',count:10,exclude:[]};
+ if(!Array.isArray(lines)||!lines.length)return defaults;
+ const rr=lines.filter(l=>l.startsWith('RRULE:'));if(rr.length!==1||lines.some(l=>!/^RRULE:|^EXDATE[;:]/.test(l)))return {...defaults,unsupported:true};
+ const p=Object.fromEntries(rr[0].slice(6).split(';').map(x=>x.split('=')));if(Object.keys(p).some(k=>!['FREQ','INTERVAL','BYDAY','BYMONTHDAY','COUNT','UNTIL','WKST'].includes(k))||!['DAILY','WEEKLY','MONTHLY','YEARLY'].includes(p.FREQ))return {...defaults,unsupported:true};
+ const day=start.slice(0,10),dow=['SU','MO','TU','WE','TH','FR','SA'][new Date(day+'T12:00:00Z').getUTCDay()];
+ if(p.FREQ==='MONTHLY'&&(p.BYDAY&&!/^(?:[1-5]|-1)(?:SU|MO|TU|WE|TH|FR|SA)$/.test(p.BYDAY)||p.BYMONTHDAY&&Number(p.BYMONTHDAY)!==Number(day.slice(8))))return {...defaults,unsupported:true};
+ if(p.FREQ==='WEEKLY'&&p.BYDAY&&p.BYDAY.split(',').some(x=>!['SU','MO','TU','WE','TH','FR','SA'].includes(x)))return {...defaults,unsupported:true};
+ const iso=v=>v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8);
+ const dayOf=v=>v.length===8?iso(v):v.endsWith('Z')?easternParts(new Date(iso(v)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+'Z')).date:iso(v);
+ return {...defaults,frequency:p.FREQ.toLowerCase(),interval:Number(p.INTERVAL||1),days:p.FREQ==='WEEKLY'?(p.BYDAY||dow).split(','):[dow],monthly:p.FREQ==='MONTHLY'&&p.BYDAY?'weekday':'date',ends:p.COUNT?'after':p.UNTIL?'on':'never',count:Number(p.COUNT||10),until:p.UNTIL?dayOf(p.UNTIL):'',exclude:lines.filter(l=>l.startsWith('EXDATE')).flatMap(l=>l.slice(l.indexOf(':')+1).split(',').map(dayOf))};
+}
+function recurrenceEditor(initial,getStart,getAllDay){
+ const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+ const root=node('div');root.className='google-repeat-editor';const cfg=initial||{frequency:'none'},original=JSON.stringify(cfg);let changed=false;
+ const field=(label,tag,values,value,parent=root)=>{const wrap=node('label',label),f=node(tag);if(values)for(const [v,t] of values){const o=node('option',t);o.value=v;f.append(o);}f.value=value??'';wrap.append(f);parent.append(wrap);return f;};
+ const preset=field('Repeat','select',[['none','Does not repeat'],['daily','Daily'],['weekly','Weekly on start weekday'],['monthly','Monthly on start weekday position'],['yearly','Annually'],['weekday','Every weekday (Monday to Friday)'],['custom','Custom…']],cfg.frequency==='none'?'none':'custom');
+ const custom=node('div');custom.className='google-repeat-custom';root.append(custom);
+ const interval=field('Repeat every','input',null,cfg.interval||1,custom);interval.type='number';interval.min=1;interval.max=999;
+ const unit=field('Interval unit','select',[['daily','Day(s)'],['weekly','Week(s)'],['monthly','Month(s)'],['yearly','Year(s)']],cfg.frequency==='none'?'weekly':cfg.frequency,custom);
+ const daybox=node('div');daybox.className='google-repeat-days';const checks={};for(const [code,label] of [['SU','Sun'],['MO','Mon'],['TU','Tue'],['WE','Wed'],['TH','Thu'],['FR','Fri'],['SA','Sat']]){const l=node('label'),f=node('input');f.type='checkbox';f.checked=(cfg.days||[]).includes(code);checks[code]=f;l.append(f,node('span',label));daybox.append(l);}custom.append(daybox);
+ const monthly=field('Monthly pattern','select',[['date','Same day of month'],['weekday','Same weekday position (last if applicable)']],cfg.monthly||'date',custom);
+ const ends=field('Ends','select',[['never','Never'],['on','On date'],['after','After occurrences']],cfg.ends||'never',root);
+ const until=field('End on','input',null,cfg.until||'',root);until.type='date';
+ const count=field('Number of occurrences','input',null,cfg.count||10,root);count.type='number';count.min=1;count.max=10000;
+ const excludes=field('Excluded dates (YYYY-MM-DD, separated by commas or new lines)','textarea',null,(cfg.exclude||[]).join(', '),root);excludes.rows=2;
+ const notice=node('small',cfg.unsupported?'This series uses an advanced rule. Existing recurrence is preserved unless you explicitly replace it.':'Repeat dates use the event start time and Toronto time zone.');root.append(notice);
+ const update=()=>{custom.hidden=preset.value!=='custom';daybox.hidden=unit.value!=='weekly';monthly.parentElement.hidden=unit.value!=='monthly';ends.parentElement.hidden=preset.value==='none';until.parentElement.hidden=preset.value==='none'||ends.value!=='on';count.parentElement.hidden=preset.value==='none'||ends.value!=='after';excludes.parentElement.hidden=preset.value==='none';};
+ root.addEventListener('change',()=>{changed=true;update();});update();
+ root.read=()=>{if(!changed&&cfg.unsupported)return undefined;if(!changed&&cfg.frequency!=='none')return JSON.parse(original);const p=preset.value;if(p==='none')return {frequency:'none'};const start=getStart(),day=start.slice(0,10),dow=['SU','MO','TU','WE','TH','FR','SA'][new Date(day+'T12:00:00Z').getUTCDay()];const frequency=p==='custom'?unit.value:p==='weekday'?'weekly':p;const days=p==='weekday'?['MO','TU','WE','TH','FR']:p==='custom'?Object.keys(checks).filter(k=>checks[k].checked):[dow];const out={frequency,interval:p==='custom'?Number(interval.value):1,ends:ends.value,until:until.value,count:Number(count.value),exclude:excludes.value.split(/[\s,]+/).filter(Boolean)};if(frequency==='weekly')out.days=days.length?days:[dow];if(frequency==='monthly')out.monthly=p==='custom'?monthly.value:'weekday';recurrenceRules(out,start,getAllDay());return out;};
+ root.changed=()=>changed;return root;
+}
+function googleEventPath(id,eventId){return 'calendars/'+encodeURIComponent(id)+'/events'+(eventId?'/'+encodeURIComponent(eventId):'');}
+function recurringScope(){
+ const s=prompt('Recurring event: type 1 for this event, 2 for this and following events, or 3 for all events.','1');
+ return s==='1'?'this':s==='2'?'following':s==='3'?'all':null;
+}
+async function recurrenceTarget(a,scope){
+ const raw=a.raw,master=raw.recurringEventId?await googleRequest(googleEventPath(a.calendarId,raw.recurringEventId)):raw;
+ if(!master?.recurrence?.length||!master.etag)throw Error('Unable to verify recurring series.');
+ if(scope==='all')return {...a,id:master.id,raw:master,scope};
+ if(scope==='following')return {...a,scope,master};
+ return {...a,scope:'this'};
+}
+function trimRecurrence(master,original){
+ const lines=master.recurrence||[],rr=lines.filter(x=>x.startsWith('RRULE:'));
+ if(rr.length!==1||lines.some(x=>!/^RRULE:|^EXDATE[;:]/.test(x))||/;COUNT=/.test(rr[0])||master.attendees?.length||master.eventType&&master.eventType!=='default')throw Error('This advanced or guest-containing series cannot safely be split here. Use Google Calendar for this and following events.');
+ const all=!!original.date,cut=all?shiftDay(original.date,-1).replace(/-/g,''):new Date(Date.parse(original.dateTime)-1000).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+ return lines.map(x=>x.startsWith('RRULE:')?x.replace(/;UNTIL=[^;]+/,'')+';UNTIL='+cut:x);
+}
+async function googleSeriesWrite(calendarId,raw,scope,master,body,deleting=false){
+ const session=googleSession,owner=googleOwner,guard=()=>{if(session!==googleSession||owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');};
+ const path=googleEventPath(calendarId,raw?.id);
+ if(scope!=='following'){guard();return googleRequest(path+'?sendUpdates=none&eventLabelVersion=1',{method:deleting?'DELETE':raw?'PATCH':'POST',headers:raw?.etag?{'If-Match':raw.etag}:{},...(deleting?{}:{body:JSON.stringify(body)})});}
+ const original=raw.originalStartTime;if(!original||!master)throw Error('Missing series boundary.');if((original.date||original.dateTime)===(master.start?.date||master.start?.dateTime))return googleSeriesWrite(calendarId,master,'all',null,body,deleting);
+ const trimmed=trimRecurrence(master,original),mp=googleEventPath(calendarId,master.id);
+ // Google series splitting cannot safely preserve individually changed/cancelled future instances. Refuse rather than discard them.
+ const exceptions=await googleList(googleEventPath(calendarId),{singleEvents:'false',showDeleted:'true',maxResults:'250'});
+ guard();const cutoff=original.date||original.dateTime;if(exceptions.some(x=>x.recurringEventId===master.id&&(x.originalStartTime?.date||x.originalStartTime?.dateTime||'')>=cutoff))throw Error('Future exceptions detected. Manage this series in Google Calendar to preserve them.');
+ if(deleting)return googleRequest(mp+'?sendUpdates=none',{method:'PATCH',headers:{'If-Match':master.etag},body:JSON.stringify({recurrence:trimmed})});
+ const successor={summary:master.summary||'',location:master.location||'',description:master.description||'',start:raw.start,end:raw.end,recurrence:master.recurrence,...body};
+ if(!Object.hasOwn(body,'recurrence')&&master.recurrence.some(x=>x.startsWith('EXDATE')))throw Error('This series contains excluded dates. Explicitly review a new repeat rule or use Google Calendar for this and following.');
+ // Create successor before truncating; roll it back if original truncation fails.
+ if(!successor.recurrence?.length)throw Error('This and following must retain a repeat rule; choose this event for a single change.');
+ for(const k of ['colorId','transparency','visibility','reminders'])if(master[k]!==undefined)successor[k]=master[k];
+ guard();const created=await googleRequest(googleEventPath(calendarId)+'?sendUpdates=none',{method:'POST',body:JSON.stringify(successor)});
+ try{guard();await googleRequest(mp+'?sendUpdates=none',{method:'PATCH',headers:{'If-Match':master.etag},body:JSON.stringify({recurrence:trimmed})});}
+ catch(e){try{guard();await googleRequest(googleEventPath(calendarId,created.id)+'?sendUpdates=none',{method:'DELETE',headers:created.etag?{'If-Match':created.etag}:{}});}catch{throw Error('Series split partially completed. Check Google Calendar before retrying.');}throw e;}
+ return created;
+}
+
 function googlePanel(){
   const btn=(action,label,idx='')=>'<button type="button" class="secondary" data-google-action="'+action+'" data-google-index="'+idx+'">'+label+'</button>';
   if(!googleToken)return card('Google Calendar','<p class="muted">'+esc(googleMessage||'Connect your private Google calendars. Your connection is remembered in this browser until Google authorization expires. Disconnect or sign out to clear it.')+'</p>'+btn('connect','Connect Google Calendar'));
@@ -2310,7 +2401,7 @@ function googlePanel(){
   const start=x.start?.dateTime?new Date(x.start.dateTime):null,end=x.end?.dateTime?new Date(x.end.dateTime):null;
   const localInput=d=>{const p=easternParts(d);return p.date+'T'+p.time;};
   const isAll=!!x.start?.date;
-  const formHtml=writable.length?'<form id="googleEventForm"><label>Google calendar<select name="calendarId" '+(googleEdit?'disabled':'')+'>'+writable.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===googleEdit?.calendarId?'selected':'')+'>'+esc(a.summary)+'</option>').join('')+'</select></label>'+field('Event title','summary',x.summary||'','text','required')+'<label class="google-all-day"><input type="checkbox" name="allDay" '+(isAll?'checked':'')+'><span>All day (uses date only; end date is inclusive)</span></label>'+field('Start','start',start?localInput(start):(x.start?.date||today())+'T09:00','datetime-local','required')+field('End','end',end?localInput(end):(x.end?.date?shiftDay(x.end.date,-1):today())+'T10:00','datetime-local','required')+field('Location','location',x.location||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(eventDescriptionText(x.description||''))+'</textarea></label><button type="button" data-google-action="save" '+(googleBusy?'disabled':'')+'>'+(googleEdit?'Save Google event':'Add Google event')+'</button> '+(googleEdit?btn('cancel','Cancel'):'')+'</form>':'<p>No writable calendars.</p>';
+  const formHtml=writable.length?'<form id="googleEventForm"><label>Google calendar<select name="calendarId" '+(googleEdit?'disabled':'')+'>'+writable.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===googleEdit?.calendarId?'selected':'')+'>'+esc(a.summary)+'</option>').join('')+'</select></label>'+field('Event title','summary',x.summary||'','text','required')+'<label class="google-all-day"><input type="checkbox" name="allDay" '+(isAll?'checked':'')+'><span>All day (uses date only; end date is inclusive)</span></label>'+field('Start','start',start?localInput(start):(x.start?.date||today())+'T09:00','datetime-local','required')+field('End','end',end?localInput(end):(x.end?.date?shiftDay(x.end.date,-1):today())+'T10:00','datetime-local','required')+'<div id="googleRepeatMount"></div>'+field('Location','location',x.location||'')+'<label class="event-description-field">Description<textarea name="description" rows="6" placeholder="Add an event description...">'+esc(eventDescriptionText(x.description||''))+'</textarea></label><button type="button" data-google-action="save" '+(googleBusy?'disabled':'')+'>'+(googleEdit?'Save Google event':'Add Google event')+'</button> '+(googleEdit?btn('cancel','Cancel'):'')+'</form>':'<p>No writable calendars.</p>';
   return card('Google Calendar','<p class="muted">'+esc(googleMessage)+'</p><div class="row">'+btn('refresh','Refresh')+btn('disconnect','Disconnect')+btn('connect','Reconnect')+'</div>'+calendars)+card(googleEdit?'Edit Google event':'Add Google event',formHtml);
 }
 async function googleAction(action,index){
@@ -2320,12 +2411,12 @@ async function googleAction(action,index){
     if(action==='disconnect'){googleDisconnect();render();return;}
     if(action==='refresh'){await googleRefresh();return;}
     if(action==='cancel'){googleEdit=null;render();return;}
-    if(action==='edit'){const a=typeof index==='object'?index:googleEvents[Number(index)];if(!a?.editable||!googleToken)return;googleEdit=a;render();return;}
+    if(action==='edit'){const a=typeof index==='object'?index:googleEvents[Number(index)];if(!a?.editable||!googleToken)return;const scope=a.raw?.recurringEventId?recurringScope():'this';if(!scope)return;googleEdit=a.raw?.recurringEventId?await recurrenceTarget(a,scope):a;render();return;}
     if(action==='delete'){
       const a=typeof index==='object'?index:googleEvents[Number(index)];if(!a?.editable||!googleToken)return;
-      if(!confirm('Delete this event from Google Calendar? '+a.title))return;
+      const scope=a.raw?.recurringEventId?recurringScope():'this';if(!scope)return;const target=a.raw?.recurringEventId?await recurrenceTarget(a,scope):a;if(!confirm('Delete '+(scope==='all'?'all events in series':scope==='following'?'this and following events':'this event')+' from Google Calendar? '+a.title))return;
       googleBusy=true;
-      await googleRequest('calendars/'+encodeURIComponent(a.calendarId)+'/events/'+encodeURIComponent(a.id)+'?sendUpdates=none',{method:'DELETE'});await googleRefresh();refreshActiveEventSearch();return;
+      await googleSeriesWrite(a.calendarId,target.raw,scope,target.master,{},true);await googleRefresh();refreshActiveEventSearch();return;
     }
     if(action==='save'){
       const form=document.getElementById('googleEventForm');if(!form||!form.reportValidity())return;
@@ -2335,8 +2426,8 @@ async function googleAction(action,index){
       if(!body.summary)throw Error('Enter an event title.');
       if(all){if(e.slice(0,10)<s.slice(0,10))throw Error('End must not precede start.');body.start={date:s.slice(0,10)};body.end={date:shiftDay(e.slice(0,10),1)};}
       else{const si=easternInstant(s),ei=easternInstant(e);if(ei<=si)throw Error('End must be after start.');body.start={dateTime:si,timeZone:calendarZone};body.end={dateTime:ei,timeZone:calendarZone};}
-      const path='calendars/'+encodeURIComponent(id)+'/events'+(a?'/'+encodeURIComponent(a.id):'')+'?sendUpdates=none&eventLabelVersion=1';
-      googleBusy=true;await googleRequest(path,{method:a?'PATCH':'POST',body:JSON.stringify(body)});googleEdit=null;await googleRefresh();refreshActiveEventSearch();
+      const editor=$('googleRepeatMount')?.firstElementChild;if(editor&&(!a||editor.changed())){const cfg=editor.read();if(cfg!==undefined)body.recurrence=recurrenceRules(cfg,s,all);}if(a?.raw?.recurringEventId&&a.scope!=='following'&&body.recurrence?.length)throw Error('Choose all events or this and following to change recurrence.');
+      googleBusy=true;await googleSeriesWrite(id,a?.raw,a?.scope||'this',a?.master,body);googleEdit=null;await googleRefresh();refreshActiveEventSearch();
     }
   }catch(e){googleMessage=e.message;notify(e.message);}
   finally{if(googleBusy){googleBusy=false;if(page==='Calendar')render();}}
@@ -2846,7 +2937,7 @@ function bind(){
     clockLine();
     const sf=$('eventSearchForm');if(sf)sf.onsubmit=e=>{e.preventDefault();runEventSearch(sf);};
     const sc=$('eventSearchClear');if(sc)sc.onclick=()=>{resetEventSearch();render();};
-    const gf=document.getElementById('googleEventForm');if(gf)gf.onsubmit=e=>{e.preventDefault();googleAction('save');};
+    const gf=document.getElementById('googleEventForm');if(gf){gf.onsubmit=e=>{e.preventDefault();googleAction('save');};const mount=$('googleRepeatMount');if(mount&&(!googleEdit?.raw?.recurringEventId||googleEdit.scope==='following')){const start=()=>gf.elements.start.value,all=()=>gf.elements.allDay.checked;mount.append(recurrenceEditor(recurrenceConfig(googleEdit?.master?.recurrence||googleEdit?.raw?.recurrence||[],start()),start,all));}else if(mount)mount.textContent='Editing this occurrence only. Choose all events or this and following to change repetition.';}
   }
   root.onchange=e=>{
     const el=e.target;
@@ -3327,16 +3418,8 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   if(absent(out.calendar)){const matching=mode(peers.map(x=>x.calendarName).filter(typed)),writable=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)),primary=writable.find(c=>c.primary),choice=matching||primary?.summary||(writable.length===1?writable[0].summary:null);if(choice)suggest(out,'calendar',choice,matching?'Matched similar events.':'Suggested primary or only writable calendar.');}
   requireValue(out.calendar,'the exact Google Calendar name');
   if(missing(c.allDay)){if(dateOK(c.start))c.allDay=true;else if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start))c.allDay=false;}
-  const same=peers.filter(x=>norm(x.calendarName)===norm(out.calendar));
-  if(missing(c.end)&&c.allDay===false&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start)&&dateOK(c.start.slice(0,10))&&timeOK(c.start.slice(11))){
-   const durations=same.map(x=>x.raw?.start?.dateTime&&x.raw?.end?.dateTime?(Date.parse(x.raw.end.dateTime)-Date.parse(x.raw.start.dateTime))/60000:NaN);
-   if(durations.length>=2&&durations.every(v=>Number.isInteger(v)&&v>0&&v<=1440&&v===durations[0])){
-    const finish=easternParts(new Date(Date.parse(easternInstant(c.start))+durations[0]*60000));c.end=finish.date+'T'+finish.time;
-    inferred.push({field:'end',value:c.end,reason:same.length+' matching events in this calendar share a '+durations[0]+'-minute duration.'});
-   }
-  }
   if(absent(c.end)&&c.allDay===true&&dateOK(c.start))suggest(c,'end',c.start,'Suggested one-day all-day event.');
-  if(absent(c.end)&&c.allDay===false&&typeof c.start==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start)){const finish=easternParts(new Date(Date.parse(easternInstant(c.start))+60*60000));suggest(c,'end',finish.date+'T'+finish.time,'Suggested one-hour duration; verify before saving.');}
+  // Do not guess a one-hour event duration.
   requireValue(c.end,'the event end date/time or duration');
  }
  if(out.kind==='workspace'&&['append_note','append_link','append_copy'].includes(out.action)){
@@ -3494,24 +3577,24 @@ async function aiPrepare(entries){
     const t=item.target||{};if(typeof t.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))throw Error('Specify the exact event title and original date.');
     const events=await googleList('calendars/'+encodeURIComponent(cal.id)+'/events',{timeMin:easternInstant(t.date+'T00:00'),timeMax:easternInstant(shiftDay(t.date,1)+'T00:00'),singleEvents:'true',maxResults:'250',timeZone:calendarZone});
     const same=events.filter(e=>e.status!=='cancelled'&&e.start&&e.end&&String(e.summary).trim().toLowerCase()===t.title.trim().toLowerCase()&&(e.start?.date||easternParts(new Date(e.start.dateTime)).date)===t.date);
-    if(same.length!==1)throw Error('No unique matching event. Specify its exact calendar, title and start date.');raw=same[0];if(!raw.etag)throw Error('Cannot safely verify event version.');
+    if(same.length!==1)throw Error('No unique matching event. Specify its exact calendar, title and start date.');raw=same[0];if(!raw.etag)throw Error('Cannot safely verify event version.');if(raw.recurringEventId&&!['this','all','following'].includes(item.scope))throw Error('Specify recurring scope: this event, this and following, or all events.');
    }
    if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
-   aiGooglePrepared.set(JSON.stringify(item),{cal,raw,session,owner});
+   let master=null;if(raw?.recurringEventId&&['all','following'].includes(item.scope)){master=await googleRequest(googleEventPath(cal.id,raw.recurringEventId));if(!master?.etag||!master.recurrence?.length)throw Error('Cannot verify series.');if(item.scope==='all')raw=master;if(item.scope==='following')trimRecurrence(master,raw.originalStartTime);}aiGooglePrepared.set(JSON.stringify(item),{cal,raw,master,session,owner});
   }catch(e){aiGooglePrepared.set(JSON.stringify(item),{error:e.message});}
  }
 }
 function aiGoogleValidate(item){
  const p=aiGooglePrepared.get(JSON.stringify(item));if(!p||p.error)throw Error(p?.error||'Analyze this Calendar request again.');
  if(p.session!==googleSession||p.owner!==googleOwner||!googleToken)throw Error('Calendar connection changed.');
- const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description'].includes(k)))throw Error('Unsupported event field.');
- if(Object.keys(item).some(k=>!['kind','action','calendar','target','changes'].includes(k)))throw Error('Unsupported Calendar action.');
+ const c=item.action==='delete'?{}:item.changes;if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['title','start','end','allDay','location','description','recurrence'].includes(k)))throw Error('Unsupported event field.');
+ if(Object.keys(item).some(k=>!['kind','action','calendar','target','changes','scope'].includes(k)))throw Error('Unsupported Calendar action.');
  const raw=p.raw,local=v=>v?.date||(()=>{const d=easternParts(new Date(v.dateTime));return d.date+'T'+d.time;})();
- const before=raw?{title:raw.summary||'',allDay:!!raw.start.date,start:local(raw.start),end:raw.end.date?shiftDay(raw.end.date,-1):local(raw.end),location:raw.location||'',description:eventDescriptionText(raw.description||'')}:null;
+ const before=raw?{title:raw.summary||'',allDay:!!raw.start.date,start:local(raw.start),end:raw.end.date?shiftDay(raw.end.date,-1):local(raw.end),location:raw.location||'',description:eventDescriptionText(raw.description||''),...(raw.recurrence?.length?{recurrence:recurrenceConfig(raw.recurrence,local(raw.start))}:{})}:null;
  if(item.action==='delete'){
-  if(!raw||!raw.etag||raw.recurrence?.length||raw.recurringEventId===raw.id)throw Error('Cannot delete a recurring series or an unverified event.');
-  if(Object.keys(item).some(k=>!['kind','action','calendar','target'].includes(k)))throw Error('Deletion must identify one event only.');
-  return {key:'google',section:'Google Calendar',summary:'Delete '+before.title+' / '+p.cal.summary,record:{...before,calendar:p.cal.summary,occurrence:raw.recurringEventId?'Single recurring occurrence':'Single event'},existingId:raw.id,calendarId:p.cal.id,etag:raw.etag,deleteAction:true};
+  if(!raw||!raw.etag||raw.recurrence?.length&&item.scope!=='all')throw Error('Cannot delete an unverified event or series.');
+  if(Object.keys(item).some(k=>!['kind','action','calendar','target','scope'].includes(k)))throw Error('Deletion must identify one event only.');
+  return {key:'google',section:'Google Calendar',summary:'Delete '+before.title+' / '+p.cal.summary,record:{...before,calendar:p.cal.summary,occurrence:item.scope==='all'?'All events in series':item.scope==='following'?'This and following events':raw.recurringEventId?'Single recurring occurrence':'Single event'},existingId:raw.id,calendarId:p.cal.id,etag:raw.etag,deleteAction:true};
  }
  const record={...(before||{}),...c};if(typeof record.allDay!=='boolean')throw Error('Specify whether event is all-day.');
  for(const k of ['title','location','description']){if(record[k]===undefined)record[k]='';if(typeof record[k]!=='string'||record[k].length>(k==='description'?8000:500))throw Error('Invalid event text.');}
@@ -3523,8 +3606,9 @@ function aiGoogleValidate(item){
  if(!raw||Object.hasOwn(c,'description'))body.description=record.description.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>');
  if(record.allDay){if(!dateOK(record.start)||!dateOK(record.end)||record.end<record.start)throw Error('Invalid all-day dates.');if(!raw||['start','end','allDay'].some(k=>Object.hasOwn(c,k))){body.start={date:record.start};body.end={date:shiftDay(record.end,1)};}}
  else{if(!timedOK(record.start)||!timedOK(record.end))throw Error('Specify start and end date/time.');const start=easternInstant(record.start),end=easternInstant(record.end);if(end<=start)throw Error('End must follow start.');if(!raw||['start','end','allDay'].some(k=>Object.hasOwn(c,k))){body.start={dateTime:start,timeZone:calendarZone};body.end={dateTime:end,timeZone:calendarZone};}}
- const details=Object.keys(record).filter(k=>!before||before[k]!==record[k]).map(field=>({field,before:before?.[field]??null,after:record[field]}));if(raw&&!details.length)throw Error('No event change.');
- return {key:'google',section:'Google Calendar',summary:(raw?'Edit ':'Create ')+record.title+' / '+p.cal.summary,record:{...record,calendar:p.cal.summary},existingId:raw?.id||'',details,calendarId:p.cal.id,etag:raw?.etag||'',body};
+ if(Object.hasOwn(c,'recurrence')){if(raw?.recurringEventId&&item.scope!=='following')throw Error('Choose all events or this and following to change recurrence.');body.recurrence=recurrenceRules(c.recurrence,record.start,record.allDay);}if(item.scope==='following'&&p.master&&!Object.hasOwn(c,'recurrence'))record.recurrence=recurrenceConfig(p.master.recurrence,record.start);
+ const details=Object.keys(record).filter(k=>!before||JSON.stringify(before[k])!==JSON.stringify(record[k])).map(field=>({field,before:before?.[field]??null,after:record[field]}));if(raw&&!details.length)throw Error('No event change.');
+ return {key:'google',section:'Google Calendar',summary:(raw?'Edit ':'Create ')+record.title+' / '+p.cal.summary,record:{...record,calendar:p.cal.summary,...(item.scope?{scope:item.scope}:{})},existingId:raw?.id||'',details,calendarId:p.cal.id,etag:raw?.etag||'',body};
 }
 function aiNavigate(dest){
  if(dest.key==='workspace'){if(dest.tabId){try{sessionStorage.setItem('myLifeDashboard.workspace.active.'+googleOwner,dest.tabId);}catch{}}go('Workspace');}
@@ -3616,16 +3700,16 @@ async function aiCommit(selected,deleteConfirmed=false){
   if(v.key==='google'){
    const path='calendars/'+encodeURIComponent(v.calendarId)+'/events/'+encodeURIComponent(v.existingId);
    const fresh=await googleRequest(path);
-   if(!fresh||fresh.etag!==v.etag||fresh.status==='cancelled'||fresh.recurrence?.length||fresh.id!==v.existingId)throw Error('Event changed or is no longer a single occurrence. Analyze again.');
+   if(!fresh||fresh.etag!==v.etag||fresh.status==='cancelled'||fresh.id!==v.existingId)throw Error('Event changed. Analyze again.');
    if(session!==googleSession||owner!==googleOwner||!aiAvailable())throw Error('Calendar session changed.');
-   await googleRequest(path+'?sendUpdates=none',{method:'DELETE',headers:{'If-Match':v.etag}});
+   const prepared=aiGooglePrepared.get(JSON.stringify(entry.item));await googleSeriesWrite(v.calendarId,fresh,entry.item.scope||'this',prepared?.master,{},true);
   }else{
    const old=state;next[v.key]=next[v.key].filter(e=>e.id!==v.existingId);state=next;
    try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. Check the affected page before retrying.');}
   }
   if(owner===googleOwner&&saver===cloudSave&&aiAvailable()){aiNavigateResults([v]);refreshActiveEventSearch();notify(v.key==='work'?'Task deleted.':'Event deleted.');}return;
  }
- if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiContextValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;await googleRequest('calendars/'+encodeURIComponent(v.calendarId)+'/events'+(v.existingId?'/'+encodeURIComponent(v.existingId):'')+'?sendUpdates=none',{method:v.existingId?'PATCH':'POST',headers:v.etag?{'If-Match':v.etag}:{},body:JSON.stringify(v.body)});if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
+ if(selected.some(x=>x.item.kind==='google_event')){if(selected.length!==1)throw Error('Confirm one Google Calendar action at a time, separately from local changes.');const entry=selected[0],v=aiContextValidate(entry.item);if(JSON.stringify(v)!==entry.signature)throw Error('Calendar proposal changed. Analyze again.');const session=googleSession,owner=googleOwner;const prepared=aiGooglePrepared.get(JSON.stringify(aiInfer(entry.item).item));await googleSeriesWrite(v.calendarId,prepared?.raw,entry.item.scope||'this',prepared?.master,v.body);if(session!==googleSession||owner!==googleOwner||!aiAvailable())return;aiNavigateResults([v]);refreshActiveEventSearch();return;}
  for(const entry of selected){
   const normalized=aiContextValidate(entry.item,next);
   if(JSON.stringify(normalized)!==entry.signature)throw Error('Dashboard data or selection changed. Analyze again. Confirm dependent changes separately.');
@@ -3661,9 +3745,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.8');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.9');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
