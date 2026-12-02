@@ -1412,6 +1412,32 @@ function parseAmount(v){
   if(!/^-?(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(s))throw Error('Enter a valid number with up to two decimal places.');
   return Math.round(Number(s)*100)/100
 }
+function parseAssessmentWeight(v){
+ const str=String(v).trim().replace(',','.');
+ if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(str))throw Error('Enter a valid weight between 0 and 100.');
+ const n=Number(str);
+ if(!Number.isFinite(n)||n<0||n>100)throw Error('Enter a valid weight between 0 and 100.');
+ return n;
+}
+function scrollToEditForm(key){
+ const target=key==='google'?$('googleEventForm'):[...document.querySelectorAll('#content form[data-form]')].find(f=>f.dataset.form===key);
+ if(!target)return;
+ const bounds=target.getBoundingClientRect(),nav=document.querySelector('aside'),mobile=matchMedia('(max-width:760px)').matches;
+ const offset=mobile&&nav?Math.max(0,nav.getBoundingClientRect().bottom)+12:20;
+ if(bounds.top>=offset&&bounds.bottom<=window.innerHeight-12)return;
+ const top=Math.max(0,window.scrollY+bounds.top-offset);
+ window.scrollTo({top,left:window.scrollX,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function beginDashboardEdit(key,id){
+ const item=state[key]?.find(x=>String(x.id)===String(id));
+ if(!item){notify('Entry no longer available.');return;}
+ const position={top:window.scrollY,left:window.scrollX};
+ if(key==='work')workFormOpen=true;
+ edit={key,id:item.id};
+ render();
+ window.scrollTo({...position,behavior:'instant'});
+ requestAnimationFrame(()=>{if(edit?.key===key&&edit.id===item.id)scrollToEditForm(key);});
+}
 function addMonths(s,n){
   const d=dateObj(s),day=d.getDate();
   d.setDate(1);
@@ -1930,7 +1956,7 @@ function calendarDetails(index){
  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){const items=[...panel.querySelectorAll('button,a[href]')];if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
  const toolbar=document.createElement('div');toolbar.className='google-details-toolbar';
  const button=(name,label,fn)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon(name);b.onclick=fn;toolbar.append(b);return b;};
- if(a.editable){button('edit','Edit event',()=>{close();if(a.localKey){if(!state[a.localKey].some(x=>x.id===a.id)){notify('Entry no longer available.');return;}if(a.localKey==='work'){page='To Do';workFormOpen=true;}edit={key:a.localKey,id:a.id};render();document.querySelector('form[data-form="'+a.localKey+'"]')?.scrollIntoView({block:'center'});return;}googleAction('edit',a);document.getElementById('googleEventForm')?.scrollIntoView({block:'center'});});button('delete','Delete event',()=>{close();if(a.localKey){showDelete(a.localKey,String(a.id));return;}googleAction('delete',a);});}
+ if(a.editable){button('edit','Edit event',()=>{close();if(a.localKey){if(!state[a.localKey].some(x=>x.id===a.id)){notify('Entry no longer available.');return;}if(a.localKey==='work'){page='To Do';workFormOpen=true;}beginDashboardEdit(a.localKey,a.id);return;}googleAction('edit',a);requestAnimationFrame(()=>scrollToEditForm('google'));});button('delete','Delete event',()=>{close();if(a.localKey){showDelete(a.localKey,String(a.id));return;}googleAction('delete',a);});}
  const closeButton=button('close','Close',close);panel.append(toolbar);
  const row=(name)=>{const r=document.createElement('div');r.className='google-details-row';const marker=document.createElement('span');marker.className='google-details-icon';if(name)marker.innerHTML=icon(name);r.append(marker);const content=document.createElement('div');content.className='google-details-content';r.append(content);panel.append(r);return {marker,content};};
  const head=row(null);const swatch=document.createElement('span');swatch.className='google-details-swatch';swatch.style.backgroundColor=calendarEventColor(a);head.marker.append(swatch);
@@ -2663,11 +2689,8 @@ function bind(){
     if(b.dataset.go)go(b.dataset.go);
     if(b.dataset.edit){
       const [key,id]=b.dataset.edit.split(':');
-      edit={
-        key,id
-      };
-      render();
-      window.scrollTo(0,0)
+      beginDashboardEdit(key,id);
+      return;
     }
     if(b.dataset.delete){
       const [key,id]=b.dataset.delete.split(':');
@@ -2727,7 +2750,7 @@ function bind(){
         if(key==='work'&&!['Work','Personal','All'].includes(a.category))a.category='Work';
         if(key==='semesters'&&state.semesters.some(s=>s.title.toLowerCase()===a.title.trim().toLowerCase()&&s.id!==edit?.id))throw Error('This semester already exists.');
         if(key==='courses'){
-          a.finalWeight=parseAmount(a.finalWeight);
+          a.finalWeight=parseAssessmentWeight(a.finalWeight);
           if(a.finalWeight<0||a.finalWeight>100)throw Error('Final exam weight must be between 0 and 100.');
           const previous=state.courses.find(c=>c.id===edit?.id);
           a.finalGrade=previous?.finalGrade??null;
@@ -2743,7 +2766,7 @@ function bind(){
         }
         if(key==='transactions')a.category=financeCategory(a.type,a.category);
         if(key==='transactions'&&!a.title.trim())a.title=a.category==='Other'?a.type:a.category;
-        for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:parseAmount(a[k]);
+        for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:k==='weight'&&key==='university'?parseAssessmentWeight(a[k]):parseAmount(a[k]);
         if(key==='transactions'&&(a.amount<=0||a.end&&a.end<a.date))throw Error('Enter a positive amount and an end date on or after the start date.');
         if(key==='university'&&(a.weight<0||a.weight>100||a.grade!==null&&(a.grade<0||a.grade>100)))throw Error('Grades and weights must be between 0 and 100.');
         if(key==='university'&&sum(state.university.filter(x=>x.courseId===a.courseId&&x.id!==edit?.id).map(x=>x.weight))+a.weight+Number(state.courses.find(c=>c.id===a.courseId)?.finalWeight??0)>100.00001)throw Error('Assessment weights plus final exam weight cannot exceed 100%. Enter the final exam separately in course settings.');
