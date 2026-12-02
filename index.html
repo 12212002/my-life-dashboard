@@ -1082,7 +1082,7 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 #mylifeAiOpen svg{width:100%;height:100%;display:block}
 .mylife-ai-launcher-outline{fill:var(--panel);stroke:#c5d1e2}
 body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
-#mylifeAiDialog[open]{display:flex;flex-direction:column;position:fixed;inset:auto 18px calc(91px + env(safe-area-inset-bottom,0px)) auto;margin:0;width:min(420px,calc(100vw - 36px));height:min(650px,calc(100dvh - 112px - env(safe-area-inset-bottom,0px)));max-height:calc(100dvh - 112px);max-width:calc(100vw - 36px);padding:0;border-radius:16px;overflow:hidden;z-index:219;box-shadow:0 12px 35px #0005;resize:both;min-width:min(310px,calc(100vw - 36px))}
+#mylifeAiDialog[open]{display:flex;flex-direction:column;position:fixed;inset:auto 18px calc(91px + env(safe-area-inset-bottom,0px)) auto;margin:0;width:min(480px,calc(100vw - 36px));height:min(650px,calc(100dvh - 112px - env(safe-area-inset-bottom,0px)));max-height:calc(100dvh - 112px);max-width:calc(100vw - 36px);padding:0;border-radius:16px;overflow:hidden;z-index:219;box-shadow:0 12px 35px #0005;resize:both;min-width:min(310px,calc(100vw - 36px))}
 #mylifeAiDialog::backdrop{background:transparent}
 #mylifeAiDialog .mylife-ai-head{position:static;flex:none;padding:12px 14px;margin:0;border-bottom:1px solid var(--line);gap:10px}
 #mylifeAiDialog h2{font-size:16px}
@@ -1112,7 +1112,13 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 #mylifeAiDialog #mylifeAiForm>small{display:none}
 #mylifeAiDialog #mylifeAiStatus{font-size:12px;margin:0}
 #mylifeAiDialog .mylife-ai-footer{font-size:10px;color:var(--muted);text-align:center}
-#mylifeAiDialog .mylife-ai-bubble{font-size:13px;max-width:96%;padding:10px}
+#mylifeAiDialog .mylife-ai-conversation{gap:16px;margin:12px 0 18px}
+#mylifeAiDialog .mylife-ai-bubble{font-size:14px;line-height:1.55;max-width:100%;padding:0}
+#mylifeAiDialog .mylife-ai-bubble.user{max-width:85%;padding:10px 13px;border:0;border-radius:14px;background:var(--bg)}
+#mylifeAiDialog .mylife-ai-bubble.assistant{width:100%;border:0;border-radius:0;background:transparent}
+#mylifeAiDialog .mylife-ai-bubble .mylife-ai-message-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--muted);margin:0 0 4px;line-height:1.4}
+#mylifeAiDialog .mylife-ai-message-label svg{width:17px;height:17px;flex:none;color:#9780db}
+#mylifeAiDialog .mylife-ai-bubble.assistant>.mylife-ai-preview-text{padding-left:24px}
 #mylifeAiDialog .mylife-ai-workspace-comparison{grid-template-columns:1fr}
 #mylifeAiDialog .mylife-ai-preview-board>.mylife-ai-widget{grid-column:1/-1!important}
 @media(max-width:760px){#mylifeAiOpen,#mylifeAiOpen:hover,body.dark #mylifeAiOpen,body.dark #mylifeAiOpen:hover{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:58px;height:62px}#mylifeAiDialog[open]{right:10px;bottom:calc(83px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 20px));height:min(650px,calc(100dvh - 96px - env(safe-area-inset-bottom,0px)));max-width:calc(100vw - 20px);min-width:0;resize:none}#mylifeAiDialog #mylifeAiPrompt{font-size:16px}}
@@ -1343,7 +1349,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.1</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3611,7 +3617,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.0');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

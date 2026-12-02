@@ -359,7 +359,18 @@ export function installMyLifeAI(app, bridge) {
   }
   function renderHistory(){
     const log=el("div","mylife-ai-conversation");
-    for(const turn of history){const bubble=el("div","mylife-ai-bubble "+(turn.role==="user"?"user":"assistant"));bubble.append(el("small","",turn.role==="user"?"You":"MyLife AI"),el("div","mylife-ai-preview-text",turn.text));log.append(bubble);}
+    for(const turn of history){
+      const isUser=turn.role==="user",bubble=el("div","mylife-ai-bubble "+(isUser?"user":"assistant"));
+      bubble.setAttribute("aria-label",isUser?"Your message":"MyLife AI response");
+      if(!isUser){
+        const label=el("small","mylife-ai-message-label");
+        const ns="http://www.w3.org/2000/svg",icon=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+        icon.setAttribute("viewBox","0 0 40 40");icon.setAttribute("aria-hidden","true");
+        path.setAttribute("d","M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z");path.setAttribute("fill","currentColor");icon.append(path);
+        label.append(icon,document.createTextNode("MyLife AI"));bubble.append(label);
+      }
+      bubble.append(el("div","mylife-ai-preview-text",turn.text));log.append(bubble);
+    }
     return log;
   }
 
