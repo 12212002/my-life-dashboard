@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.15</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.16</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3397,6 +3397,39 @@ function aiValidate(item,data=state){
  return result;
 }
 // Local contextual inference: no dashboard records are sent to the model.
+
+function aiCalendarChoice(event,calendars,rows,preferences=[]){
+ const norm=x=>String(x??'').toLowerCase().trim().replace(/\s+/g,' '),writable=calendars.filter(c=>['owner','writer'].includes(c.accessRole)),title=norm(event.title),subject=norm([event.title,event.description,event.location].filter(Boolean).join(' '));
+ const code=x=>String(x??'').toUpperCase().match(/\b[A-Z]{2,6}[\s*_-]*\d{4}\b/)?.[0].replace(/[\s*_-]/g,'')||'';
+ const academic=/\b(lecture|tutorial|seminar|class|course|lab|university|college|school|exam|midterm|mid-term|quiz|assignment|study|academic)\b/i.test(subject)||!!code(title);
+ const work=/\b(work|office|client|coworker|staff|shift|business meeting|team meeting)\b/i.test(subject);
+ const urgent=/\b(exam|midterm|mid-term|final examination)\b/i.test(title),assessment=/\b(quiz|assignment|test|due date|deadline)\b/i.test(title);
+ const named=re=>writable.filter(c=>re.test(norm(c.summary)));
+ for(const p of preferences.slice().reverse()){
+  if(typeof p!=='string')continue;
+  const match=p.match(/^(?:always\s+)?use (?:my |the )?["“]?(.+?)["”]?(?: calendar)? for (.+?)[.!]?$/i);if(!match)continue;
+  const group=norm(match[2]),applies=/^(?:all (?:events|calendar events)|everything)$/.test(group)||academic&&/\b(school|academic|university|college|lecture|class)\b/.test(group)||urgent&&/\b(exams?|midterms?)\b/.test(group)||assessment&&/\b(assignments?|quizzes|tests|due dates)\b/.test(group)||work&&/\bwork\b/.test(group)||(!academic&&!work&&/\bpersonal\b/.test(group));
+  const found=writable.filter(c=>norm(c.summary)===norm(match[1].replace(/\s+calendar$/i,'')));if(applies&&found.length===1)return {name:found[0].summary,reason:'Matched your saved calendar preference.'};
+ }
+ const distinct=[...new Map(rows.filter(r=>r.editable&&writable.some(c=>c.id===r.calendarId)&&r.raw?.status!=='cancelled').map(r=>[r.calendarId+'/'+(r.raw?.recurringEventId||r.id),r])).values()];
+ const exact=distinct.filter(r=>norm(r.title)===title),course=code(title),related=course?distinct.filter(r=>code(r.title)===course&&(/\b(lecture|lab|tutorial|seminar|class)\b/.test(title)===/\b(lecture|lab|tutorial|seminar|class)\b/.test(norm(r.title)))):[];
+ const vote=list=>{const counts=new Map();for(const r of list)counts.set(r.calendarId,(counts.get(r.calendarId)||0)+1);const a=[...counts].sort((x,y)=>y[1]-x[1]);return a.length&&(!a[1]||a[0][1]>a[1][1])?writable.find(c=>c.id===a[0][0]):null;};
+ const historical=vote(exact)||vote(related);if(historical)return {name:historical.summary,reason:'Matched similar existing events in your writable calendars.'};
+ const groups=urgent?[named(/^(very important|exams?|midterms?)$/),named(/\b(school|university|college|academic|classes|courses|education)\b/)]:academic&&assessment?[named(/\b(tests|assignments|due dates|deadlines|quizzes)\b/),named(/\b(school|university|college|academic|classes|courses|education)\b/)]:academic?[named(/\b(school|university|college|academic|classes|courses|education)\b/)]:work?[named(/\b(work|office|business)\b/)]:[named(/^personal$/)];
+ for(const matches of groups)if(matches.length===1)return {name:matches[0].summary,reason:'Selected from the calendar name and the event’s apparent purpose.'};
+ const primary=writable.find(c=>c.primary);if(primary)return {name:primary.summary,reason:'No unique specialized calendar matched; assumed your primary Google Calendar.'};
+ if(writable.length===1)return {name:writable[0].summary,reason:'This is your only writable Google Calendar.'};
+ return null;
+}
+function aiWorkspaceChoice(candidates,changes){
+ if(candidates.length===1)return candidates[0];
+ const terms=x=>String(x??'').toLowerCase().match(/[a-z0-9]{3,}/g)||[],subject=new Set(terms([changes?.title,changes?.label,changes?.category].filter(Boolean).join(' ')));
+ if(!subject.size)return null;
+ const scored=candidates.map(x=>({x,n:[...new Set(terms(x.tab+' '+x.box))].filter(t=>subject.has(t)).length})).sort((a,b)=>b.n-a.n);
+ return scored[0]?.n>0&&(!scored[1]||scored[0].n>scored[1].n)?scored[0].x:null;
+}
+
+let aiLocalPreferences=[];
 function aiInfer(item,data=state,calendarRows=googleEvents){
  if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Invalid suggestion.');
  const out=JSON.parse(JSON.stringify(item)),inferred=[];
@@ -3484,11 +3517,16 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   const c=out.changes;if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Specify the event details. The event draft is missing its structured changes object; ask the assistant to rebuild it from the original source.');
   requireValue(c.title,'the event title');requireValue(c.start,'the start date and time (or all-day date)');
   const peers=distinct(rowsFor((calendarRows||[]).filter(x=>x.editable&&x.raw?.status!=='cancelled'),c.title),x=>x.calendarId+'/'+x.id);
-  if(absent(out.calendar)){const matching=mode(peers.map(x=>x.calendarName).filter(typed)),writable=googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)),primary=writable.find(c=>c.primary),choice=matching||primary?.summary||(writable.length===1?writable[0].summary:null);if(choice)suggest(out,'calendar',choice,matching?'Matched similar events.':'Suggested primary or only writable calendar.');}
+  if(absent(out.calendar)||/^(?:default|automatic|auto)$/i.test(String(out.calendar))){const choice=aiCalendarChoice(c,googleCalendars,calendarRows||[],aiLocalPreferences);if(choice){out.calendar=choice.name;inferred.push({field:'calendar',value:choice.name,reason:choice.reason});}}
   requireValue(out.calendar,'the exact Google Calendar name');
-  const typedEvent=resolveGoogleEventType(c);if(typedEvent.allDay!==c.allDay)c.allDay=typedEvent.allDay;
+  const typedEvent=resolveGoogleEventType(c);if(typedEvent.allDay!==c.allDay){c.allDay=typedEvent.allDay;if(typeof c.allDay==='boolean')inferred.push({field:'allDay',value:c.allDay,reason:'Determined event type from its supplied date and time format.'});}
   if(absent(c.end)&&c.allDay===true&&dateOK(c.start))suggest(c,'end',c.start,'Suggested one-day all-day event.');
-  // Do not guess a one-hour event duration.
+  if(absent(c.end)&&c.allDay===false&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c.start)){
+   const durationRows=peers.filter(r=>r.raw?.start?.dateTime&&r.raw?.end?.dateTime),durations=durationRows.map(r=>(Date.parse(r.raw.end.dateTime)-Date.parse(r.raw.start.dateTime))/60000);
+   if(durations.length>=1&&durations.every(n=>Number.isInteger(n)&&n>0&&n<=1440&&n===durations[0])){
+    const finish=easternParts(new Date(Date.parse(easternInstant(c.start))+durations[0]*60000));suggest(c,'end',finish.date+'T'+finish.time,'Assumed the same '+durations[0]+'-minute duration as '+durations.length+' matching event(s). Verify against your schedule.');
+   }
+  }
   requireValue(c.end,'the event end date/time or duration');
   const aligned=alignNewWeeklyEvent(c);if(aligned.start!==c.start){const oldStart=c.start,oldEnd=c.end;c.start=aligned.start;c.end=aligned.end;inferred.push({field:'start',value:c.start,reason:'Aligned the first occurrence with its repeat weekday (was '+oldStart+'). The original class times and duration are preserved.'},{field:'end',value:c.end,reason:'Shifted the end date together with the start (was '+oldEnd+').'});}
  }
@@ -3498,9 +3536,7 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
   if(!Array.isArray(pages))pages=[];
   const candidates=pages.filter(p=>!typed(out.tab)||norm(p.name)===norm(out.tab)).flatMap(p=>(Array.isArray(p.elements)?p.elements:[]).filter(e=>e.type===type&&(!typed(out.box)||norm(e.label)===norm(out.box))).map(e=>({tab:p.name,box:e.label})));
   // A box can be inferred from an explicit tab, or a tab from an explicit box. Never choose an arbitrary global destination.
-  if((missing(out.tab)||missing(out.box))&&candidates.length===1){
-   for(const k of ['tab','box'])if(missing(out[k])){out[k]=candidates[0][k];inferred.push({field:k,value:out[k],reason:'Only one compatible destination matches your specified '+(k==='tab'?'box':'tab')+'.'});}
-  }
+  if(absent(out.tab)||absent(out.box)){const chosen=aiWorkspaceChoice(candidates,out.changes);if(chosen)for(const k of ['tab','box'])if(absent(out[k])){out[k]=chosen[k];inferred.push({field:k,value:out[k],reason:candidates.length===1?'Only compatible Workspace destination.':'Matched the proposed title or category to the Workspace destination.'});}}
   requireValue(out.tab,'the Workspace tab');requireValue(out.box,'the Workspace box');
  }
  return {item:out,inferred};
@@ -3824,7 +3860,7 @@ async function aiCommit(selected,deleteConfirmed=false){
 function lock(msg,restoring=false){
   closeTransactionHistory();txHistoryFrom=txHistoryTo='';txHistoryCategory='All';$('transactionHistoryDialog')?.replaceChildren();
   $('openDashboardTutorial').hidden=true;
-  $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();
+  $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();aiLocalPreferences=[];
   mylifeAI?.close();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
@@ -3842,9 +3878,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.15');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.16');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
