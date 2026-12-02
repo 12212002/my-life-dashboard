@@ -1343,7 +1343,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.3.4</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.3.5</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3527,7 +3527,34 @@ async function aiUndo(id){
  if(owner!==googleOwner||!aiAvailable())return;try{localStorage.setItem(aiJournalKey(),JSON.stringify(entries.slice(1)));}catch{}migrateUniversity();render();notify('Local AI change undone.');
 }
 
+
+function aiAcademicDraft(items,data=state){
+ const next=JSON.parse(JSON.stringify(data)),rows=[],kinds=['semester','course','assessment'];
+ const rank=x=>kinds.includes(x.kind)?kinds.indexOf(x.kind):3;
+ for(const {item,index} of items.map((item,index)=>({item,index})).sort((a,b)=>rank(a.item)-rank(b.item))){
+  try{const v=aiContextValidate(item,next);
+   if(kinds.includes(item.kind)&&!v.existingId){const id='ai-draft:'+JSON.stringify([v.key,v.record.semesterId||'',v.record.courseId||'',v.record.title]);if(next[v.key].some(r=>r.id===id))throw Error('Duplicate draft.');next[v.key].push({...v.record,id});}
+   rows[index]={value:v};
+  }catch(e){rows[index]={error:String(e.message||e)};}
+ }return rows;
+}
+function aiClarificationOptions(){
+ if(!aiAvailable())return {semesters:[],courses:[],calendars:[]};
+ return {semesters:state.semesters.map(s=>s.title),courses:state.courses.map(c=>({title:c.title,semester:state.semesters.find(s=>s.id===c.semesterId)?.title||''})),calendars:googleToken?googleCalendars.filter(c=>['owner','writer'].includes(c.accessRole)).map(c=>c.summary):[]};
+}
+async function aiCommitAcademic(selected){
+ if(!aiAvailable()||!cloudSave)throw Error('AI access unavailable.');
+ const items=selected.map(e=>e.item),preview=aiAcademicDraft(items);
+ for(let i=0;i<selected.length;i++)if(preview[i].error||JSON.stringify(preview[i].value)!==selected[i].signature)throw Error('A dependency or record changed. Select the required course and semester, then review again. '+(preview[i].error||''));
+ const old=state,next=JSON.parse(JSON.stringify(old)),owner=googleOwner,saver=cloudSave,destinations=[],kinds=['semester','course','assessment'];
+ for(const item of items.slice().sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind))){const v=aiContextValidate(item,next),id=uid();next[v.key].push({...v.record,id});destinations.push({...v,id});}
+ state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Course setup could not be confirmed. Check cloud status before retrying.');}
+ if(owner!==googleOwner||saver!==cloudSave||!aiAvailable())return;
+ aiJournalRecord(old,next,destinations.map(d=>d.summary).join('; '));aiNavigateResults(destinations);
+}
+
 async function aiCommit(selected,deleteConfirmed=false){
+ if(selected.length&&selected.every(x=>['semester','course','assessment'].includes(x.item.kind)))return aiCommitAcademic(selected);
  if(!aiAvailable()||!cloudSave)throw Error('AI is disabled or access is unavailable.');
  const next=JSON.parse(JSON.stringify(state)),seen=new Set(),destinations=[];
  const deletes=selected.filter(x=>x.item.kind==='delete_task'||x.item.kind==='delete_local_event'||(x.item.kind==='google_event'&&x.item.action==='delete'));
@@ -3584,9 +3611,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.4');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.3.5');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}
