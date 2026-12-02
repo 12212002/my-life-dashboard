@@ -1089,7 +1089,9 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 #mylifeAiDialog .mylife-ai-brand,body.dark #mylifeAiDialog .mylife-ai-brand{width:32px;height:32px;background:transparent;border-radius:0}
 #mylifeAiDialog .mylife-ai-heading small{font-size:11px}
 #mylifeAiDialog #mylifeAiClose{width:32px;height:32px;border-radius:9px}
-#mylifeAiDialog .mylife-ai-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:15px 16px}
+#mylifeAiDialog .mylife-ai-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:15px 16px;display:flex;flex-direction:column;overflow-anchor:none}
+#mylifeAiDialog .mylife-ai-scroll>*{flex-shrink:0}
+#mylifeAiDialog #mylifeAiResult:not(:empty){margin-top:auto}
 #mylifeAiDialog .mylife-ai-connected{display:inline-block;color:var(--accent);border:1px solid var(--line);border-radius:7px;font-size:11px;padding:6px 9px}
 #mylifeAiWelcome h3{font-size:22px;letter-spacing:-.4px;margin:18px 0 6px}
 #mylifeAiWelcome p{font-size:12px;margin:0 0 12px}
@@ -1349,7 +1351,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.2</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3617,7 +3619,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.2');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

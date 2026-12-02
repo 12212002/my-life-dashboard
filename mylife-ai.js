@@ -248,7 +248,7 @@ export function installMyLifeAI(app, bridge) {
   function usage() { try {return Math.max(0,Number(localStorage.getItem(usageKey()))||0);} catch {return 0;} }
   function updateUsage() { const n=usage(); $("mylifeAiUsage").textContent=n+" / 500 requests this month (this browser)"; $("mylifeAiMeter").value=Math.min(n,500); }
   function charge() { if(usage()>=500)throw Error("Monthly browser allowance reached."); localStorage.setItem(usageKey(),String(usage()+1)); updateUsage(); }
-  function reset() { clearDrag();epoch++;busy=false;localOverrides.clear();history=[];lastReadPlans=[];sourceParts=[];guidedMode=false;pendingQuestions=[];lastIssues=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Ask MyLife AI…";submit.textContent="↑ Send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent="";refreshWelcome(); }
+  function reset() { clearDrag();epoch++;busy=false;localOverrides.clear();history=[];lastReadPlans=[];sourceParts=[];guidedMode=false;pendingQuestions=[];lastIssues=[];proposals=[];reviewed=[];reviewOwner="";form.reset();prompt.placeholder="Ask MyLife AI…";submit.textContent="↑ Send";selectedFiles=[];renderFiles();form.hidden=false;submit.disabled=false;result.replaceChildren();status.textContent="";refreshWelcome();const sc=$("mylifeAiScroll");if(sc)sc.scrollTop=0; }
   function close() {openingFocus++;reset();if(dialog.open)dialog.close();$("mylifeAiOpen").setAttribute("aria-expanded","false");}
   function dismiss(){openingFocus++;clearDrag();if(dialog.open)dialog.close();$("mylifeAiOpen").setAttribute("aria-expanded","false");}
   let sessionOwner="";
@@ -442,7 +442,16 @@ export function installMyLifeAI(app, bridge) {
     panel.append(button("Continue guided setup",()=>{if(busy||!bridge.ready())return;const answers=fields.filter(x=>x.input.value.trim()).map(x=>x.q.question+": "+x.input.value.trim());if(!answers.length){status.textContent="Enter an answer to continue.";return;}prompt.value=answers.join("\n");form.requestSubmit();}));return panel;
   }
 
+  function chatScrollSnapshot(sc){
+    if(!sc)return {follow:true,top:0};
+    return {follow:sc.scrollHeight-sc.clientHeight-sc.scrollTop<=48,top:sc.scrollTop};
+  }
+  function restoreChatScroll(sc,snapshot){
+    if(!sc)return;
+    sc.scrollTop=snapshot.follow?sc.scrollHeight:Math.min(snapshot.top,Math.max(0,sc.scrollHeight-sc.clientHeight));
+  }
   function showReview(data){
+    const scroll=$('mylifeAiScroll'),snapshot=chatScrollSnapshot(scroll);
     result.replaceChildren();form.hidden=false;
     result.append(renderHistory());
     refreshWelcome();
@@ -544,7 +553,7 @@ export function installMyLifeAI(app, bridge) {
     }
     result.append(actions);
     prompt.placeholder="Continue the conversation…";submit.textContent="↑ Send";
-    requestAnimationFrame(()=>{const sc=$("mylifeAiScroll");if(sc&&dialog.open)sc.scrollTop=sc.scrollHeight;});
+    restoreChatScroll(scroll,snapshot);
   }
   form.onsubmit=async e=>{
     e.preventDefault();if(busy||!bridge.ready())return;
