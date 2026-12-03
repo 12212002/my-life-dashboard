@@ -1394,7 +1394,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.17</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.18</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2187,7 +2187,20 @@ function calendarDetails(index){
 
 let googleOwner='',googleAccountHint='';
 const calendarSessionKey='myLifeDashboard.calendarSession.v1';
-let googleRestoring=false;
+let googleRestoring=false,googleConnecting=false;
+const calendarPreferencePrefix='myLifeDashboard.calendarPreference.v1.';
+function calendarPreference(){
+  if(!googleOwner)return null;
+  try{const p=JSON.parse(localStorage.getItem(calendarPreferencePrefix+googleOwner)||'null');return p&&typeof p.enabled==='boolean'?p:null;}catch{return null;}
+}
+function rememberCalendar(enabled){
+  if(!googleOwner)return;
+  try{const prior=calendarPreference();localStorage.setItem(calendarPreferencePrefix+googleOwner,JSON.stringify({enabled,visible:enabled?(googleCalendars.length?[...googleVisible]:prior?.visible??null):null}));}catch{}
+}
+window.addEventListener('storage',e=>{
+  if(!googleOwner||e.key!==calendarPreferencePrefix+googleOwner||!cloudReady)return;
+  if(calendarPreference()?.enabled===false){googleForget();googleDisconnect(false);googleMessage='Google Calendar disconnected.';if(page==='Calendar'||page==='Home')render();}
+});
 function calendarSaved(){
   for(const type of ['localStorage','sessionStorage']){
     try{const stored=JSON.parse(window[type].getItem(calendarSessionKey)||'null');if(stored&&stored.owner===googleOwner&&stored.token&&stored.expiry>Date.now())return stored;if(stored&&stored.expiry<=Date.now())window[type].removeItem(calendarSessionKey);}catch(e){}
@@ -2195,15 +2208,18 @@ function calendarSaved(){
   return null;
 }
 function googleStore(){
-  if(!googleOwner||!googleToken)return;
+  if(!googleOwner||!googleToken||calendarPreference()?.enabled===false)return;
+  rememberCalendar(true);
   const value=JSON.stringify({owner:googleOwner,token:googleToken,expiry:googleExpiry,visible:googleCalendars.length?[...googleVisible]:null});
   try{localStorage.setItem(calendarSessionKey,value);sessionStorage.removeItem(calendarSessionKey);}catch(e){try{sessionStorage.setItem(calendarSessionKey,value);}catch(e){}}
 }
-function googleForget(){for(const type of ['localStorage','sessionStorage'])try{window[type].removeItem(calendarSessionKey);}catch(e){}}
+function googleForget(){for(const type of ['localStorage','sessionStorage'])try{const s=JSON.parse(window[type].getItem(calendarSessionKey)||'null');if(!s||s.owner===googleOwner)window[type].removeItem(calendarSessionKey);}catch(e){}}
 async function googleRestore(){
-  if(googleRestoring||googleToken||!cloudReady)return;
+  if(googleRestoring||googleConnecting||googleToken||!cloudReady||!googleOwner)return;
+  const pref=calendarPreference();if(pref?.enabled===false)return;
   const stored=calendarSaved();
-  if(!stored)return;
+  if(!stored){if(pref?.enabled){googleMessage='Calendar connection remembered. Google requires renewed authorization. Select Reconnect Google Calendar.';if(page==='Calendar'||page==='Home')render();}return;}
+  rememberCalendar(true);
   if(stored.owner!==googleOwner||!stored.token||stored.expiry<=Date.now()){googleForget();googleMessage='Calendar authorization expired or belongs to another account. Reconnect Google Calendar.';if(page==='Calendar'||page==='Home')render();return;}
   googleRestoring=true;
   const session=++googleSession;
@@ -2215,10 +2231,10 @@ async function googleRestore(){
     if(session!==googleSession||!cloudReady)return;
     googleCalendars=list;
     googleVisible=new Set(Array.isArray(stored.visible)?stored.visible:list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
-    await googleRefresh();
+    await googleRefresh();if(session===googleSession&&cloudReady&&googleToken)mylifeAI?.calendarReconnected?.();
   }catch(e){
     if(session!==googleSession)return;
-    googleDisconnect(false);googleForget();googleMessage='Calendar session unavailable. Reconnect Google Calendar.';
+    googleDisconnect(false);googleForget();googleMessage='Calendar session unavailable. Your connection preference is remembered; reconnect Google Calendar.';
     if(page==='Calendar')render();
   }finally{googleRestoring=false;if((page==='Calendar'||page==='Home')&&cloudReady)render();}
 }
@@ -2226,8 +2242,8 @@ async function googleRestore(){
 const googleScopes='https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendars.readonly';
 function googleDisconnect(revoke=true){
   resetHomeAgenda();resetEventSearch();
-  const token=googleToken;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
-  if(revoke)googleForget();
+  const token=googleToken;googleConnecting=false;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
+  if(revoke){rememberCalendar(false);googleForget();}
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
 async function googleRequest(path,options={}){
@@ -2246,16 +2262,18 @@ async function googleList(path,params){
   return items;
 }
 function googleConnect(){
+  if(!cloudReady||!googleOwner||googleConnecting)return;
   if(!window.google?.accounts?.oauth2){googleMessage='Google sign-in library unavailable. Refresh and try again.';render();return;}
-  const session=++googleSession;
+  const session=++googleSession,owner=googleOwner,prior=calendarPreference();googleConnecting=true;
   const client=google.accounts.oauth2.initTokenClient({client_id:CALENDAR_CLIENT_ID,scope:googleScopes,login_hint:googleAccountHint||undefined,callback:async response=>{
-    if(session!==googleSession||!cloudReady)return;
-    if(response.error){googleMessage=response.error;render();return;}
+    if(session!==googleSession||owner!==googleOwner||!cloudReady)return;
+    googleConnecting=false;
+    if(response.error||!response.access_token){googleMessage=response.error||'Authorization was not granted. Try reconnecting.';render();return;}
     googleToken=response.access_token;googleExpiry=Date.now()+Number(response.expires_in||3600)*1000-15000;
-    googleStore();
-    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
-  },error_callback:e=>{if(session===googleSession){googleMessage=e.type||'Authorization failed';render();}}});
-  client.requestAccessToken({prompt:''});
+    rememberCalendar(true);googleStore();
+    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
+  },error_callback:e=>{if(session===googleSession&&owner===googleOwner){googleConnecting=false;googleMessage=e.type||'Authorization failed';render();}}});
+  try{client.requestAccessToken({prompt:''});}catch(e){googleConnecting=false;googleMessage='Unable to open Google authorization. Select Reconnect to try again.';render();}
 }
 async function googleRefresh(){
   if(!googleToken)return;
@@ -2445,7 +2463,7 @@ async function googleSeriesWrite(calendarId,raw,scope,master,body,deleting=false
 
 function googlePanel(){
   const btn=(action,label,idx='')=>'<button type="button" class="secondary" data-google-action="'+action+'" data-google-index="'+idx+'">'+label+'</button>';
-  if(!googleToken)return card('Google Calendar','<p class="muted">'+esc(googleMessage||'Connect your private Google calendars. Your connection is remembered in this browser until Google authorization expires. Disconnect or sign out to clear it.')+'</p>'+btn('connect','Connect Google Calendar'));
+  if(!googleToken){const remembered=calendarPreference()?.enabled===true;return card('Google Calendar','<p class="muted">'+esc(googleMessage||(remembered?'Calendar connection remembered. Reconnect when Google requires renewed authorization.':'Connect your private Google calendars. Your preference is remembered in this browser.'))+'</p>'+btn('connect',remembered?'Reconnect Google Calendar':'Connect Google Calendar')+(remembered?btn('disconnect','Disconnect'):'') );}
   const calendars=googleCalendars.map(a=>'<label style="display:flex;gap:8px;align-items:center"><input style="width:auto" type="checkbox" name="googleVisible" value="'+esc(a.id)+'" '+(googleVisible.has(a.id)?'checked':'')+'><span style="color:'+(/^#[0-9a-f]{6}$/i.test(a.backgroundColor||'')?a.backgroundColor:'inherit')+'">●</span>'+esc(a.summary)+'</label>').join('');
   const x=googleEdit?.raw||{}, writable=googleCalendars.filter(a=>['owner','writer'].includes(a.accessRole));
   const start=x.start?.dateTime?new Date(x.start.dateTime):null,end=x.end?.dateTime?new Date(x.end.dateTime):null;
@@ -3899,9 +3917,9 @@ try{
   };
   $('cloudLogout').onclick=async()=>{
     if(pending||failed){notify('Cloud save pending or failed. Export a backup before leaving.');return;}
-    try{googleDisconnect();googleForget();await signOut(auth)}catch(e){notify(e.message)}
+    try{googleForget();googleDisconnect(false);await signOut(auth)}catch(e){notify(e.message)}
   };
-  $('gateLogout').onclick=()=>{googleDisconnect();googleForget();return signOut(auth).catch(e=>{message.textContent=e.message;});};
+  $('gateLogout').onclick=()=>{googleForget();googleDisconnect(false);return signOut(auth).catch(e=>{message.textContent=e.message;});};
 
   function requestRef(user){return doc(db,'accessRequests',user.uid);}
   async function isOwner(){
