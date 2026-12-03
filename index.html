@@ -1172,10 +1172,22 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 
 
 .pass-course.pass-course-compact{padding:11px 0}
-.pass-course-compact .pass-course-title{display:flex;flex:1;min-width:0;align-items:baseline;flex-wrap:wrap;gap:5px 12px}
+.pass-course-compact .pass-course-title{display:flex;flex:1;min-width:0;align-items:center;flex-wrap:wrap;gap:5px 12px}
 .pass-course-compact .pass-course-heading{gap:12px}
 .pass-course-compact .pass-course-heading h3{font-size:21px;line-height:1.25}
-.pass-course-compact .exam-countdown{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pass-course-compact .exam-countdown{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:650;color:#435de8;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%}
+.pass-course-compact .exam-countdown[data-exam-tone="soon"]{color:#a66a08}
+.pass-course-compact .exam-countdown[data-exam-tone="urgent"]{color:#dc4444}
+.pass-course-compact .exam-countdown[data-exam-tone="ended"]{color:var(--muted)}
+.dark .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:#91a5ff}
+.dark .pass-course-compact .exam-countdown[data-exam-tone="soon"]{color:#f0b94e}
+.dark .pass-course-compact .exam-countdown[data-exam-tone="urgent"]{color:#ff8585}
+.pass-course-compact .exam-countdown-ring{width:36px;height:36px;flex:0 0 36px}
+.pass-course-compact .exam-ring-track,.pass-course-compact .exam-ring-progress{fill:none;stroke:currentColor;stroke-width:4}
+.pass-course-compact .exam-ring-track{opacity:.18}
+.pass-course-compact .exam-ring-progress{stroke-linecap:butt}
+.pass-course-compact .exam-ring-clock{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){.pass-course-compact .exam-countdown{font-size:14px;gap:5px}.pass-course-compact .exam-countdown-ring{width:30px;height:30px;flex-basis:30px}}
 .pass-course-compact .exam-countdown[hidden]{display:none}
 .pass-course-compact .pass-course-result .metric{margin:1px 0;font-size:24px}
 .pass-course-compact .pass-course-result p{margin:2px 0 0}
@@ -1413,7 +1425,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.4.19</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.4.20</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2068,27 +2080,36 @@ function parseFinalExamDateTime(value){
  easternInstant(v);
  return v;
 }
-function finalExamCountdown(value,now=new Date()){
- if(!value)return '';
+function finalExamCountdownState(value,now=new Date()){
+ const empty={label:'',fraction:0,tone:'normal'};
+ if(!value)return empty;
  try{
   const v=parseFinalExamDateTime(value),examDate=v.slice(0,10),today=easternParts(now).date;
   const days=Math.round((Date.parse(examDate+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
-  if(days>0)return days+' '+(days===1?'day':'days')+' left';
-  if(days<0)return 'Exam date passed';
-  const seconds=Math.ceil((Date.parse(easternInstant(v))-now.getTime())/1000);
-  if(seconds<=0)return 'Exam started';
-  return Math.floor(seconds/3600)+'h '+String(Math.floor(seconds%3600/60)).padStart(2,'0')+'m '+String(seconds%60).padStart(2,'0')+'s left';
- }catch{return '';}
+  const remaining=Date.parse(easternInstant(v))-now.getTime(),fraction=Math.max(0,Math.min(1,remaining/(30*86400000)));
+  const tone=days>7?'normal':days>1?'soon':'urgent';
+  if(days>0)return {label:'Final in '+days+' '+(days===1?'day':'days'),fraction,tone};
+  if(days<0)return {label:'Final exam date passed',fraction:0,tone:'ended'};
+  const seconds=Math.ceil(remaining/1000);
+  if(seconds<=0)return {label:'Final exam started',fraction:0,tone:'ended'};
+  return {label:'Final in '+Math.floor(seconds/3600)+'h '+String(Math.floor(seconds%3600/60)).padStart(2,'0')+'m '+String(seconds%60).padStart(2,'0')+'s',fraction,tone};
+ }catch{return empty;}
+}
+function finalExamCountdownMarkup(value){
+ const s=finalExamCountdownState(value);
+ return '<span class="exam-countdown" data-exam-countdown data-exam-tone="'+s.tone+'" '+(s.label?'':'hidden')+'><svg class="exam-countdown-ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="16" class="exam-ring-track"/><circle cx="20" cy="20" r="16" class="exam-ring-progress" pathLength="100" stroke-dasharray="'+(s.fraction*100).toFixed(6)+' 100" transform="rotate(-90 20 20)"/><path d="M20 11V20L26 24" class="exam-ring-clock"/></svg><span data-exam-label>'+esc(s.label)+'</span></span>';
 }
 function updateFinalExamCountdowns(){
  if(!cloudReady||page!=='University')return;
  const now=new Date();
  document.querySelectorAll('[data-exam-countdown]').forEach(el=>{
    const input=el.closest('.pass-course')?.querySelector('input[name="finalExamDateTime"]');
-   const value=input?.value||'';
-   const next=finalExamCountdown(value,now);
-   if(el.textContent!==next)el.textContent=next;
-   el.hidden=!next;
+   const s=finalExamCountdownState(input?.value||'',now);
+   const label=el.querySelector('[data-exam-label]');
+   if(label&&label.textContent!==s.label)label.textContent=s.label;
+   el.dataset.examTone=s.tone;
+   el.querySelector('.exam-ring-progress')?.setAttribute('stroke-dasharray',(s.fraction*100).toFixed(6)+' 100');
+   el.hidden=!s.label;
  });
 }
 
@@ -2129,7 +2150,7 @@ function passingCards(courses,assessments){
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course pass-course-compact"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?`<span class="exam-countdown" data-exam-countdown ${finalExamCountdown(c.finalExamDateTime)?'':'hidden'}>${esc(finalExamCountdown(c.finalExamDateTime))}</span>`:''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
+    return `<section class="pass-course pass-course-compact"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
   }).join(''))
 }
 function university(){
