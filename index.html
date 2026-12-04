@@ -1425,7 +1425,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.14</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.15</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2972,15 +2972,15 @@ function sdDiagnosticsHTML(){const r=sdMapRoutes();if(!r?.diagnostic)return '<p 
 function sdMatchChoice(choices,previous){if(!previous)return 0;const i=previous.description?choices.findIndex(x=>x.description===previous.description):-1;return i>=0?i:0;}
 function sdDelayText(r){if(!r||r.base==null||!Number.isFinite(r.base))return 'Unavailable';const diff=r.drive-r.base;return diff>0?'+'+sdMinutes(diff):'No net increase';}
 const sdTrafficColors={NORMAL:'#269b69',SLOW:'#d97706',TRAFFIC_JAM:'#dc4444'};
-let sdTrafficQuotaStatus='Not checked';
+let sdTrafficQuotaStatus='Not checked',sdTrafficQuotaTransaction=null;
 async function sdReserveDetailed(){
  try{
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).formatToParts(new Date());
   const key=parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value;
-  const ref=doc(db,'smartDepartureTrafficQuota',key);
-  const count=await runTransaction(db,async tx=>{const snap=await tx.get(ref),n=snap.exists()?snap.data().count:0;if(!Number.isInteger(n)||n<0||n>=900)return null;tx.set(ref,{count:n+1});return n+1;});
+  if(!sdTrafficQuotaTransaction)throw Error('Firebase quota service not initialized');
+  const count=await sdTrafficQuotaTransaction(key);
   sdTrafficQuotaStatus=count===null?'Monthly detailed limit reached':count+' / 900 reserved this month';return count!==null;
- }catch(e){sdTrafficQuotaStatus='Shared quota unavailable — detailed requests disabled';return false;}
+ }catch(e){sdTrafficQuotaStatus='Shared quota unavailable — '+String(e.code||e.message||'Unknown error').slice(0,160);return false;}
 }
 function sdTrafficLength(path){let length=0;const coord=(p,k)=>typeof p[k]==='function'?p[k]():Number(p[k]);for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],lat=coord(a,'lat'),lat2=coord(b,'lat'),dl=(coord(b,'lng')-coord(a,'lng'))*Math.PI/180,dp=(lat2-lat)*Math.PI/180,h=Math.sin(dp/2)**2+Math.cos(lat*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dl/2)**2;length+=12742000*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));}return length;}
 function sdTrafficClass(paths){let total=0,slow=0,jam=0;for(const p of paths||[]){if(!sdTrafficColors[p.speed])continue;const len=sdTrafficLength(p.path||[]);if(!Number.isFinite(len))continue;total+=len;if(p.speed==='SLOW')slow+=len;if(p.speed==='TRAFFIC_JAM')jam+=len;}if(!total)return null;return jam/total>=.1||jam>=2000?'TRAFFIC_JAM':(slow+jam)/total>=.05||slow+jam>=500?'SLOW':'NORMAL';}
@@ -4169,6 +4169,7 @@ function lock(msg,restoring=false){
 }
 try{
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+  sdTrafficQuotaTransaction=async key=>{if(!auth.currentUser)throw Error('Firebase sign-in required');const ref=doc(db,'smartDepartureTrafficQuota',key);return runTransaction(db,async tx=>{const snap=await tx.get(ref),n=snap.exists()?snap.data().count:0;if(!Number.isInteger(n)||n<0||n>=900)return null;tx.set(ref,{count:n+1});return n+1;});};
   $('mylifeAiOpen').onclick=async()=>{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
