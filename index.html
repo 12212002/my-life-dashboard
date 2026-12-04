@@ -1425,7 +1425,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.17</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.18</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2262,6 +2262,80 @@ function calendarDetails(index){
 }
 
 let googleOwner='',googleAccountHint='';
+const CALENDAR_BACKEND_ENABLED=false; // Enable only after backend security verification.
+const CALENDAR_BACKEND_URL='https://northamerica-northeast2-mylife-calendar-backend.cloudfunctions.net/calendarAuth';
+const PERSISTENT_CALENDAR_CLIENT_ID='544971555964-5gs30kpp2kr34m7hl0pu1n7hq4rnipie.apps.googleusercontent.com';
+let calendarFirebaseToken=async()=>{throw Error('MyLife sign-in required.');};
+let googlePersistent=false,googleRenewJob=null,googleRestoreAfter=0;
+async function calendarBackend(action,extra={}){
+  const owner=googleOwner,session=googleSession;
+  if(!cloudReady||!owner)throw Error('MyLife sign-in required.');
+  const token=await calendarFirebaseToken();
+  if(owner!==googleOwner||session!==googleSession||!cloudReady)throw Error('MyLife session changed.');
+  const response=await fetch(CALENDAR_BACKEND_URL,{method:'POST',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json','X-MyLife-Auth':token},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(20000)});
+  const data=await response.json().catch(()=>({}));
+  if(owner!==googleOwner||session!==googleSession||!cloudReady)throw Error('MyLife session changed.');
+  if(!response.ok)throw Object.assign(Error(data.error||'Calendar backend unavailable ('+response.status+').'),{status:response.status});
+  return data;
+}
+function acceptCalendarToken(data){
+  if(typeof data.accessToken!=='string'||!data.accessToken||!Number.isFinite(Number(data.expiresIn))||Number(data.expiresIn)<=60)throw Error('Invalid calendar token response.');
+  googleToken=data.accessToken;googleExpiry=Date.now()+Number(data.expiresIn)*1000-15000;googlePersistent=true;
+  googleForget();rememberCalendar(true);
+}
+async function googleRenew(force=false){
+  if(!googlePersistent||!CALENDAR_BACKEND_ENABLED)throw Error('Reconnect Google Calendar for persistent authorization.');
+  if(!force&&googleToken&&Date.now()<googleExpiry-60000)return;
+  if(googleRenewJob)return googleRenewJob;
+  const owner=googleOwner,session=googleSession;
+  const job=(async()=>{
+    try{const data=await calendarBackend('refresh');if(owner!==googleOwner||session!==googleSession)throw Error('Calendar connection changed.');acceptCalendarToken(data);}
+    catch(e){if(owner===googleOwner&&session===googleSession&&e.status===401){googleDisconnect(false);googleForget();googleMessage='Google Calendar authorization expired or was revoked. Reconnect Google Calendar.';if(page==='Home'||page==='Calendar')render();}throw e;}
+  })();
+  googleRenewJob=job;
+  try{await job;}finally{if(googleRenewJob===job)googleRenewJob=null;}
+}
+async function googleRestorePersistent(){
+  if(googleRestoring||googleConnecting||googleToken||!cloudReady||!googleOwner||Date.now()<googleRestoreAfter)return;
+  googleRestoring=true;googleRestoreAfter=Date.now()+60000;
+  const session=++googleSession,owner=googleOwner,prior=calendarPreference();
+  let legacy=false;
+  try{
+    const status=await calendarBackend('status');
+    if(!status.connected){legacy=true;return;}
+    acceptCalendarToken(await calendarBackend('refresh'));
+    const list=await googleList('users/me/calendarList',{maxResults:'250'});
+    if(session!==googleSession||owner!==googleOwner)return;
+    googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
+    googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
+  }catch(e){if(session===googleSession&&owner===googleOwner){googleDisconnect(false);googleMessage=e.message;}}
+  finally{googleRestoring=false;if(legacy&&session===googleSession&&owner===googleOwner)await googleRestoreLegacy();if(cloudReady&&(page==='Calendar'||page==='Home'))render();}
+}
+async function googleCalendarDisconnect(){
+  if(CALENDAR_BACKEND_ENABLED){
+    try{await calendarBackend('disconnect');}catch(e){googleMessage='Unable to disconnect saved Calendar authorization: '+e.message;render();return;}
+  }
+  googleDisconnect();render();
+}
+function googleConnectPersistent(){
+  if(!cloudReady||!googleOwner||googleConnecting)return;
+  if(!window.google?.accounts?.oauth2){googleMessage='Google sign-in library unavailable. Refresh and try again.';render();return;}
+  const session=++googleSession,owner=googleOwner,prior=calendarPreference();googleConnecting=true;
+  const client=google.accounts.oauth2.initCodeClient({client_id:PERSISTENT_CALENDAR_CLIENT_ID,scope:'openid email '+googleScopes,ux_mode:'popup',login_hint:googleAccountHint||undefined,select_account:true,callback:async response=>{
+    if(session!==googleSession||owner!==googleOwner||!cloudReady)return;
+    try{
+      if(response.error||!response.code)throw Error(response.error||'Authorization was not granted.');
+      acceptCalendarToken(await calendarBackend('connect',{code:response.code}));
+      const list=await googleList('users/me/calendarList',{maxResults:'250'});
+      if(session!==googleSession||owner!==googleOwner)return;
+      googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
+      googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
+    }catch(e){if(session===googleSession&&owner===googleOwner){googleMessage=e.message;render();}}
+    finally{if(session===googleSession&&owner===googleOwner){googleConnecting=false;render();}}
+  },error_callback:e=>{if(session===googleSession&&owner===googleOwner){googleConnecting=false;googleMessage=e.type||'Authorization failed';render();}}});
+  try{client.requestCode();}catch(e){googleConnecting=false;googleMessage='Unable to open Google authorization.';render();}
+}
+setInterval(()=>{if(CALENDAR_BACKEND_ENABLED&&cloudReady&&googlePersistent&&googleToken&&!document.hidden&&Date.now()>=googleExpiry-60000)googleRenew().catch(e=>{googleMessage=e.message;});},30000);
 const calendarSessionKey='myLifeDashboard.calendarSession.v1';
 let googleRestoring=false,googleConnecting=false;
 const calendarPreferencePrefix='myLifeDashboard.calendarPreference.v1.';
@@ -2286,11 +2360,13 @@ function calendarSaved(){
 function googleStore(){
   if(!googleOwner||!googleToken||calendarPreference()?.enabled===false)return;
   rememberCalendar(true);
+  if(googlePersistent)return;
   const value=JSON.stringify({owner:googleOwner,token:googleToken,expiry:googleExpiry,visible:googleCalendars.length?[...googleVisible]:null});
   try{localStorage.setItem(calendarSessionKey,value);sessionStorage.removeItem(calendarSessionKey);}catch(e){try{sessionStorage.setItem(calendarSessionKey,value);}catch(e){}}
 }
 function googleForget(){for(const type of ['localStorage','sessionStorage'])try{const s=JSON.parse(window[type].getItem(calendarSessionKey)||'null');if(!s||s.owner===googleOwner)window[type].removeItem(calendarSessionKey);}catch(e){}}
-async function googleRestore(){
+async function googleRestore(){return CALENDAR_BACKEND_ENABLED?googleRestorePersistent():googleRestoreLegacy();}
+async function googleRestoreLegacy(){
   if(googleRestoring||googleConnecting||googleToken||!cloudReady||!googleOwner)return;
   const pref=calendarPreference();if(pref?.enabled===false)return;
   const stored=calendarSaved();
@@ -2318,15 +2394,17 @@ async function googleRestore(){
 const googleScopes='https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendars';
 function googleDisconnect(revoke=true){
   resetHomeAgenda();resetEventSearch();
-  const token=googleToken;googleConnecting=false;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
+  const token=googleToken;googlePersistent=false;googleRenewJob=null;googleRestoreAfter=0;googleConnecting=false;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
   if(revoke){rememberCalendar(false);googleForget();}
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
 async function googleRequest(path,options={}){
+  if(googlePersistent&&Date.now()>=googleExpiry-60000)await googleRenew();
   const requestSession=googleSession,requestToken=googleToken;
   if(!googleToken||Date.now()>=googleExpiry){googleForget();googleDisconnect(false);throw Error('Calendar authorization expired. Reconnect Google Calendar.');}
   const response=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+googleToken,'Content-Type':'application/json',...(options.headers||{})}});
-  if(requestSession!==googleSession||requestToken!==googleToken)throw Error('Calendar connection changed during request. Retry validation.');
+  if(requestSession!==googleSession)throw Error('Calendar connection changed during request. Retry validation.');
+  if(response.status===401&&googlePersistent){if(requestToken===googleToken)await googleRenew(true);if(requestSession!==googleSession)throw Error('Calendar connection changed.');const retry=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+googleToken,'Content-Type':'application/json',...(options.headers||{})}});if(requestSession!==googleSession)throw Error('Calendar connection changed.');if(!retry.ok)throw Error('Google Calendar request failed ('+retry.status+').');return retry.status===204?null:retry.json();}
   if(response.status===401){googleForget();googleDisconnect(false);googleMessage='Calendar authorization expired. Reconnect Google Calendar.';if(page==='Calendar'||page==='Home')render();throw Error(googleMessage);}
   if(response.status===403)throw Error('Google Calendar permission denied (403). Check calendar write access and authorization scopes.');
   if(!response.ok)throw Error('Google Calendar request failed ('+response.status+').');
@@ -2338,6 +2416,7 @@ async function googleList(path,params){
   return items;
 }
 function googleConnect(){
+  if(CALENDAR_BACKEND_ENABLED)return googleConnectPersistent();
   if(!cloudReady||!googleOwner||googleConnecting)return;
   if(!window.google?.accounts?.oauth2){googleMessage='Google sign-in library unavailable. Refresh and try again.';render();return;}
   const session=++googleSession,owner=googleOwner,prior=calendarPreference();googleConnecting=true;
@@ -2353,6 +2432,7 @@ function googleConnect(){
 }
 async function googleRefresh(){
   if(!googleToken)return;
+  if(googlePersistent&&Date.now()>=googleExpiry-60000){try{await googleRenew();}catch(e){googleMessage=e.message;if(page==='Calendar')render();return;}}
   if(Date.now()>=googleExpiry){googleForget();googleDisconnect(false);googleMessage='Calendar authorization expired. Reconnect Google Calendar.';if(page==='Calendar')render();return;}
   const session=googleSession,seq=++googleFetchId;
   googleMessage='Loading calendar events…';if(page==='Calendar')render();
@@ -2552,7 +2632,7 @@ async function googleAction(action,index){
   if(googleBusy)return;
   try{
     if(action==='connect'){googleConnect();return;}
-    if(action==='disconnect'){googleDisconnect();render();return;}
+    if(action==='disconnect'){googleCalendarDisconnect();return;}
     if(action==='refresh'){await googleRefresh();return;}
     if(action==='cancel'){googleEdit=null;render();return;}
     if(action==='edit'){const a=typeof index==='object'?index:googleEvents[Number(index)];if(!a?.editable||!googleToken)return;const scope=a.raw?.recurringEventId?recurringScope():'this';if(!scope)return;googleEdit=a.raw?.recurringEventId?await recurrenceTarget(a,scope):a;render();return;}
@@ -3149,7 +3229,7 @@ function sdBind(root){
 const sdDepartPalette={'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
 let sdPlanBusy=false,sdPlanNext=0,sdPlanStatus='Not yet planned',sdPlanOwner='',sdPlanChecks=new Map();
 function sdPlanInterval(ms){return ms>10800000?Infinity:ms>3600000?900000:ms>1800000?300000:ms>900000?120000:60000;}
-function sdPlanSettings(s){const writable=googleCalendars.filter(x=>['owner','writer'].includes(x.accessRole));const check=(k,label)=>'<label class="sd-check"><input type="checkbox" name="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>';return card('Automatic departure events','<form id="sdPlanSettings">'+check('autoDepart','Automatically plan journeys for the next 7 days')+'<label>Home location<select name="departHome">'+sdOptions([['','Saved Home / default favourite'],...s.favourites.map(x=>[x.id,x.name])],s.departHome)+'</select></label><label>Save to<select name="departTarget">'+sdOptions([['local','MyLife Calendar only'],['google','Google Calendar']],s.departTarget)+'</select></label><label>Google destination calendar<select name="departCalendar">'+sdOptions([['','Choose calendar'],...writable.map(x=>[x.id,x.summary])],s.departCalendar)+'</select></label><button type="button" class="secondary" id="sdCreateCalendar">Create / use Smart Depart calendar</button><label>Event colour<select name="departColor">'+sdOptions(Object.keys(sdDepartPalette).map(k=>[k,['Lavender','Green','Purple','Pink','Yellow','Orange','Blue','Grey','Dark blue','Dark green','Red'][Number(k)-1]]),s.departColor)+'</select></label>'+check('departGPS','Same-day GPS and traffic adjustments')+check('departGroup','Group events at the same location')+'<button>Save automatic planning settings</button> <button type="button" class="secondary" id="sdPlanNow">Plan now</button><p class="muted" data-sd-plan-status>'+esc(sdPlanStatus)+'</p><p class="muted">Planning uses Home or a preceding event location; GPS affects only the next journey today. Local calendar location/notes must contain an address or saved name. Google calendars require a connection. No guests are added.</p></form>');}
+function sdPlanSettings(s){const writable=googleCalendars.filter(x=>['owner','writer'].includes(x.accessRole));const check=(k,label)=>'<label class="sd-check"><input type="checkbox" name="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>';return card('Automatic departure events','<form id="sdPlanSettings">'+check('autoDepart','Automatically plan journeys for the next 7 days')+'<label>Home location<select name="departHome">'+sdOptions([['','Saved Home / default favourite'],...s.favourites.map(x=>[x.id,x.name])],s.departHome)+'</select></label><label>Save to<select name="departTarget">'+sdOptions([['local','MyLife Calendar only'],['google','Google Calendar']],s.departTarget)+'</select></label><label>Google destination calendar<select name="departCalendar">'+sdOptions([['','Choose calendar'],...writable.map(x=>[x.id,x.summary])],s.departCalendar)+'</select></label><button type="button" class="secondary" id="sdCreateCalendar">Create / use Smart Depart calendar</button><label>MyLife-only event colour (Google events use their calendar default)<select name="departColor">'+sdOptions(Object.keys(sdDepartPalette).map(k=>[k,['Lavender','Green','Purple','Pink','Yellow','Orange','Blue','Grey','Dark blue','Dark green','Red'][Number(k)-1]]),s.departColor)+'</select></label>'+check('departGPS','Same-day GPS and traffic adjustments')+check('departGroup','Group events at the same location')+'<button>Save automatic planning settings</button> <button type="button" class="secondary" id="sdPlanNow">Plan now</button><p class="muted" data-sd-plan-status>'+esc(sdPlanStatus)+'</p><p class="muted">Planning uses Home or a preceding event location; GPS affects only the next journey today. Local calendar location/notes must contain an address or saved name. Google calendars require a connection. No guests are added.</p></form>');}
 function sdBindPlan(root){const f=root.querySelector('#sdPlanSettings');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f),s=sdSettings(),was=s.autoDepart;const target=String(d.get('departTarget')),cal=String(d.get('departCalendar'));if(d.has('autoDepart')&&target==='google'&&!googleCalendars.some(x=>x.id===cal&&['owner','writer'].includes(x.accessRole))){notify('Choose a writable Google calendar first.');return;}if(d.has('autoDepart')&&(!was||s.departTarget!==target||s.departCalendar!==cal)&&!confirm('Enable automatic creation and updating of departure events for the next seven days?'))return;const clean=was&&!d.has('autoDepart')&&confirm('Remove future automatically generated departure events? Original appointments will not be changed.');if(clean){try{await sdPlanCleanup(s);}catch(err){notify(err.message);return;}}Object.assign(s,{autoDepart:d.has('autoDepart'),departHome:String(d.get('departHome')),departTarget:target,departCalendar:cal,departColor:String(d.get('departColor')),departGPS:d.has('departGPS'),departGroup:d.has('departGroup')});sdSave(s);sdPlanNext=0;if(s.autoDepart)sdPlanTick();};root.querySelector('#sdPlanNow').onclick=()=>{sdPlanNext=0;sdPlanTick();};root.querySelector('#sdCreateCalendar').onclick=async()=>{try{if(!googleToken)throw Error('Connect Google Calendar first.');let cal=googleCalendars.find(x=>x.summary==='Smart Depart'&&x.accessRole==='owner');if(!cal){if(!confirm('Create a dedicated Google Calendar named Smart Depart?'))return;cal=await googleRequest('calendars',{method:'POST',body:JSON.stringify({summary:'Smart Depart',timeZone:'America/Toronto'})});}googleCalendars=await googleList('users/me/calendarList',{maxResults:'250'});googleVisible.add(cal.id);googleStore();const s=sdSettings();s.departCalendar=cal.id;s.departTarget='google';sdSave(s);notify('Smart Depart calendar selected.');}catch(e){notify(e.message+' Reconnect Google Calendar if permission is missing.');}};}
 function sdPlanHome(s){return s.favourites.find(x=>x.id===s.departHome)||s.favourites.find(x=>sdNormAddress(x.name)==='home')||s.favourites.find(x=>x.id===s.defaultId);}
 function sdPlanStamp(t){const p=easternParts(new Date(t));return p.date+'T'+p.time;}
@@ -3161,12 +3241,12 @@ async function sdPlanGoogleRows(s,from,to){if(!googleToken||Date.now()>=googleEx
 async function sdPlanGenerated(s,from,to){if(s.departTarget==='local')return state.calendar.filter(x=>x.sdGenerated&&x.sdSourceStart>=from&&x.sdSourceStart<to).map(x=>({id:x.id,key:x.sdSource,signature:x.sdSignature,leave:Date.parse(easternInstant(x.date+'T'+x.time)),sourceStart:x.sdSourceStart,origin:x.sdOrigin,updated:x.sdUpdated||0,color:x.color}));if(!googleToken||!s.departCalendar)throw Error('Connect and select a Google destination calendar.');const rows=await googleList('calendars/'+encodeURIComponent(s.departCalendar)+'/events',{privateExtendedProperty:'mylifeDepart=1',singleEvents:'true',maxResults:'250'});return rows.filter(x=>x.status!=='cancelled'&&x.extendedProperties?.private?.mylifeDepart==='1').map(x=>{const p=x.extendedProperties.private;return {id:x.id,key:p.source,signature:p.signature,leave:Date.parse(x.start?.dateTime),sourceStart:Number(p.sourceStart),origin:p.origin,updated:Number(p.updated)||0,color:x.colorId||'',etag:x.etag};}).filter(x=>x.sourceStart>=from&&x.sourceStart<to);}
 async function sdPlanDelete(s,x){if(s.departTarget==='local'){state.calendar=state.calendar.filter(a=>!(a.sdGenerated&&a.id===x.id));save();}else await googleRequest(googleEventPath(s.departCalendar,x.id)+'?sendUpdates=none',{method:'DELETE',headers:x.etag?{'If-Match':x.etag}:{}});}
 async function sdPlanCleanup(s){const now=Date.now(),rows=await sdPlanGenerated(s,now,now+8*86400000);for(const x of rows)if(x.leave>=now)await sdPlanDelete(s,x);if(s.departTarget==='google')await googleRefresh();}
-async function sdPlanRecolor(s,x){if(s.departTarget==='local'){const row=state.calendar.find(a=>a.sdGenerated&&a.id===x.id);if(row){row.color=sdDepartPalette[s.departColor];save();}}else{await googleRequest(googleEventPath(s.departCalendar,x.id)+'?sendUpdates=none',{method:'PATCH',headers:x.etag?{'If-Match':x.etag}:{},body:JSON.stringify({colorId:String(s.departColor)})});}}
-async function sdPlanWrite(s,e,old,signature,origin,leave,end){const id=old?.id||await sdPlanId(e.key),p=easternParts(new Date(leave)),q=easternParts(new Date(end)),title='Leave at '+timeLabel(p.time)+' for '+e.name,meta={source:e.key,signature,sourceStart:String(e.start),origin,updated:String(Date.now())};if(s.departTarget==='local'){const row={id,title,date:p.date,time:p.time,endTime:q.time,endDate:q.date,notes:'',description:'Automatically planned by Smart Depart. Estimated departure; check live conditions.',color:sdDepartPalette[s.departColor],sdGenerated:true,sdSource:e.key,sdSourceStart:e.start,sdSignature:signature,sdOrigin:origin,sdUpdated:Date.now()};state.calendar=[...state.calendar.filter(x=>x.id!==id),row];save();}else{const body={summary:title,start:{dateTime:new Date(leave).toISOString()},end:{dateTime:new Date(end).toISOString()},description:'Automatically planned by Smart Depart. Estimated departure; check live conditions.',colorId:String(s.departColor),extendedProperties:{private:{mylifeDepart:'1',...meta}}};await googleRequest(googleEventPath(s.departCalendar,old?id:undefined)+'?sendUpdates=none',{method:old?'PATCH':'POST',headers:old?.etag?{'If-Match':old.etag}:{},body:JSON.stringify(old?body:{...body,id})});}}
-async function sdPlanTick(){const now=Date.now(),s=sdSettings();if(sdPlanOwner!==googleOwner){sdPlanOwner=googleOwner;sdPlanNext=0;sdPlanChecks.clear();}if(sdPlanBusy||now<sdPlanNext||!s.autoDepart||!sdActive()||document.hidden)return;sdPlanBusy=true;sdPlanNext=now+300000;const owner=googleOwner,session=googleSession,guard=()=>cloudReady&&owner===googleOwner&&session===googleSession&&sdSettings().autoDepart&&sdSettings().departTarget===s.departTarget&&sdSettings().departCalendar===s.departCalendar;let changed=false;try{const home=sdPlanHome(s);if(!home)throw Error('Save a Home favourite or select your home location first.');const from=Date.parse(easternInstant(easternToday()+'T00:00')),to=now+7*86400000,googleRows=await sdPlanGoogleRows(s,from,to),localRows=sdPlanLocalRows(from,to),rows=[...localRows,...(googleRows||[])].filter(sdPlanEligible).sort((a,b)=>a.start-b.start||a.key.localeCompare(b.key)),existing=await sdPlanGenerated(s,from,to),byKey=new Map(existing.map(x=>[x.key,x])),keep=new Set();if(!guard())return;let prior=null,gpsUsed=false,requests=0,nextDelay=300000;for(const [key,at] of sdPlanChecks)if(now-at>86400000)sdPlanChecks.delete(key);for(const e of rows){if(!guard())return;const sameDay=prior&&sdPlanDate(prior.start)===sdPlanDate(e.start),previous=sameDay?prior:null;prior=e;if(e.start<=now)continue;const pref=sdPref(e,s);if(pref.enabled===false||pref.departed)continue;let origin=previous&&previous.end<=e.start?previous.location:home.address;const override=s.favourites.find(x=>x.id===pref.origin);if(override)origin=override.address;const dest=sdDestination(e,s),old=byKey.get(e.key),today=sdPlanDate(e.start)===easternToday(),remaining=(old?.leave??(e.start-(Number(pref.buffer??s.buffer)+45)*60000))-now,interval=sdPlanInterval(remaining),near=today&&Number.isFinite(interval),firstNear=near&&!gpsUsed&&(!previous||previous.start<=now);let gps=null,lastCheck=old?Math.max(old.updated,sdPlanChecks.get(e.key)||0):sdPlanChecks.get(e.key)||0,due=firstNear&&s.departGPS&&now-lastCheck>=interval;if(firstNear){gpsUsed=true;if(s.departGPS){nextDelay=Math.min(nextDelay,Math.max(1000,interval-(now-lastCheck)));if(due&&!override){try{gps=await sdGPSPromise(true);}catch{}}}}if(s.departGroup&&previous&&sdSameLocation(previous.location,dest,s)&&!override){if(previous.end>now||(!gps&&!old)){continue;}if(!gps&&old){keep.add(e.key);const want=s.departTarget==='local'?sdDepartPalette[s.departColor]:String(s.departColor);if(old.color!==want&&guard()){await sdPlanRecolor(s,old);changed=true;}continue;}origin=gps;}else if(gps)origin=gps;
+async function sdPlanRecolor(s,x){if(s.departTarget==='local'){const row=state.calendar.find(a=>a.sdGenerated&&a.id===x.id);if(row){row.color=sdDepartPalette[s.departColor];save();}}else{await googleRequest(googleEventPath(s.departCalendar,x.id)+'?sendUpdates=none',{method:'PATCH',headers:x.etag?{'If-Match':x.etag}:{},body:JSON.stringify({colorId:null})});}}
+async function sdPlanWrite(s,e,old,signature,origin,leave,end){const id=old?.id||await sdPlanId(e.key),p=easternParts(new Date(leave)),q=easternParts(new Date(end)),title='Leave at '+timeLabel(p.time)+' for '+e.name,meta={source:e.key,signature,sourceStart:String(e.start),origin,updated:String(Date.now())};if(s.departTarget==='local'){const row={id,title,date:p.date,time:p.time,endTime:q.time,endDate:q.date,notes:'',description:'Automatically planned by Smart Depart. Estimated departure; check live conditions.',color:sdDepartPalette[s.departColor],sdGenerated:true,sdSource:e.key,sdSourceStart:e.start,sdSignature:signature,sdOrigin:origin,sdUpdated:Date.now()};state.calendar=[...state.calendar.filter(x=>x.id!==id),row];save();}else{const body={summary:title,start:{dateTime:new Date(leave).toISOString()},end:{dateTime:new Date(end).toISOString()},description:'Automatically planned by Smart Depart. Estimated departure; check live conditions.',...(old?{colorId:null}:{}),extendedProperties:{private:{mylifeDepart:'1',...meta}}};await googleRequest(googleEventPath(s.departCalendar,old?id:undefined)+'?sendUpdates=none',{method:old?'PATCH':'POST',headers:old?.etag?{'If-Match':old.etag}:{},body:JSON.stringify(old?body:{...body,id})});}}
+async function sdPlanTick(){const now=Date.now(),s=sdSettings();if(sdPlanOwner!==googleOwner){sdPlanOwner=googleOwner;sdPlanNext=0;sdPlanChecks.clear();}if(sdPlanBusy||now<sdPlanNext||!s.autoDepart||!sdActive()||document.hidden)return;sdPlanBusy=true;sdPlanNext=now+300000;const owner=googleOwner,session=googleSession,guard=()=>cloudReady&&owner===googleOwner&&session===googleSession&&sdSettings().autoDepart&&sdSettings().departTarget===s.departTarget&&sdSettings().departCalendar===s.departCalendar;let changed=false;try{const home=sdPlanHome(s);if(!home)throw Error('Save a Home favourite or select your home location first.');const from=Date.parse(easternInstant(easternToday()+'T00:00')),to=now+7*86400000,googleRows=await sdPlanGoogleRows(s,from,to),localRows=sdPlanLocalRows(from,to),rows=[...localRows,...(googleRows||[])].filter(sdPlanEligible).sort((a,b)=>a.start-b.start||a.key.localeCompare(b.key)),existing=await sdPlanGenerated(s,from,to),byKey=new Map(existing.map(x=>[x.key,x])),keep=new Set();if(!guard())return;let prior=null,gpsUsed=false,requests=0,nextDelay=300000;for(const [key,at] of sdPlanChecks)if(now-at>86400000)sdPlanChecks.delete(key);for(const e of rows){if(!guard())return;const sameDay=prior&&sdPlanDate(prior.start)===sdPlanDate(e.start),previous=sameDay?prior:null;prior=e;if(e.start<=now)continue;const pref=sdPref(e,s);if(pref.enabled===false||pref.departed)continue;let origin=previous&&previous.end<=e.start?previous.location:home.address;const override=s.favourites.find(x=>x.id===pref.origin);if(override)origin=override.address;const dest=sdDestination(e,s),old=byKey.get(e.key),today=sdPlanDate(e.start)===easternToday(),remaining=(old?.leave??(e.start-(Number(pref.buffer??s.buffer)+45)*60000))-now,interval=sdPlanInterval(remaining),near=today&&Number.isFinite(interval),firstNear=near&&!gpsUsed&&(!previous||previous.start<=now);let gps=null,lastCheck=old?Math.max(old.updated,sdPlanChecks.get(e.key)||0):sdPlanChecks.get(e.key)||0,due=firstNear&&s.departGPS&&now-lastCheck>=interval;if(firstNear){gpsUsed=true;if(s.departGPS){nextDelay=Math.min(nextDelay,Math.max(1000,interval-(now-lastCheck)));if(due&&!override){try{gps=await sdGPSPromise(true);}catch{}}}}if(s.departGroup&&previous&&sdSameLocation(previous.location,dest,s)&&!override){if(previous.end>now||(!gps&&!old)){continue;}if(!gps&&old){keep.add(e.key);const want=s.departTarget==='local'?sdDepartPalette[s.departColor]:'';if(old.color!==want&&guard()){await sdPlanRecolor(s,old);changed=true;}continue;}origin=gps;}else if(gps)origin=gps;
  if(sdSameLocation(origin,dest,s))continue;
  const baseSig=JSON.stringify([e.name,e.start,sdLocationText(dest,s),sdLocationText(override?override.address:previous&&previous.end<=e.start?previous.location:home.address,s),Number(pref.buffer??s.buffer),sdRouteModifiers(s),s.departGroup]);const sig=await sdPlanId(baseSig);const legacySig=await sdPlanId(JSON.stringify([e.name,e.start,sdLocationText(dest,s),sdLocationText(override?override.address:previous&&previous.end<=e.start?previous.location:home.address,s),Number(pref.buffer??s.buffer),sdRouteModifiers(s),s.departColor,s.departGroup]));keep.add(e.key);const live=due&&firstNear&&(!!gps||!!override);const originText=sdLocationText(origin,s),sameOrigin=old&&old.origin&&sdSameLocation(old.origin,originText,s);
- const wantColor=s.departTarget==='local'?sdDepartPalette[s.departColor]:String(s.departColor);let matching=!!old&&(old.signature===sig||old.signature===legacySig);if(old&&!matching){for(const color of Object.keys(sdDepartPalette)){const legacy=await sdPlanId(JSON.stringify([e.name,e.start,sdLocationText(dest,s),sdLocationText(override?override.address:previous&&previous.end<=e.start?previous.location:home.address,s),Number(pref.buffer??s.buffer),sdRouteModifiers(s),color,s.departGroup]));if(old.signature===legacy){matching=true;break;}}}if(old&&matching&&!live){if(old.color!==wantColor&&guard()){await sdPlanRecolor(s,old);changed=true;}continue;}
+ const wantColor=s.departTarget==='local'?sdDepartPalette[s.departColor]:'';let matching=!!old&&(old.signature===sig||old.signature===legacySig);if(old&&!matching){for(const color of Object.keys(sdDepartPalette)){const legacy=await sdPlanId(JSON.stringify([e.name,e.start,sdLocationText(dest,s),sdLocationText(override?override.address:previous&&previous.end<=e.start?previous.location:home.address,s),Number(pref.buffer??s.buffer),sdRouteModifiers(s),color,s.departGroup]));if(old.signature===legacy){matching=true;break;}}}if(old&&matching&&!live){if(old.color!==wantColor&&guard()){await sdPlanRecolor(s,old);changed=true;}continue;}
  if(requests>=8)continue;requests++;sdPlanChecks.set(e.key,now);const Route=await sdLibrary();if(!guard())return;let choices;try{const departure=live?now:Math.max(now,e.start-(Number(pref.buffer??s.buffer)+45)*60000);choices=await sdFetchTraffic(Route,origin,dest,departure,guard,false);}catch(err){sdPlanStatus='Planning paused: '+err.message;continue;}if(!guard())return;const route=choices[0];if(route.distance!=null&&route.distance<=250){keep.delete(e.key);continue;}const buffer=Number(pref.buffer??s.buffer),leave=Math.floor((e.start-route.drive-buffer*60000)/60000)*60000,end=Math.max(leave+60000,e.start-buffer*60000);if(!old||!matching||Math.abs(old.leave-leave)>=60000){await sdPlanWrite(s,e,old,sig,originText,leave,end);changed=true;}else if(old.color!==wantColor){await sdPlanRecolor(s,old);changed=true;}if(firstNear&&s.departGPS)nextDelay=Math.min(nextDelay,sdPlanInterval(leave-now));}
  if(!guard())return;for(const x of existing){if(!keep.has(x.key)&&x.sourceStart>now&&x.leave>=now&&(googleRows!==null||x.key.startsWith('local:'))){await sdPlanDelete(s,x);changed=true;}}
  sdPlanNext=Date.now()+Math.max(1000,nextDelay);sdPlanStatus='Last planned '+sdTime(Date.now())+(googleRows===null?' · Google Calendar disconnected; local events only':'')+(requests>=8?' · Remaining journeys next cycle':'');
@@ -4211,6 +4291,7 @@ function lock(msg,restoring=false){
 }
 try{
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+  calendarFirebaseToken=async()=>{const user=auth.currentUser;if(!user||user.uid!==googleOwner)throw Error('MyLife sign-in required.');return user.getIdToken();};
   sdTrafficQuotaTransaction=async key=>{if(!auth.currentUser)throw Error('Firebase sign-in required');const ref=doc(db,'smartDepartureTrafficQuota',key);return runTransaction(db,async tx=>{const snap=await tx.get(ref),n=snap.exists()?snap.data().count:0;if(!Number.isInteger(n)||n<0||n>=900)return null;tx.set(ref,{count:n+1});return n+1;});};
   $('mylifeAiOpen').onclick=async()=>{
     if(!aiAvailable()||!auth.currentUser)return;
