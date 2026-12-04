@@ -1425,7 +1425,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.18</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.19</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2262,7 +2262,7 @@ function calendarDetails(index){
 }
 
 let googleOwner='',googleAccountHint='';
-const CALENDAR_BACKEND_ENABLED=false; // Enable only after backend security verification.
+const CALENDAR_BACKEND_ENABLED=true; // Backend connectivity and invalid-credential tests passed.
 const CALENDAR_BACKEND_URL='https://northamerica-northeast2-mylife-calendar-backend.cloudfunctions.net/calendarAuth';
 const PERSISTENT_CALENDAR_CLIENT_ID='544971555964-5gs30kpp2kr34m7hl0pu1n7hq4rnipie.apps.googleusercontent.com';
 let calendarFirebaseToken=async()=>{throw Error('MyLife sign-in required.');};
@@ -2309,7 +2309,7 @@ async function googleRestorePersistent(){
     googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
     googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
   }catch(e){if(session===googleSession&&owner===googleOwner){googleDisconnect(false);googleMessage=e.message;}}
-  finally{googleRestoring=false;if(legacy&&session===googleSession&&owner===googleOwner)await googleRestoreLegacy();if(cloudReady&&(page==='Calendar'||page==='Home'))render();}
+  finally{googleRestoring=false;if(legacy&&session===googleSession&&owner===googleOwner){await googleRestoreLegacy();if(!googleToken&&calendarPreference()?.enabled!==false)googleMessage='Connect Google Calendar once to enable automatic renewal.';}if(cloudReady&&(page==='Calendar'||page==='Home'))render();}
 }
 async function googleCalendarDisconnect(){
   if(CALENDAR_BACKEND_ENABLED){
