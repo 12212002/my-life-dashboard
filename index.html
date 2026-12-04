@@ -1425,7 +1425,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.23</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.24</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3060,7 +3060,7 @@ function sdEndpoint(value){value=sdResolveLocation(value);return typeof value===
 function sdDiagnosticRequest(origin,dest){return {origin:sdEndpoint(origin),destination:sdEndpoint(dest),avoid:sdRouteModifiers(),accuracy:typeof origin==='object'?sdRuntime.gps?.accuracy??null:null};}
 function sdGoogleLink(r){if(!r?.diagnostic)return '';const d=r.diagnostic,p=new URLSearchParams({api:'1',origin:d.origin.text,destination:d.destination.text,travelmode:'driving'});if(d.origin.id)p.set('origin_place_id',d.origin.id);if(d.destination.id)p.set('destination_place_id',d.destination.id);const avoid=[d.avoid.avoidTolls?'tolls':'',d.avoid.avoidHighways?'highways':'',d.avoid.avoidFerries?'ferries':''].filter(Boolean);if(avoid.length)p.set('avoid',avoid.join(','));return 'https://www.google.com/maps/dir/?'+p.toString();}
 function sdExactDuration(ms){if(ms==null||!Number.isFinite(ms))return 'Unavailable';const sec=Math.round(ms/1000);return Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' sec';}
-function sdDiagnosticsHTML(){const r=sdMapRoutes();if(!r?.diagnostic)return '<p class="muted">Calculate a route to inspect the Google response.</p>';const d=r.diagnostic,diff=r.base==null?null:r.drive-r.base,rows=[['Detailed traffic quota',sdTrafficQuotaStatus],['Traffic colour',sdTrafficTone(r.choices?.[r.selected||0])==='var(--muted)'?'Unavailable':r.choices[r.selected||0].trafficClass],['Raw Google duration',sdExactDuration(r.drive)],['Raw baseline duration',sdExactDuration(r.base)],['Net traffic difference',diff==null?'Unavailable':(diff<0?'−':'+')+sdExactDuration(Math.abs(diff))],['GPS accuracy',d.accuracy==null?'Not available / typed origin':'±'+Math.round(d.accuracy)+' m'],['Distance',r.distance==null?'Unavailable':(r.distance/1000).toFixed(3)+' km'],['Routing mode','TRAFFIC_AWARE_OPTIMAL'],['Traffic reference',r.predictedAt?'Predicted at '+sdTime(r.predictedAt):'Leave now'],['Selected route',String((r.selected||0)+1)+' of '+(r.choices?.length||1)],['Origin',d.origin.text],['Origin Place ID',d.origin.id||'Not used'],['Destination',d.destination.text],['Destination Place ID',d.destination.id||'Not used (address text)'],['Avoidance preferences',Object.entries(d.avoid).filter(([k,v])=>v).map(([k])=>k.replace('avoid','')).join(', ')||'None'],['Last response',new Date(r.updated).toISOString()]];return '<div class="sd-diagnostic-rows">'+rows.map(([k,v])=>'<div><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><a class="sd-diagnostic-link" href="'+esc(sdGoogleLink(r))+'" target="_blank" rel="noopener noreferrer">Open journey in Google Maps ↗</a><p class="muted">Maps opens matching endpoints and supported preferences, not a locked route or future departure time. For a fair comparison use Leave now. Location details stay in this browser until you open the link.</p>';}
+function sdDiagnosticsHTML(){const r=sdMapRoutes();if(!r?.diagnostic)return '<p class="muted">Calculate a route to inspect the Google response.</p>';const d=r.diagnostic,diff=r.base==null?null:r.drive-r.base,rows=[['Detailed traffic quota',sdTrafficQuotaStatus],['Travel time range status',sdRangeDiagnostic(r)],['Optimistic prediction',r.travelRange?.values?.length===2?sdExactDuration(r.travelRange.values[0]):'Unavailable'],['Pessimistic prediction',r.travelRange?.values?.length===2?sdExactDuration(r.travelRange.values[1]):'Unavailable'],['Traffic colour',sdTrafficTone(r.choices?.[r.selected||0])==='var(--muted)'?'Unavailable':r.choices[r.selected||0].trafficClass],['Raw Google duration',sdExactDuration(r.drive)],['Raw baseline duration',sdExactDuration(r.base)],['Net traffic difference',diff==null?'Unavailable':(diff<0?'−':'+')+sdExactDuration(Math.abs(diff))],['GPS accuracy',d.accuracy==null?'Not available / typed origin':'±'+Math.round(d.accuracy)+' m'],['Distance',r.distance==null?'Unavailable':(r.distance/1000).toFixed(3)+' km'],['Routing mode','TRAFFIC_AWARE_OPTIMAL'],['Traffic reference',r.predictedAt?'Predicted at '+sdTime(r.predictedAt):'Leave now'],['Selected route',String((r.selected||0)+1)+' of '+(r.choices?.length||1)],['Origin',d.origin.text],['Origin Place ID',d.origin.id||'Not used'],['Destination',d.destination.text],['Destination Place ID',d.destination.id||'Not used (address text)'],['Avoidance preferences',Object.entries(d.avoid).filter(([k,v])=>v).map(([k])=>k.replace('avoid','')).join(', ')||'None'],['Last response',new Date(r.updated).toISOString()]];return '<div class="sd-diagnostic-rows">'+rows.map(([k,v])=>'<div><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div><a class="sd-diagnostic-link" href="'+esc(sdGoogleLink(r))+'" target="_blank" rel="noopener noreferrer">Open journey in Google Maps ↗</a><p class="muted">Maps opens matching endpoints and supported preferences, not a locked route or future departure time. For a fair comparison use Leave now. Location details stay in this browser until you open the link.</p>';}
 function sdMatchChoice(choices,previous){if(!previous)return 0;const i=previous.description?choices.findIndex(x=>x.description===previous.description):-1;return i>=0?i:0;}
 function sdDelayText(r){if(!r||r.base==null||!Number.isFinite(r.base))return 'Unavailable';const diff=r.drive-r.base;return diff>0?'+'+sdMinutes(diff):'No net increase';}
 const sdTrafficColors={NORMAL:'#269b69',SLOW:'#d97706',TRAFFIC_JAM:'#dc4444'};
@@ -3081,24 +3081,34 @@ function sdUrgencyLabel(m,stale=false){return stale?'Outdated estimate':!m?'Curr
 function sdRangeKey(origin,dest,start,buffer){const o=sdResolveLocation(origin);return JSON.stringify([typeof o==='object'?'gps:'+o.lat.toFixed(2)+','+o.lng.toFixed(2):sdNormAddress(o),sdLocationText(dest),start||0,buffer,sdRouteModifiers()]);}
 async function sdTravelRange(Route,origin,dest,start,buffer,departure,guard,old,route){
  const key=sdRangeKey(origin,dest,start,buffer),now=Date.now();
- if(old?.key===key&&now-old.at<1800000)return old;
- const range={key,at:now,departure:departure>Date.now()+60000?departure:0,values:null};
- const usage=sdUsage();if(usage.daily>sdDailyLimit()-2||usage.monthly>3998)return range;
+ if(old?.key===key&&now-old.at<(old.values?.length===2?1800000:old.retryMs||300000))return old;
+ const range={key,at:now,departure:departure>now+60000?departure:0,values:null,status:'Pending',retryMs:300000};
+ const usage=sdUsage();if(usage.daily>sdDailyLimit()-2||usage.monthly>3998){range.status='Insufficient remaining '+(usage.monthly>3998?'monthly':'daily')+' route quota (two requests required)';range.retryMs=60000;return range;}
+ let stage='Resolve endpoints';
  try{
    const waypointOrigin=await sdWaypoint(origin),waypointDest=await sdWaypoint(dest);
    const models=['OPTIMISTIC','PESSIMISTIC'],values=[];
    for(const trafficModel of models){
-     if(!guard()||document.hidden)return range;
+     if(!guard()||document.hidden){range.status='Prediction interrupted';range.retryMs=60000;return range;}
+     stage=trafficModel;
      sdReserve();
      const result=await Route.computeRoutes({origin:waypointOrigin,destination:waypointDest,travelMode:'DRIVING',routingPreference:'TRAFFIC_AWARE_OPTIMAL',routeModifiers:sdRouteModifiers(),trafficModel,computeAlternativeRoutes:false,...(range.departure>Date.now()+60000?{departureTime:new Date(range.departure)}:{}),fields:['durationMillis']});
-     if(!guard())return range;
+     if(!guard()){range.status='Journey changed';return range;}
      const duration=Number(result.routes?.[0]?.durationMillis);
-     if(!Number.isFinite(duration)||duration<=0)throw Error('Traffic model unavailable');
+     if(!Number.isFinite(duration)||duration<=0)throw Error('Google returned no valid duration');
      values.push(duration);
    }
-   range.values=values;
- }catch{}
+   range.values=values;range.status='Both Google traffic models returned valid durations';
+ }catch(e){
+   const message=String(e?.message||e||'Unknown error').replace(/AIza[\w-]+/g,'[redacted key]').replace(/([?&](?:key|token|access_token)=)[^&\s]+/gi,'$1[redacted]').slice(0,400);
+   range.status=stage+': '+message;
+ }
  return range;
+}
+function sdRangeDiagnostic(r){
+ const p=r?.travelRange;if(!p)return 'Not attempted';
+ const next=Math.max(0,Math.ceil((p.at+(p.values?.length===2?1800000:p.retryMs||300000)-Date.now())/1000));
+ return (p.status||'No response details')+' · Next eligible attempt in '+next+'s';
 }
 function sdRangeValue(r,stale=false){
  const p=r?.travelRange;
