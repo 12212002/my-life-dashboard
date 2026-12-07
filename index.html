@@ -3097,11 +3097,19 @@ function sdBindSharedUsage(root){
  button.onclick=()=>void refresh();
 }
 
+function sdBackgroundCalendarIds(s, calendars, visible){
+ if(!calendars.length)throw Error('Connect Google Calendar and load your calendar list first.');
+ const selected=calendars.filter(c=>c.id!==s.departCalendar&&String(c.summary||'').trim().toLowerCase()!=='smart depart'&&(s.calendars===null?visible.has(c.id):Array.isArray(s.calendars)&&s.calendars.includes(c.id)));
+ const ids=[...new Set(selected.map(c=>c.primary?'primary':c.id))];
+ if(ids.length>12)throw Error('Background monitoring supports up to 12 selected calendars.');
+ return ids;
+}
+
 function sdBackgroundSettingsHTML(s){
  if(!accessOwner)return '';
  const home=sdPlanHome(s);
  const origin=home?.address||'';
- return card('Background monitoring — setup preview','<p class="muted">Preview only. Automatic monitoring remains disabled until the backend is tested. Background routes currently support the primary Google calendar and a fixed saved origin; live GPS and event-specific overrides are not available while closed.</p><form id="sdBackgroundSettings"><label>Saved departure address<input name="origin" maxlength="1000" value="'+esc(origin)+'"></label><label>Arrival buffer (minutes)<input name="bufferMinutes" type="number" min="0" max="120" step="1" required value="'+esc(Math.min(120,Math.max(0,Number(s.buffer)||0)))+'"></label><label class="sd-check"><input type="checkbox" name="notificationsEnabled" '+(s.notifications?'checked':'')+'>Save notification preference</label><div class="actions"><button type="submit">Save setup (monitoring stays off)</button><button type="button" class="secondary" data-sd-background-load>Load saved setup</button></div><p class="muted" data-sd-background-status>Not checked.</p></form>');
+ return card('Background monitoring — setup preview','<p class="muted">Preview only. Automatic monitoring remains disabled until the backend is tested. Setup uses your saved eligible Google calendars (excluding the departure-event calendar) and a fixed saved origin. Save setup again after changing calendar selections. Live GPS and event-specific overrides are not available while closed.</p><form id="sdBackgroundSettings"><label>Saved departure address<input name="origin" maxlength="1000" value="'+esc(origin)+'"></label><label>Arrival buffer (minutes)<input name="bufferMinutes" type="number" min="0" max="120" step="1" required value="'+esc(Math.min(120,Math.max(0,Number(s.buffer)||0)))+'"></label><label class="sd-check"><input type="checkbox" name="notificationsEnabled" '+(s.notifications?'checked':'')+'>Save notification preference</label><div class="actions"><button type="submit">Save setup (monitoring stays off)</button><button type="button" class="secondary" data-sd-background-load>Load saved setup</button></div><p class="muted" data-sd-background-status>Not checked.</p></form>');
 }
 function sdBindBackground(root){
  const form=root.querySelector('#sdBackgroundSettings');
@@ -3119,10 +3127,10 @@ function sdBindBackground(root){
    if(saveConfig){
     const d=new FormData(form),bufferMinutes=Number(d.get('bufferMinutes'));
     if(!Number.isInteger(bufferMinutes)||bufferMinutes<0||bufferMinutes>120)throw Error('Enter an arrival buffer from 0 to 120 minutes.');
-    const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:false,origin:String(d.get('origin')||'').trim(),bufferMinutes,notificationsEnabled:d.has('notificationsEnabled')}});
+    const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:false,origin:String(d.get('origin')||'').trim(),bufferMinutes,notificationsEnabled:d.has('notificationsEnabled'),calendarIds:sdBackgroundCalendarIds(sdSettings(),googleCalendars,googleVisible)}});
     if(result.saved!==true)throw Error('Settings were not saved.');
     if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
-    status.textContent='Setup saved. Background monitoring is off.';
+    status.textContent='Setup and eligible calendars saved. Background monitoring is off.';
    }else{
     const config=await calendarBackend('getSmartDepartSettings');
     if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
