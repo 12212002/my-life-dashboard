@@ -3058,7 +3058,7 @@ const sdProtectedRoute={
    routeModifiers,trafficModel:trafficModel||null,computeAlternativeRoutes:!!computeAlternativeRoutes,
    detailed:!!extraComputations?.includes('TRAFFIC_ON_POLYLINE'),fields
   });
-  if(result.available!==true||!Array.isArray(result.routes))throw Error(result.reason==='quota-limit'?'Shared route quota reached.':'Protected routing unavailable.');
+  if(result.available!==true||!Array.isArray(result.routes))throw Error(result.reason==='quota-limit'?'Shared route quota reached.':result.reason==='detailed-quota-limit'?'Shared detailed traffic and prediction quota reached.':'Protected routing unavailable.');
   return {routes:result.routes};
  }
 };
@@ -3201,7 +3201,7 @@ let sdMapView=null,sdMapOwner='',sdMapShown=false,sdMapLoading=false,sdMapError=
 function sdMapRoutes(){return sdMode==='manual'?sdManualResult:sdRuntime.route;}
 let sdPlaceIds=new Map();
 function sdRememberPlace(address,id){if(address&&id){sdPlaceIds.set(sdNormAddress(address),String(id));if(sdPlaceIds.size>100)sdPlaceIds.delete(sdPlaceIds.keys().next().value);}}
-async function sdWaypoint(value){if(accessOwner)return sdBackendWaypoint(value);value=sdResolveLocation(value);const id=typeof value==='string'?sdPlaceIds.get(sdNormAddress(value)):null;if(!id)return value;const {Place}=await google.maps.importLibrary('places');return new Place({id});}
+async function sdWaypoint(value){return sdBackendWaypoint(value);}
 function sdEndpoint(value){value=sdResolveLocation(value);return typeof value==='string'?{text:value,id:sdPlaceIds.get(sdNormAddress(value))||''}:{text:value.lat+','+value.lng,id:''};}
 function sdDiagnosticRequest(origin,dest){return {origin:sdEndpoint(origin),destination:sdEndpoint(dest),avoid:sdRouteModifiers(),accuracy:typeof origin==='object'?sdRuntime.gps?.accuracy??null:null};}
 function sdGoogleLink(r){if(!r?.diagnostic)return '';const d=r.diagnostic,p=new URLSearchParams({api:'1',origin:d.origin.text,destination:d.destination.text,travelmode:'driving'});if(d.origin.id)p.set('origin_place_id',d.origin.id);if(d.destination.id)p.set('destination_place_id',d.destination.id);const avoid=[d.avoid.avoidTolls?'tolls':'',d.avoid.avoidHighways?'highways':'',d.avoid.avoidFerries?'ferries':''].filter(Boolean);if(avoid.length)p.set('avoid',avoid.join(','));return 'https://www.google.com/maps/dir/?'+p.toString();}
@@ -3323,7 +3323,7 @@ async function sdLibrary(){
  const key=sdKey();if(!sdActive()||!key)throw Error('Maps is not activated.');
  if(sdLoadedKey&&sdLoadedKey!==key)throw Error('Reload dashboard to use the new key.');
  if(!sdMapsPromise){sdLoadedKey=key;sdMapsPromise=new Promise((resolve,reject)=>{const script=document.createElement('script'),cb='mylifeMapsReady';const timer=setTimeout(()=>{delete window[cb];reject(Error('Maps loading timed out. Reload to retry.'));},20000);window[cb]=()=>{clearTimeout(timer);delete window[cb];resolve();};script.onerror=()=>{clearTimeout(timer);delete window[cb];reject(Error('Maps could not load. Check API setup.'));};script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&callback='+cb;script.async=true;document.head.append(script);});}
- await sdMapsPromise;return accessOwner?sdProtectedRoute:(await google.maps.importLibrary('routes')).Route;
+ await sdMapsPromise;return sdProtectedRoute;
 }
 async function sdRoute(force=false){
  const rt=sdRuntime,s=sdSettings(),e=sdEvent();if(!cloudReady||!s.enabled||!sdActive()||!googleToken||Date.now()>=googleExpiry||document.hidden||rt.busy||sdPlanBusy||!e)return;
