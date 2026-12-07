@@ -3042,6 +3042,68 @@ function vehicle(){
 
 const sdDefaults=()=>({enabled:false,buffer:15,origin:'auto',favourites:[],defaultId:'',calendars:null,events:{},early:10,notifications:false,sound:false,alarmVolume:85,avoidTolls:false,avoidHighways:false,avoidFerries:false,autoDepart:false,departTarget:'local',departCalendar:'',departColor:'6',departGPS:true,departGroup:true,departHome:''});
 const sdSettings=()=>({...sdDefaults(),...(state.smartDeparture||{})});
+
+function sdBackendWaypoint(value){
+ const p=sdResolveLocation(value);
+ if(typeof p==='object'&&p!==null)return {lat:p.lat,lng:p.lng};
+ const address=String(p||'').trim(),placeId=sdPlaceIds.get(sdNormAddress(address));
+ if(!address)throw Error('Enter a departure and destination address.');
+ return placeId?{address,placeId}:{address};
+}
+const sdProtectedRoute={
+ async computeRoutes(request){
+  const {origin,destination,departureTime,routeModifiers,trafficModel,computeAlternativeRoutes,extraComputations,fields}=request;
+  const result=await calendarBackend('computeSmartDepartDetailedRoute',{
+   origin,destination,departureTime:departureTime instanceof Date?departureTime.toISOString():null,
+   routeModifiers,trafficModel:trafficModel||null,computeAlternativeRoutes:!!computeAlternativeRoutes,
+   detailed:!!extraComputations?.includes('TRAFFIC_ON_POLYLINE'),fields
+  });
+  if(result.available!==true||!Array.isArray(result.routes))throw Error(result.reason==='quota-limit'?'Shared route quota reached.':'Protected routing unavailable.');
+  return {routes:result.routes};
+ }
+};
+function sdBackgroundSettingsHTML(s){
+ if(!accessOwner)return '';
+ const home=sdPlanHome(s);
+ const origin=home?.address||'';
+ return card('Background monitoring — setup preview','<p class="muted">Preview only. Automatic monitoring remains disabled until the backend is tested. Background routes currently support the primary Google calendar and a fixed saved origin; live GPS and event-specific overrides are not available while closed.</p><form id="sdBackgroundSettings"><label>Saved departure address<input name="origin" maxlength="1000" value="'+esc(origin)+'"></label><label>Arrival buffer (minutes)<input name="bufferMinutes" type="number" min="0" max="120" step="1" required value="'+esc(Math.min(120,Math.max(0,Number(s.buffer)||0)))+'"></label><label class="sd-check"><input type="checkbox" name="notificationsEnabled" '+(s.notifications?'checked':'')+'>Save notification preference</label><div class="actions"><button type="submit">Save setup (monitoring stays off)</button><button type="button" class="secondary" data-sd-background-load>Load saved setup</button></div><p class="muted" data-sd-background-status>Not checked.</p></form>');
+}
+function sdBindBackground(root){
+ const form=root.querySelector('#sdBackgroundSettings');
+ if(!form)return;
+ const status=form.querySelector('[data-sd-background-status]');
+ let busy=false;
+ async function run(saveConfig){
+  if(busy||!cloudReady||!accessOwner)return;
+  busy=true;
+  const owner=googleOwner,session=googleSession;
+  const buttons=[...form.querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);
+  status.textContent='Working…';
+  try{
+   if(saveConfig){
+    const d=new FormData(form),bufferMinutes=Number(d.get('bufferMinutes'));
+    if(!Number.isInteger(bufferMinutes)||bufferMinutes<0||bufferMinutes>120)throw Error('Enter an arrival buffer from 0 to 120 minutes.');
+    const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:false,origin:String(d.get('origin')||'').trim(),bufferMinutes,notificationsEnabled:d.has('notificationsEnabled')}});
+    if(result.saved!==true)throw Error('Settings were not saved.');
+    if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
+    status.textContent='Setup saved. Background monitoring is off.';
+   }else{
+    const config=await calendarBackend('getSmartDepartSettings');
+    if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
+    form.elements.namedItem('origin').value=config.origin||'';
+    form.elements.namedItem('bufferMinutes').value=config.bufferMinutes??0;
+    form.elements.namedItem('notificationsEnabled').checked=config.notificationsEnabled===true;
+    status.textContent=config.enabled===true?'Server reports monitoring enabled. Save setup to disable it.':'Saved setup loaded. Monitoring is off.';
+   }
+  }catch(error){
+   if(owner===googleOwner&&session===googleSession&&form.isConnected)status.textContent=String(error.message||error).slice(0,240);
+  }finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+ }
+ form.onsubmit=e=>{e.preventDefault();void run(true);};
+ form.querySelector('[data-sd-background-load]').onclick=()=>void run(false);
+}
+
 function sdRouteModifiers(s=sdSettings()){return {avoidTolls:!!s.avoidTolls,avoidHighways:!!s.avoidHighways,avoidFerries:!!s.avoidFerries};}
 function sdAvoidOptions(s=sdSettings()){return '<div class="sd-avoid"><strong>Route options</strong>'+[['avoidTolls','Avoid tolls'],['avoidHighways','Avoid highways'],['avoidFerries','Avoid ferries']].map(([k,v])=>'<label class="sd-check"><input type="checkbox" data-sd-avoid="'+k+'" '+(s[k]?'checked':'')+'>'+v+'</label>').join('')+'<small class="muted">Google Maps avoids these where reasonable; alternatives are not guaranteed.</small></div>';}
 const sdNew=()=>({owner:googleOwner,session:googleSession,rows:[],loaded:0,busy:false,route:null,status:'Not monitoring',selected:'',gps:null,alerts:new Set(),next:0,revision:0});
@@ -3071,7 +3133,7 @@ let sdMapView=null,sdMapOwner='',sdMapShown=false,sdMapLoading=false,sdMapError=
 function sdMapRoutes(){return sdMode==='manual'?sdManualResult:sdRuntime.route;}
 let sdPlaceIds=new Map();
 function sdRememberPlace(address,id){if(address&&id){sdPlaceIds.set(sdNormAddress(address),String(id));if(sdPlaceIds.size>100)sdPlaceIds.delete(sdPlaceIds.keys().next().value);}}
-async function sdWaypoint(value){value=sdResolveLocation(value);const id=typeof value==='string'?sdPlaceIds.get(sdNormAddress(value)):null;if(!id)return value;const {Place}=await google.maps.importLibrary('places');return new Place({id});}
+async function sdWaypoint(value){if(accessOwner)return sdBackendWaypoint(value);value=sdResolveLocation(value);const id=typeof value==='string'?sdPlaceIds.get(sdNormAddress(value)):null;if(!id)return value;const {Place}=await google.maps.importLibrary('places');return new Place({id});}
 function sdEndpoint(value){value=sdResolveLocation(value);return typeof value==='string'?{text:value,id:sdPlaceIds.get(sdNormAddress(value))||''}:{text:value.lat+','+value.lng,id:''};}
 function sdDiagnosticRequest(origin,dest){return {origin:sdEndpoint(origin),destination:sdEndpoint(dest),avoid:sdRouteModifiers(),accuracy:typeof origin==='object'?sdRuntime.gps?.accuracy??null:null};}
 function sdGoogleLink(r){if(!r?.diagnostic)return '';const d=r.diagnostic,p=new URLSearchParams({api:'1',origin:d.origin.text,destination:d.destination.text,travelmode:'driving'});if(d.origin.id)p.set('origin_place_id',d.origin.id);if(d.destination.id)p.set('destination_place_id',d.destination.id);const avoid=[d.avoid.avoidTolls?'tolls':'',d.avoid.avoidHighways?'highways':'',d.avoid.avoidFerries?'ferries':''].filter(Boolean);if(avoid.length)p.set('avoid',avoid.join(','));return 'https://www.google.com/maps/dir/?'+p.toString();}
@@ -3193,7 +3255,7 @@ async function sdLibrary(){
  const key=sdKey();if(!sdActive()||!key)throw Error('Maps is not activated.');
  if(sdLoadedKey&&sdLoadedKey!==key)throw Error('Reload dashboard to use the new key.');
  if(!sdMapsPromise){sdLoadedKey=key;sdMapsPromise=new Promise((resolve,reject)=>{const script=document.createElement('script'),cb='mylifeMapsReady';const timer=setTimeout(()=>{delete window[cb];reject(Error('Maps loading timed out. Reload to retry.'));},20000);window[cb]=()=>{clearTimeout(timer);delete window[cb];resolve();};script.onerror=()=>{clearTimeout(timer);delete window[cb];reject(Error('Maps could not load. Check API setup.'));};script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&callback='+cb;script.async=true;document.head.append(script);});}
- await sdMapsPromise;return (await google.maps.importLibrary('routes')).Route;
+ await sdMapsPromise;return accessOwner?sdProtectedRoute:(await google.maps.importLibrary('routes')).Route;
 }
 async function sdRoute(force=false){
  const rt=sdRuntime,s=sdSettings(),e=sdEvent();if(!cloudReady||!s.enabled||!sdActive()||!googleToken||Date.now()>=googleExpiry||document.hidden||rt.busy||sdPlanBusy||!e)return;
@@ -3281,7 +3343,7 @@ function smartDeparture(){
  const form=cards[3]?.querySelector('form');let grouped='';
  if(form){const alerts=document.createElement('div'),prefs=document.createElement('div'),cal=document.createElement('div');let calendarFields=false;for(const node of [...form.children]){if(node.tagName==='H3'){calendarFields=true;continue;}if(node.tagName==='BUTTON')continue;if(node.classList.contains('formgrid')){for(const label of [...node.children]){(label.querySelector('[name="early"]')?alerts:prefs).append(label);}continue;}const name=node.querySelector('input')?.name;(calendarFields?cal:['sound','notifications'].includes(name)?alerts:prefs).append(node);}
  grouped='<form id="sdSettings">'+sd28Section('alerts','Alerts &amp; sound','Early warning, audible alarm and browser notifications',alerts.innerHTML+'<label>Alarm volume <output id="sdAlarmVolumeLabel">'+sdAlarmVolume(s.alarmVolume)+'%</output><input type="range" name="alarmVolume" min="10" max="100" step="5" value="'+sdAlarmVolume(s.alarmVolume)+'"></label><p class="muted">15-second alarm · iPhone playback mode where supported. Device media volume still controls maximum loudness.</p><div class="actions"><button type="button" class="secondary" data-sd="permission">Enable sound / notifications</button><button type="button" class="secondary" data-sd="testalarm">Test alarm</button></div><p class="muted">Sound and in-app messages work while MyLife is open. Browser notifications depend on device permissions. SMS and email delivery are not configured.</p>'+ (accessOwner?'<div class="sd28-section-body"><strong>Background push — test setup</strong><p class="muted">Register this device to test push delivery. Only the most recently registered device receives tests. Automatic departure notifications are not active yet.</p><div class="actions"><button type="button" class="secondary" data-sd-push="register">Register this device</button><button type="button" class="secondary" data-sd-push="test">Send test notification</button></div><p class="muted" data-sd-push-status>'+esc(sdPushStatus)+'</p></div>':''))+sd28Section('preferences','Departure preferences','Monitoring, default location and arrival buffer',prefs.innerHTML+sdAvoidOptions(s))+sd28Section('calendars','Monitored calendars','Choose calendars to include',cal.innerHTML)+'<button class="sd28-save">Save monitoring settings</button></form>';}
- return '<div class="sd28">'+tabs+'<div data-sd-refresh-status>'+sd28RefreshHTML()+'</div><div data-sd-alert-banner>'+sdAlertBanner()+'</div>'+grouped+sd28Section('planning','Calendar integration','Automatic departure events and calendar selection',sdPlanSettings(s))+sd28Section('advanced','Advanced settings','API usage and limits',(accessOwner?card('Google Maps integration','<p class="muted">Shared configuration · '+(sdKey()?'Active':'Awaiting owner activation')+'</p><p>All approved users share the project quotas. Browser-local counters are supplementary.</p><p class="muted">Local routing usage: '+sdUsage().daily+' / '+sdDailyLimit()+' today · '+sdUsage().monthly+' / 4,000 this month.</p><form id="sdDailyLimitForm"><label>Daily route request limit<input type="number" name="dailyLimit" min="120" max="4000" step="1" required value="'+sdDailyLimit()+'"></label><button>Save daily limit</button><p class="muted">Owner only. Default: 120. Monthly route limit remains 4,000; detailed traffic limit remains 900. Usage counters are not reset.</p></form>'):''))+'</div>';
+ return '<div class="sd28">'+tabs+'<div data-sd-refresh-status>'+sd28RefreshHTML()+'</div><div data-sd-alert-banner>'+sdAlertBanner()+'</div>'+grouped+sdBackgroundSettingsHTML(s)+sd28Section('planning','Calendar integration','Automatic departure events and calendar selection',sdPlanSettings(s))+sd28Section('advanced','Advanced settings','API usage and limits',(accessOwner?card('Google Maps integration','<p class="muted">Shared configuration · '+(sdKey()?'Active':'Awaiting owner activation')+'</p><p>All approved users share the project quotas. Browser-local counters are supplementary.</p><p class="muted">Local routing usage: '+sdUsage().daily+' / '+sdDailyLimit()+' today · '+sdUsage().monthly+' / 4,000 this month.</p><form id="sdDailyLimitForm"><label>Daily route request limit<input type="number" name="dailyLimit" min="120" max="4000" step="1" required value="'+sdDailyLimit()+'"></label><button>Save daily limit</button><p class="muted">Owner only. Default: 120. Monthly route limit remains 4,000; detailed traffic limit remains 900. Usage counters are not reset.</p></form>'):''))+'</div>';
  }
  const icon=(type)=>type==='origin'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
  const dest=sdManualDest,manual='<form id="sdManualForm" class="sd-preview-form">'+choices+'<div class="sd-preview-line"><span class="sd-preview-icon sd-blue">'+icon('origin')+'</span><button type="button" class="sd-preview-origin sd-ref-pill" id="sdOriginToggle"><span>'+esc(sdManualOrigin||'My location')+'</span><span class="sd-chevron">⌄</span></button></div>'+(sdOriginEdit?'<div class="sd-preview-indent"><div class="sd-address-row"><input id="sdManualOrigin" list="sdManualFavourites" placeholder="Enter departure address" value="'+esc(sdManualOrigin)+'">'+sdStarHTML(sdManualOrigin)+'</div><button type="button" class="secondary" id="sdResetOrigin">Use my current location</button></div>':'')+'<div class="sd-preview-line"><span class="sd-preview-icon sd-red">'+icon('destination')+'</span><div class="sd-address-row sd-preview-dest sd-clean-destination"><input id="sdManualDest" aria-label="Destination" list="sdManualFavourites" placeholder="Enter destination address" value="'+esc(dest)+'" required>'+sdStarHTML(dest)+'</div></div><label class="sd-preview-date">Arrival date &amp; time (optional — leave blank for Leave now)<input id="sdManualAt" type="datetime-local" value="'+esc(sdManualAt)+'"></label><label class="sd-ref-control">Arrival buffer (minutes)<input id="sdManualBuffer" type="number" min="0" max="180" value="'+esc(sdManualBuffer??s.buffer)+'"></label><button class="sd-preview-calculate sd-ref-pill" type="submit" '+(!sdKey()?'disabled':'')+'>Calculate live driving time</button>'+(e?'<button type="button" class="secondary sd-preview-event" id="sdUseEvent">Use calendar event</button>':'')+'</form><details class="sd-preview-options"><summary>Route options</summary>'+sdAvoidOptions(s)+'</details>'+sdMapHTML()+'<div data-sd-manual-result>'+sdManualHTML()+'</div>';
@@ -3293,6 +3355,7 @@ async function sdPushInit(){if(sdPushMessaging)return sdPushMessaging;const [app
 function sdPushStatusPaint(){const el=document.querySelector('[data-sd-push-status]');if(el)el.textContent=sdPushStatus;document.querySelectorAll('[data-sd-push]').forEach(b=>b.disabled=sdPushBusy);}
 async function sdPushAction(action){if(sdPushBusy||!cloudReady||!accessOwner)return;sdPushBusy=true;sdPushStatus='Working…';sdPushStatusPaint();try{if(action==='register'){if(!('Notification' in window)||!('serviceWorker' in navigator))throw Error('Open MyLife as a Home Screen web app on iPhone.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission not granted.');const {messaging,msgSDK}=await sdPushInit();const registration=await navigator.serviceWorker.register('./smart-depart-push-sw.js',{scope:'./'});await navigator.serviceWorker.ready;const token=await msgSDK.getToken(messaging,{serviceWorkerRegistration:registration,vapidKey:'BPPpf7VEgHTwQW1slE63GgZRpnOXRZQWdmNKIKNafNi0qGm0nYLuJjhcN4gqazw6lj_cvCH-PuUgbinZptmm73c'});if(!token)throw Error('No notification token returned.');await calendarBackend('registerDevice',{token});sdPushStatus='This device is registered. Test delivery next.';}else{await sdPushInit();await calendarBackend('testNotification');sdPushStatus='Test accepted by Firebase. Check the registered device.';}}catch(e){sdPushStatus=String(e.message||e).slice(0,240);}finally{sdPushBusy=false;sdPushStatusPaint();notify(sdPushStatus);}}
 function sdBind(root){
+ sdBindBackground(root);
  root.querySelectorAll('[data-sd-push]').forEach(b=>b.onclick=()=>sdPushAction(b.dataset.sdPush));
  root.querySelectorAll('[data-sd-section]').forEach(el=>el.addEventListener('toggle',()=>{if(el.open)sd28Open.add(el.dataset.sdSection);else sd28Open.delete(el.dataset.sdSection);}));
 
