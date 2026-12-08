@@ -1434,7 +1434,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.39-preview</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.40-preview</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1979,58 +1979,82 @@ function finance(){
 }
 const forecastCases=['Best','Average','Worst'];
 const forecastColors={Best:'#16a34a',Average:'#3b82f6',Worst:'#ef4444'};
+// Forecasts are read-only: known occurrences take precedence over inferred cash flows.
+function fcMean(v){return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;}
+function fcWeighted(v,decay){let w=0,t=0;v.forEach((x,i)=>{const z=decay**(v.length-1-i);w+=z;t+=x*z;});return w?t/w:0;}
+function fcQuantile(v,q){if(!v.length)return 0;const a=[...v].sort((x,y)=>x-y),i=(a.length-1)*q,j=Math.floor(i);return a[j]+(a[Math.min(j+1,a.length-1)]-a[j])*(i-j);}
+function fcCandidates(v,seasonal){return {All:fcMean(v),Recent:fcWeighted(v,.72),Fast:fcWeighted(v,.35),Latest:v.at(-1)||0,...(seasonal&&v.length>=24?{Seasonal:fcMean(v.filter((_,i)=>(v.length-i)%12===0))}:{})};}
+function fcModel(v,seasonal=false){
+ if(!v.length)return {value:0,low:0,high:0,method:'Insufficient data',error:null,n:0};
+ const p=fcCandidates(v,seasonal),names=Object.keys(p),scores=Object.fromEntries(names.map(k=>[k,{loss:0,w:0,n:0}]));
+ for(let i=Math.max(2,v.length-24);i<v.length;i++){const z=fcCandidates(v.slice(0,i),seasonal),w=.88**(v.length-1-i);for(const k of names)if(k in z){scores[k].loss+=Math.abs(z[k]-v[i])*w;scores[k].w+=w;scores[k].n++;}}
+ const eligible=names.filter(k=>scores[k].w&&(k!=='Seasonal'||scores[k].n>=12));
+ let method=eligible.sort((x,y)=>scores[x].loss/scores[x].w-scores[y].loss/scores[y].w)[0]||'Recent';
+ const recent=v.slice(-3),older=v.slice(0,-3),base=fcWeighted(older,.85),trend=recent.length===3&&older.length>=2&&base>0&&recent.every(x=>x>base*1.15||x<base*.85)&&recent.every(x=>Math.sign(x-base)===Math.sign(recent[0]-base))&&Math.max(...recent)-Math.min(...recent)<=Math.max(1,fcMean(recent)*.3);
+ if(trend)method='Fast';
+ const typical=fcQuantile(v.slice(0,-1),.5),last=v.at(-1),outlier=v.length>=5&&typical>0&&(last>typical*2.5||last<typical*.25)&&!trend;
+ let value=p[method];if(outlier)value=.8*fcWeighted(v.slice(0,-1),.72)+.2*last;
+ const error=scores[method]?.w?scores[method].loss/scores[method].w:null,spread=Math.max(error||0,Math.abs(value-fcQuantile(v,.2)),Math.abs(fcQuantile(v,.8)-value));
+ return {value:Math.max(0,value),low:Math.max(0,value-spread),high:Math.max(value,value+spread),method:outlier?'Outlier-aware '+method:trend?'Adaptive trend':method,error,n:v.length};
+}
+const fcGap=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+const fcIdentity=t=>String(t.title||'').trim().toLowerCase().replace(/\s+/g,' ');
+function fcCadence(rows){const dates=[...new Set(rows.map(t=>t.date))].sort();if(dates.length<3)return null;const recent=dates.slice(-9),gaps=recent.slice(1).map((d,i)=>fcGap(recent[i],d));const c=[['Weekly',7,2],['Biweekly',14,3],['Monthly',30.44,4],['Yearly',365.25,8]].map(([repeat,days,tol])=>({repeat,days,ratio:gaps.filter(g=>Math.abs(g-days)<=tol).length/gaps.length})).sort((a,b)=>b.ratio-a.ratio);return c[0].ratio>=.67?c[0]:null;}
+function fcAdvance(date,repeat,i){return repeat==='Monthly'?addMonths(date,i):repeat==='Yearly'?addMonths(date,i*12):shiftDay(date,i*(repeat==='Weekly'?7:14));}
+function fcDateRange(anchor,repeat,day,end){const out=[];for(let i=0;i<20000;i++){const d=fcAdvance(anchor,repeat,i);if(d>end)break;if(d>day)out.push(d);}return out;}
 function buildCashForecast(){
  const day=today(),month=day.slice(0,7),first=month+'-01',horizon=[3,6,12,24,60,120].includes(Number(state.projection))?Number(state.projection):12;
- const end=monthEnd(addMonths(first,horizon).slice(0,7));
- const entries=occurrences(end),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
- const isPay=t=>t.type==='Income'&&t.category==='Paycheck';
- const isVariable=t=>transactionCategoryMatches(t,'Variable Expenses');
- // Only explicitly recorded one-time paychecks count as observed income; recurring series are scheduled assumptions.
- const checks=state.transactions.filter(t=>isPay(t)&&t.date<=day&&t.repeat==='Once'&&Number.isFinite(Number(t.amount))&&Number(t.amount)>0).sort((a,b)=>b.date.localeCompare(a.date));
- const savedSample=String(state.forecastSample)==='26'?'24':String(state.forecastSample);
- const sample=['4','6','12','24','all'].includes(savedSample)?savedSample:'6';
- const used=sample==='all'?checks:checks.slice(0,Number(sample));
- const amounts=used.map(t=>Number(t.amount)).sort((a,b)=>a-b),n=amounts.length;
- const mean=x=>x.length?sum(x)/x.length:0;
- const tail=Math.max(1,Math.floor(n/3));
- const rates={Best:mean(amounts.slice(-tail)),Average:mean(amounts),Worst:mean(amounts.slice(0,tail))};
- const latest=checks[0]?.date||'';
- const override=/^\d{4}-\d{2}-\d{2}$/.test(state.forecastPayday||'')&&state.forecastPayday>day?state.forecastPayday:'';
- let next=override||latest;
- if(next)while(next<=day)next=shiftDay(next,14);
- const expected=new Map(),confirmed=future.filter(isPay),usedConfirmed=new Set();
- // Match one confirmed paycheck to at most one estimated payday, allowing small deposit date shifts.
- if(next&&n){for(let p=next;p<=end;p=shiftDay(p,14)){
-  let match=-1,bestGap=4;
-  confirmed.forEach((t,i)=>{const gap=Math.abs(Date.parse(t.date+'T00:00:00Z')-Date.parse(p+'T00:00:00Z'))/86400000;if(!usedConfirmed.has(i)&&gap<bestGap){bestGap=gap;match=i;}});
-  if(match>=0)usedConfirmed.add(match);else expected.set(p.slice(0,7),(expected.get(p.slice(0,7))||0)+1);
- }}
- const historyMonths=Array.from({length:3},(_,i)=>addMonths(first,-i-1).slice(0,7));
- const earliest=state.transactions.map(t=>t.date).filter(d=>d<=day).sort()[0]||day;
- const complete=historyMonths.filter(m=>m+'-01'>=earliest);
- const historical=mean(complete.map(m=>sum(past.filter(t=>isVariable(t)&&t.date.startsWith(m)).map(t=>Number(t.amount)))));
- const mode=['history','budget','scheduled'].includes(state.forecastExpenseMode)?state.forecastExpenseMode:'history';
- const variableTarget=mode==='budget'?Math.max(0,Number(state.monthlySpendingBudget)||0):mode==='history'?historical:0;
- const now=Number(state.opening)+sum(past.map(signed)),balances={Best:now,Average:now,Worst:now};
- const grouped=new Map();for(const t of future){const m=t.date.slice(0,7);if(!grouped.has(m))grouped.set(m,[]);grouped.get(m).push(t);}
- const rows=[];
- for(let i=0;i<=horizon;i++){
-  const m=addMonths(first,i).slice(0,7),list=grouped.get(m)||[];
-  const income=sum(list.filter(t=>t.type==='Income').map(t=>Number(t.amount))),scheduled=sum(list.filter(t=>t.type==='Expense').map(t=>Number(t.amount)));
-  const bookedVariable=sum(list.filter(isVariable).map(t=>Number(t.amount)));
-  const spent=i===0?sum(past.filter(t=>t.date.startsWith(m)&&isVariable(t)).map(t=>Number(t.amount))):0;
-  const remainingDays=i===0?Number(monthEnd(m).slice(-2))-Number(day.slice(-2)):Number(monthEnd(m).slice(-2));
-  const remainingTarget=i===0?Math.min(Math.max(0,variableTarget-spent),variableTarget*remainingDays/Number(monthEnd(m).slice(-2))):variableTarget;
-  const extra=Math.max(0,remainingTarget-bookedVariable),expense=scheduled+extra;
-  const count=expected.get(m)||0,confirmedCount=list.filter(isPay).length;
-  const row={m,count,confirmedCount,expense,extra};
-  for(const k of forecastCases){const inc=income+count*rates[k];balances[k]+=inc-expense;row[k]={income:inc,balance:balances[k]};}
-  rows.push(row);
+ const end=monthEnd(addMonths(first,horizon).slice(0,7)),entries=occurrences(end),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
+ const isPay=t=>t.type==='Income'&&t.category==='Paycheck',isVariable=t=>transactionCategoryMatches(t,'Variable Expenses'),isFixed=t=>transactionCategoryMatches(t,'Fixed Expenses');
+ const checks=past.filter(t=>isPay(t)&&t.repeat==='Once'&&Number(t.amount)>0).sort((a,b)=>a.date.localeCompare(b.date)),n=checks.length;
+ const sample='all',override=/^\d{4}-\d{2}-\d{2}$/.test(state.forecastPayday||'')&&state.forecastPayday>day?state.forecastPayday:'',mode=['history','budget','scheduled'].includes(state.forecastExpenseMode)?state.forecastExpenseMode:'history';
+ const earliest=past.map(t=>t.date).sort()[0]||day,complete=[];
+ for(let m=earliest.slice(0,7)+'-01';m<first;m=addMonths(m,1))if(m>=earliest)complete.push(m.slice(0,7));
+ const warnings=[],models=[],inferred=[],matchedFuture=new Set(),coveredHistory=new Set(),futureIndex=new Map(future.map((t,i)=>[t,i]));
+ const monthlyPast=new Map(),monthlyFuture=new Map();for(const [rows,map] of [[past,monthlyPast],[future,monthlyFuture]])for(const t of rows){const m=t.date.slice(0,7);if(!map.has(m))map.set(m,[]);map.get(m).push(t);}
+ const keyOf=t=>t.type+'|'+t.category+'|'+fcIdentity(t),explicit=new Set(state.transactions.filter(t=>t.repeat!=='Once').map(keyOf)),paySeries=state.transactions.filter(t=>isPay(t)&&t.repeat!=='Once');
+ const groups=new Map();for(const t of past.filter(t=>t.repeat==='Once')){const key=keyOf(t);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(t);}
+ const ratesModel=fcModel(checks.map(t=>Number(t.amount))),rates={Best:ratesModel.high,Average:ratesModel.value,Worst:ratesModel.low};let next='',payCadence='Not enough history';
+ function addPattern(rows,label,cadence,model,anchor,category,type){
+   const last=rows.at(-1),key=keyOf(last),pay=isPay(last),tol=cadence.repeat==='Yearly'?8:3;rows.forEach(t=>coveredHistory.add(t));
+   const dates=fcDateRange(anchor,cadence.repeat,day,end);
+   for(const date of dates){let match=-1,best=tol+1;future.forEach((t,i)=>{if(matchedFuture.has(i)||t.type!==type||t.category!==category||(!pay&&keyOf(t)!==key))return;const gap=Math.abs(fcGap(date,t.date));if(gap<best){best=gap;match=i;}});if(match>=0){matchedFuture.add(match);continue;}inferred.push({date,title:label,type,category,model});}
+   models.push({label,type,category,...model,method:cadence.repeat+' · '+model.method});if(pay){payCadence=cadence.repeat;next=dates[0]||'';}
  }
- // Historical month-end balances, never beyond today.
- const history=[];let running=Number(state.opening);const sortedPast=[...past].sort((a,b)=>a.date.localeCompare(b.date));let j=0;
- for(let i=6;i>=1;i--){const m=addMonths(first,-i).slice(0,7),date=monthEnd(m);while(j<sortedPast.length&&sortedPast[j].date<=date)running+=signed(sortedPast[j++]);if(date>=earliest)history.push({label:m,b:running});}
- return {day,now,rows,history,n,total:checks.length,rates,next,override,sample,mode,complete:complete.length,variableTarget,horizon};
+ if(paySeries.length){next=future.filter(isPay).sort((a,b)=>a.date.localeCompare(b.date))[0]?.date||'';payCadence='Scheduled';checks.forEach(t=>coveredHistory.add(t));if(!next)warnings.push('Scheduled paycheck series has ended; future employment income is not assumed.');}
+ else if(checks.length){const cad=fcCadence(checks),latest=checks.at(-1).date;if(cad||override){const c=cad||{repeat:'Biweekly',days:14};if(override||fcGap(latest,day)<=c.days*2.5)addPattern(checks,'Estimated paycheck',c,ratesModel,override||latest,'Paycheck','Income');else warnings.push('Paycheck history is stale; no unscheduled paychecks projected.');}else warnings.push('Not enough consistent paycheck dates to infer a pay schedule. Schedule paychecks or set the next payday.');}
+ for(const [key,rows] of groups){rows.sort((a,b)=>a.date.localeCompare(b.date));const last=rows.at(-1);if(isPay(last))continue;if(explicit.has(key)){rows.forEach(t=>coveredHistory.add(t));continue;}if(last.type!=='Income'&&!isFixed(last))continue;
+   const cad=fcCadence(rows),model=fcModel(rows.map(t=>Number(t.amount)));if(!cad||fcGap(last.date,day)>cad.days*2.5)continue;if(last.type==='Income'&&(model.value<=0||rows.some(t=>Math.abs(Number(t.amount)-model.value)>model.value*.35)))continue;if(mode==='scheduled'&&last.type==='Expense')continue;addPattern(rows,last.title||last.category,cad,model,last.date,last.category,last.type);}
+ if(!checks.length&&!future.some(isPay))warnings.push('No recorded or scheduled paychecks; future employment income is unknown.');
+ const spendModels=new Map(),allExpenseCats=[...new Set([...expenseCats,...past.filter(t=>t.type==='Expense').map(t=>t.category),...future.filter(t=>t.type==='Expense').map(t=>t.category)])],inferredGroups=new Map();
+ for(const t of inferred){const m=t.date.slice(0,7);if(!inferredGroups.has(m))inferredGroups.set(m,[]);inferredGroups.get(m).push(t);}
+ for(const category of allExpenseCats){const hist=past.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)),byMonth=new Map();for(const t of hist){const m=t.date.slice(0,7);byMonth.set(m,(byMonth.get(m)||0)+Number(t.amount));}
+   const values=complete.map(m=>byMonth.get(m)||0),current=byMonth.get(month)||0;
+   if(!values.length&&hist.length){const days=Math.max(1,Number(day.slice(-2))),monthDays=Number(monthEnd(month).slice(-2));values.push(isFixed({type:'Expense',category})?fcMean([...byMonth.values()]):current*monthDays/days||fcMean([...byMonth.values()]));warnings.push(category+': partial history; estimate is uncertain.');}
+   // Retain first partial month observations at observed amount, not an assumed zero.
+   if(values.length&&hist.some(t=>t.date.slice(0,7)<(complete[0]||month))&&complete.length)values.unshift(byMonth.get(earliest.slice(0,7))||0);
+   const model=fcModel(values,true);spendModels.set(category,{...model,values,category,observed:hist.length});if(hist.length)models.push({label:category,type:'Expense',category,...model});
+ }
+ const variableTarget=sum([...spendModels.values()].filter(x=>isVariable({type:'Expense',category:x.category})).map(x=>x.value));
+ if(!complete.length)warnings.push('No complete historical months. Expense forecasts may be incomplete; record more transactions.');if(mode==='budget'&&!(Number(state.monthlySpendingBudget)>0))warnings.push('No monthly spending budget configured.');if(mode==='history'&&!past.some(isVariable)&&!future.some(isVariable))warnings.push('No variable expense data; unscheduled spending is unknown, not necessarily zero.');
+ const now=Number(state.opening)+sum(past.map(signed)),balances={Best:now,Average:now,Worst:now},rows=[];
+ for(let i=0;i<=horizon;i++){const m=addMonths(first,i).slice(0,7),list=monthlyFuture.get(m)||[],patterns=inferredGroups.get(m)||[],actual=i===0?monthlyPast.get(m)||[]:[];
+   const row={m,count:patterns.filter(isPay).length,confirmedCount:list.filter(isPay).length,expense:0,extra:0};
+   for(const k of forecastCases){const opening=balances[k],details=[],amt=(model,type)=>k==='Average'?model.value:k==='Best'?(type==='Income'?model.high:model.low):(type==='Income'?model.low:model.high);
+     for(const t of list)details.push({type:t.type,category:t.category,title:t.title||t.category,date:t.date,amount:Number(t.amount),source:'Scheduled'});
+     for(const t of patterns)details.push({type:t.type,category:t.category,title:t.title,date:t.date,amount:amt(t.model,t.type),source:'Detected · '+t.model.method});
+     if(mode!=='scheduled'){for(const [category,model] of spendModels){const isVar=isVariable({type:'Expense',category});if(mode==='budget'&&isVar)continue;
+       let target=amt(model,'Expense');if(model.method==='Seasonal'&&model.values.length>=24){const idx=(model.values.length+i)%12,season=fcMean(model.values.filter((_,j)=>j%12===idx));target=k==='Average'?season:k==='Best'?Math.max(0,season-(model.value-model.low)):season+(model.high-model.value);}
+       const spent=sum(actual.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)).map(t=>Number(t.amount))),booked=sum(list.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!matchedFuture.has(futureIndex.get(t))).map(t=>Number(t.amount)));
+       const extra=Math.max(0,target-spent-booked);if(extra>0)details.push({type:'Expense',category,title:'Additional '+category.toLowerCase()+' spending',date:'',amount:extra,source:'Historical · '+model.method});
+     }
+     if(mode==='budget'){const budget=Math.max(0,Number(state.monthlySpendingBudget)||0),spent=sum(actual.filter(isVariable).map(t=>Number(t.amount))),booked=sum(details.filter(isVariable).map(t=>t.amount)),extra=Math.max(0,budget-spent-booked);if(extra>0)details.push({type:'Expense',category:'Other',title:'Remaining variable budget',date:'',amount:extra,source:'Budget'});}
+     }
+     const income=sum(details.filter(t=>t.type==='Income').map(t=>t.amount)),expense=sum(details.filter(t=>t.type==='Expense').map(t=>t.amount)),extra=sum(details.filter(t=>t.type==='Expense'&&t.source!=='Scheduled').map(t=>t.amount));balances[k]=opening+income-expense;row[k]={opening,income,expense,extra,balance:balances[k],details};
+   }row.expense=row.Average.expense;row.extra=row.Average.extra;rows.push(row);
+ }
+ const history=[];let running=Number(state.opening);const sortedPast=[...past].sort((a,b)=>a.date.localeCompare(b.date));let j=0;for(let i=6;i>=1;i--){const m=addMonths(first,-i).slice(0,7),date=monthEnd(m);while(j<sortedPast.length&&sortedPast[j].date<=date)running+=signed(sortedPast[j++]);if(date>=earliest)history.push({label:m,b:running});}
+ return {day,now,rows,history,n,total:n,rates,next,override,sample,mode,complete:complete.length,variableTarget,horizon,warnings,models,payCadence,transactionCount:past.length};
 }
 function forecastChart(p){
  const W=640,H=265,L=82,R=18,T=25,B=32,actual=[...p.history,{label:'Today',b:p.now}],future=p.rows;
@@ -2046,14 +2070,17 @@ function forecastChart(p){
  return '<svg class="scenario-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Actual balance and three future cash flow scenarios">'+grids+'<line x1="'+X(branch)+'" x2="'+X(branch)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-dasharray="4 4"/>'+line(actual.map((a,i)=>X(i)+','+Y(a.b)).join(' '),'var(--text)')+forecastCases.map(k=>line([[X(branch),Y(p.now)],...future.map((r,i)=>[X(branch+i+1),Y(r[k].balance)])].map(a=>a.join(',')).join(' '),forecastColors[k])).join('')+'<circle cx="'+X(branch)+'" cy="'+Y(p.now)+'" r="4" fill="var(--text)"/>'+labelHTML+'</svg><div class="forecast-legend"><span><i style="background:var(--text)"></i>Actual</span>'+forecastCases.map(k=>'<span><i style="background:'+forecastColors[k]+'"></i>'+k+'</span>').join('')+'</div>';
 }
 function forecastPanel(p){
- const scenario=forecastCases.includes(state.forecastScenario)?state.forecastScenario:'Average';
- const last=p.rows.at(-1),horizons=[[3,'3M'],[6,'6M'],[12,'1Y'],[24,'2Y'],[60,'5Y'],[120,'10Y']];
+ const scenario=forecastCases.includes(state.forecastScenario)?state.forecastScenario:'Average',last=p.rows.at(-1),horizons=[[3,'3M'],[6,'6M'],[12,'1Y'],[24,'2Y'],[60,'5Y'],[120,'10Y']];
  const options=(items,value)=>items.map(([v,label])=>'<option value="'+esc(String(v))+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(label)+'</option>').join('');
  const cards=forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+' case</small><strong style="color:'+forecastColors[k]+'">'+money(last[k].balance)+'</strong></div>').join('');
- const selected=p.rows[Math.min(Math.max(0,forecastFocus),p.rows.length-1)];
- const details=r=>'<div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+'</small><strong style="color:'+forecastColors[k]+'">'+money(r[k].balance)+'</strong></div>').join('')+'</div><p class="muted">'+r.count+' estimated + '+r.confirmedCount+' scheduled paychecks · '+money(r.expense)+' future expenses (including '+money(r.extra)+' estimated variable spending)</p>';
- return card('Financial projections','<p class="muted">Actual balance today</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div><p class="muted">Estimated balance at '+esc(last.m)+'</p><div class="forecast-stats">'+cards+'</div>'+forecastChart(p)+'<div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label>'+details(selected)+'</div><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><label>Historical paycheck sample<select name="forecastSample">'+options([['4','Last 4 paychecks'],['6','Last 6 paychecks'],['12','Last 12 paychecks'],['24','Last 24 paychecks'],['all','All paychecks']],p.sample)+'</select></label><label>Pay frequency<input value="Biweekly — every 14 days" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Historical spending average'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Leave the date blank for automatic scheduling.</p><button type="submit">Apply settings</button></form></details><h3>Paycheck analysis</h3><p class="muted">'+p.n+' recorded paychecks used'+(p.n<6?' · Limited historical data':'')+' · One-time Paycheck entries only. Recurring income is treated as scheduled, not observed.</p><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+' paycheck</small><strong style="color:'+forecastColors[k]+'">'+(p.n?money(p.rates[k]):'Not enough data')+'</strong></div>').join('')+'</div><p class="muted">'+(p.mode==='history'?'Variable spending: '+p.complete+' complete historical months; '+money(p.variableTarget)+' monthly estimate. '+(!p.complete?'No complete month available; set a budget to estimate unscheduled expenses.':''):p.mode==='budget'?'Monthly spending budget: '+money(p.variableTarget):'Scheduled expenses only. ')+' Forecasts are hypothetical, not transactions. No assumed investment returns or inflation. Longer horizons are increasingly uncertain.</p><h3>Monthly projection breakdown</h3><div class="forecast-horizons">'+forecastCases.map(k=>'<button type="button" data-forecast-case="'+k+'" class="'+(scenario===k?'':'secondary')+'">'+k+'</button>').join('')+'</div>'+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r.expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a worst-case month-end balance is negative.</p>':''));
+ const selected=p.rows[Math.min(Math.max(0,forecastFocus),p.rows.length-1)],d=selected[scenario];
+ const controls='<div class="forecast-horizons">'+forecastCases.map(k=>'<button type="button" data-forecast-case="'+k+'" class="'+(scenario===k?'':'secondary')+'">'+k+'</button>').join('')+'</div>';
+ const breakdown=table(['Calculation','Amount'],[['Opening balance',money(d.opening)],['Income',money(d.income)],['Expenses',money(-d.expense)],['Net change',money(d.income-d.expense)],['Closing balance',money(d.balance)]]);
+ const details=table(['Date','Category / transaction','Source','Amount'],d.details.map(t=>[esc(t.date||'Estimated'),esc(t.category+' · '+t.title),esc(t.source),money(t.type==='Income'?t.amount:-t.amount)]));
+ const modelRows=p.models.map(t=>[esc(t.label),esc(t.method),String(t.n),money(t.value),t.error===null?'Not enough history':money(t.error)]);
+ return card('Financial projections','<p class="muted">Actual balance today</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div><p class="muted">Estimated balance at '+esc(last.m)+'</p><div class="forecast-stats">'+cards+'</div>'+forecastChart(p)+'<p class="muted" style="font-size:13px;line-height:1.5;margin:8px 0 16px"><strong>Forecast accuracy:</strong> More transaction data improves forecast accuracy. Record your income and expenses consistently for more reliable projections. Forecasts are estimates and may differ from actual future balances.</p><p class="muted">'+p.transactionCount+' historical transaction occurrences · '+p.complete+' complete historical months · '+(p.complete>=6?'More historical coverage':p.complete>=3?'Moderate historical coverage':'Limited historical coverage')+'</p>'+(p.warnings.length?'<details class="forecast-settings"><summary>Forecast limitations ('+p.warnings.length+')</summary><ul>'+p.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+'<div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+k+'</small><strong style="color:'+forecastColors[k]+'">'+money(selected[k].balance)+'</strong></div>').join('')+'</div>'+controls+breakdown+'<p class="muted">'+selected.count+' estimated + '+selected.confirmedCount+' scheduled paychecks · '+money(d.extra)+' estimated expenses</p><details class="forecast-settings"><summary>All projected transactions and estimates</summary>'+details+'</details></div><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><input type="hidden" name="forecastSample" value="all"><label>Historical paycheck sample<input value="All recorded paychecks — adaptive" readonly></label><label>Pay frequency<input value="'+esc(p.payCadence)+'" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Adaptive historical spending'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Known recurring series take priority. Forecasts never create transactions.</p><button type="submit">Apply settings</button></form></details><h3>Historical models</h3><p class="muted">Models compare historical forecasting errors and adapt to persistent changes. Best and worst cases vary income and expenses; they are scenarios, not guaranteed bounds.</p><details class="forecast-settings"><summary>Model details and historical validation</summary>'+table(['Category / pattern','Method','Observations','Estimate','Historical error'],modelRows)+'</details><h3>Monthly projection breakdown</h3>'+controls+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r[scenario].expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a worst-case month-end balance is negative.</p>':''));
 }
+
 let forecastFocus=0,forecastSettingsOpen=false;
 function idSelect(label,name,items,value,placeholder='Choose an option'){
   return `<label>${label}<select name="${name}" required><option value="">${esc(placeholder)}</option>${items.map(c=>`<option value="${esc(c.id)}" ${c.id===value?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`
