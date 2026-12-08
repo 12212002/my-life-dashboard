@@ -1434,7 +1434,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.50 Stable</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.51</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3462,8 +3462,41 @@ const sdDestination=(e,s=sdSettings())=>sdPref(e,s).destination||e.location||'';
 const sdEligible=(e,s=sdSettings(),now=Date.now())=>e.start>now&&e.end>now&&sdPlanDate(e.start)===sdPlanDate(now)&&sdPref(e,s).enabled!==false&&sdPlanEligible(e);
 function sdEvent(){const s=sdSettings();return sdRuntime.rows.find(e=>e.key===sdRuntime.selected&&sdEligible(e,s))||sdRuntime.rows.find(e=>sdEligible(e,s))||null;}
 function sdAdvanceMonitoring(rt,s){const selected=rt.rows.find(e=>e.key===rt.selected);if(selected&&(selected.start<=Date.now()||sdPlanDate(selected.start)!==easternToday()))rt.selected='';const e=sdEvent(),key=e?e.key+':'+e.start:'';if(rt.monitorKey===null){rt.monitorKey=key;return;}if(rt.monitorKey===key)return;rt.monitorKey=key;rt.revision++;rt.route=null;rt.next=0;rt.transitionPending=!!e;rt.status=e?'Refreshing next event':'No remaining journeys today';if(s.autoDepart)sdPlanInvalidate();}
-function sdOrigin(e,s=sdSettings()){const choice=sdPref(e,s).origin||s.origin;const fallback=s.favourites.find(p=>p.id===s.defaultId);if((choice==='gps'||choice==='auto')&&sdRuntime.gps&&Date.now()-sdRuntime.gps.at<300000)return {value:{lat:sdRuntime.gps.lat,lng:sdRuntime.gps.lng},label:'Current GPS'};if(choice==='gps')return null;const p=choice==='auto'?fallback:s.favourites.find(p=>p.id===choice);return p?.address?{value:p.address,label:p.name}:null;}
-function sdSave(s){delete s.sound;delete s.alarmVolume;state.smartDeparture=s;save();sdRuntime.route=null;sdRuntime.next=0;sdRuntime.revision++;sdPlanFailures.clear();sdPlanInvalidate();render();}
+function sdOriginChoice(e,s){return sdPref(e,s).origin||s.origin||'auto';}
+function sdSavedDepartureOrigin(){
+ const cached=sdBackgroundSnapshot;
+ if(!cloudReady||!accessOwner||!cached||cached.owner!==googleOwner||cached.session!==googleSession)return null;
+ const address=typeof cached.config?.origin==='string'?cached.config.origin.trim():'';
+ return address?{value:address,label:'Saved departure address'}:null;
+}
+function sdOrigin(e,s=sdSettings()){
+ const choice=sdOriginChoice(e,s),fallback=s.favourites.find(p=>p.id===s.defaultId);
+ if((choice==='gps'||choice==='auto')&&sdRuntime.gps&&Date.now()-sdRuntime.gps.at<300000)return {value:{lat:sdRuntime.gps.lat,lng:sdRuntime.gps.lng},label:'Current GPS'};
+ if(choice==='gps')return null;
+ const p=choice==='auto'?fallback:s.favourites.find(p=>p.id===choice);
+ if(p?.address)return {value:p.address,label:p.name};
+ return choice==='auto'?sdSavedDepartureOrigin():null;
+}
+async function sdLoadMonitorOrigin(e,s,rt){
+ const existing=sdOrigin(e,s);
+ if(existing||sdOriginChoice(e,s)!=='auto'||!accessOwner||!cloudReady)return existing;
+ if(Date.now()<(rt.originRetryAt||0))return null;
+ const owner=googleOwner,session=googleSession,revision=rt.revision;
+ const current=()=>rt===sdRuntime&&owner===googleOwner&&session===googleSession&&revision===rt.revision&&cloudReady&&accessOwner;
+ rt.originRetryAt=Date.now()+30000;
+ rt.busy=true;rt.status='Loading saved departure address';sdPaint();
+ try{
+  await sdBackgroundRead();
+  if(!current())return null;
+  const origin=sdOrigin(e,sdSettings());
+  rt.originLoadError='';
+  return origin;
+ }catch{
+  if(current())rt.originLoadError='Saved departure address unavailable — retrying or choose a favourite';
+  return null;
+ }finally{rt.busy=false;if(current())sdPaint();}
+}
+function sdSave(s){delete s.sound;delete s.alarmVolume;state.smartDeparture=s;save();sdRuntime.route=null;sdRuntime.next=0;sdRuntime.originRetryAt=0;sdRuntime.originLoadError='';sdRuntime.revision++;sdPlanFailures.clear();sdPlanInvalidate();render();}
 function sd29CalendarFingerprint(rows){return JSON.stringify(rows.map(x=>[x.key,x.name,x.start,x.end,x.location]).sort((a,b)=>a[0].localeCompare(b[0])));}
 async function sdLoad(force=false){
  const rt=sdRuntime,s=sdSettings();if(!cloudReady||!googleToken||Date.now()>=googleExpiry||rt.busy||(!force&&Date.now()-rt.loaded<60000))return;
@@ -3480,7 +3513,13 @@ async function sdLibrary(){
 }
 async function sdRoute(force=false){
  const rt=sdRuntime,s=sdSettings(),e=sdEvent();if(!cloudReady||!s.enabled||!sdActive()||!googleToken||Date.now()>=googleExpiry||document.hidden||rt.busy||sdPlanBusy||!e)return;
- const origin=sdOrigin(e,s),dest=sdDestination(e,s);if(!origin){rt.status='Choose a favourite or refresh GPS';rt.route=null;sdPaint();return;}
+ let origin=sdOrigin(e,s);
+ if(!origin&&sdOriginChoice(e,s)==='auto'&&accessOwner){
+  const revision=rt.revision,owner=googleOwner,session=googleSession;
+  origin=await sdLoadMonitorOrigin(e,s,rt);
+  if(rt!==sdRuntime||revision!==rt.revision||owner!==googleOwner||session!==googleSession||!cloudReady||!sdSettings().enabled||document.hidden||sdEvent()?.key!==e.key||e.start<=Date.now())return;
+ }
+ const dest=sdDestination(e,s);if(!origin){rt.status=sdOriginChoice(e,s)==='gps'?'Refresh GPS to calculate traffic':sdOriginChoice(e,s)==='auto'&&rt.originLoadError?rt.originLoadError:'Choose a favourite or save a departure address';rt.route=null;sdPaint();return;}
  const buf=Number(sdPref(e,s).buffer??s.buffer),now=Date.now(),prior=rt.route?.key===e.key&&rt.route.start===e.start&&rt.route.dest===dest&&rt.route.buffer===buf&&sdSameLocation(rt.route.originValue,origin.value,s)?rt.route:null,saved=sd29SavedRoute(e,s),basis=prior||saved;
  const remaining=basis?sdMath(e.start,sdDecisionDrive(basis),buf,now).remaining:e.start-buf*60000-now-45*60000;
  const grace=sdGrace(e,basis?now+remaining:NaN,now),graceDelay=sdGraceDelay(e,grace,now);if(grace&&!sdGraceGate(e,grace,now)){rt.next=now+graceDelay;if(!Number.isFinite(graceDelay))rt.status='Grace period ended — last traffic estimate retained';sdPaint();return;}
