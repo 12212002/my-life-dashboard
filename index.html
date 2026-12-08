@@ -1434,7 +1434,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.53</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.54</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3239,7 +3239,7 @@ function sdBackgroundPreferences(s,calendars,visible,campusAddress){
   const c=calendars.find(x=>x.id===cal);if(!c||!id)continue;
   const calendarId=c.primary?'primary':c.id;if(!calendarIds.includes(calendarId))continue;
   const item={calendarId,eventId:id};
-  if(p.enabled===false||p.origin==='gps'||(!p.origin&&s.origin==='gps'))item.enabled=false;
+  if(p.enabled===false)item.enabled=false;
   const origin=(s.favourites||[]).find(f=>f.id===(p.origin||s.origin));
   if(origin?.address)item.origin=origin.address;
   if(p.destination){const alias=aliases.find(f=>f.name.toLowerCase()===String(p.destination).trim().toLowerCase());item.destination=alias?.address||String(p.destination).trim();}
@@ -3439,7 +3439,14 @@ let sdManualRetryAt=0,sdManualRefreshError='',sdManualQueued=false,sdManualJob=0
 function sdManualRefreshInterval(r,now=Date.now()){if(!r.start)return 60000;const remaining=sdMath(r.start,r.drive,r.buffer,now).remaining;return remaining>10800000?Math.max(60000,remaining-10800000):sdInterval(remaining);}
 async function sdManualCalculate(automatic=false){if(!cloudReady||!sdActive()||!sdManualDest.trim())return;if(sdManualBusy){if(!automatic){sdManualQueued=true;sdPaint();}return;}const owner=googleOwner,rt=sdRuntime,rev=rt.revision,job=++sdManualJob,previous=sdManualResult?.choices?.[sdManualResult.selected||0],guard=()=>job===sdManualJob&&rt===sdRuntime&&owner===googleOwner&&rev===rt.revision&&sdActive();sdManualBusy=true;sdManualQueued=false;sdManualRefreshError='';if(!automatic)sdManualRetryAt=0;const old=sdManualResult;sdPaint();try{const origin=sdManualOrigin.trim()||await sdGPSPromise(true),dest=sdManualDest.trim(),start=sdManualAt?Date.parse(easternInstant(sdManualAt)):null,buffer=sdManualBuffer??sdSettings().buffer;const Route=sdProtectedRoute;const detailed=!automatic||Date.now()-(old?.trafficAttemptAt||0)>=300000;const result=await sdPredict(Route,origin,dest,start,buffer,guard,previous,detailed);if(!guard())return;if(!detailed&&!result.predictedAt&&!old?.predictedAt)sdTrafficCarry(result.choices,old?.choices);result.trafficAttemptAt=detailed?Date.now():old?.trafficAttemptAt||0;const route=result.choices[result.selected];const travelRange=await sdTravelRange(Route,origin,dest,start,buffer,result.predictedAt,guard,old?.travelRange,route);if(!guard())return;sdManualResult={...result,travelRange,diagnostic:sdDiagnosticRequest(origin,dest),drive:route.drive,base:route.base,start,buffer,distance:route.distance,alternatives:result.choices.length,updated:Date.now()};sdManualRetryAt=0;}catch(e){if(guard()){const message=String(e.message||'Unable to calculate route').slice(0,180);sdManualRetryAt=Date.now()+300000;if(old&&!old.error){sdManualResult=old;sdManualRefreshError=message;}else sdManualResult={error:message};}}finally{if(job===sdManualJob&&owner===googleOwner){sdManualBusy=false;const queued=sdManualQueued;sdManualQueued=false;sdPaint();if(queued&&cloudReady&&page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&sdManualDest.trim())sdManualCalculate(false);}}}
 function sdGPSPromise(fresh=false){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(Error('GPS unavailable. Enter a departure address.'));const rt=sdRuntime;if(!fresh&&rt.gps&&Date.now()-rt.gps.at<300000)return resolve({lat:rt.gps.lat,lng:rt.gps.lng});navigator.geolocation.getCurrentPosition(p=>{if(rt!==sdRuntime)return reject(Error('Session changed.'));rt.gps={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now(),accuracy:p.coords.accuracy};resolve({lat:rt.gps.lat,lng:rt.gps.lng});},()=>reject(Error('Location unavailable. Click My location to enter an address.')),{enableHighAccuracy:true,timeout:18000,maximumAge:fresh?0:60000});});}
-function sdAutoGPS(){if(sdGpsAsked||!cloudReady||page!=='Smart Depart'||sdTab!=='Departure')return;sdGpsAsked=true;sdGPSPromise().then(()=>{sdRuntime.next=0;sdPaint();}).catch(()=>{});}
+function sdRefreshMonitorGPS(e,s,rt){
+ if(!e||!['auto','gps'].includes(sdOriginChoice(e,s))||document.hidden||rt.gpsRefreshPending||Date.now()<(rt.gpsRetryAt||0))return;
+ if(rt.gps&&Date.now()-rt.gps.at<240000)return;
+ rt.gpsRefreshPending=true;rt.gpsRetryAt=Date.now()+60000;
+ const previous=rt.gps;
+ void sdGPSPromise(true).then(p=>{if(rt!==sdRuntime)return;const route=rt.route;if(!route||!sdSameLocation(route.originValue,p,sdSettings())){rt.next=0;rt.retryAt=0;}sdPaint();}).catch(()=>{}).finally(()=>{rt.gpsRefreshPending=false;});
+}
+function sdAutoGPS(){if(!cloudReady||page!=='Smart Depart'||sdTab!=='Departure')return;const e=sdEvent();if(e)sdRefreshMonitorGPS(e,sdSettings(),sdRuntime);else if(!sdGpsAsked){sdGpsAsked=true;sdGPSPromise().catch(()=>{});}}
 function sdAutocomplete(input){if(!input||input.dataset.sdAutocomplete)return;input.dataset.sdAutocomplete='1';input.removeAttribute('list');const list=document.createElement('div');list.className='sd-suggestions';input.insertAdjacentElement('afterend',list);let timer,seq=0;const choose=(value,id)=>{input.value=value;if(id)sdRememberPlace(value,id);list.replaceChildren();seq++;input.dispatchEvent(new Event('change',{bubbles:true}));};const add=(label,value,id)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onmousedown=e=>e.preventDefault();b.onclick=()=>choose(value,id);list.append(b);};const show=()=>{clearTimeout(timer);const n=++seq,q=input.value.trim(),s=sdSettings();list.replaceChildren();for(const p of s.favourites.filter(x=>!q||sdNormAddress(x.name).includes(sdNormAddress(q))||sdNormAddress(x.address).includes(sdNormAddress(q))).slice(0,8))add('★ '+p.name+' — '+p.address,p.name);if(q.length<3||!sdActive()||sdCoordinates(q)||q.includes('°')||s.favourites.some(x=>sdNormAddress(x.name)===sdNormAddress(q)))return;timer=setTimeout(async()=>{try{await sdLibrary();const {AutocompleteSuggestion}=await google.maps.importLibrary('places');if(!input.isConnected||n!==seq||document.activeElement!==input)return;const result=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q});if(!input.isConnected||n!==seq||document.activeElement!==input)return;for(const row of (result.suggestions||[]).slice(0,5)){const p=row.placePrediction;if(p)add(p.text.toString(),p.text.toString(),p.placeId);}}catch{}},500);};input.addEventListener('focus',show);input.addEventListener('input',show);input.addEventListener('blur',()=>setTimeout(()=>{seq++;list.replaceChildren();},150));}
 function sdUsage(){
  const record=sdServerUsage;
@@ -3472,14 +3479,14 @@ function sdSavedDepartureOrigin(){
 function sdOrigin(e,s=sdSettings()){
  const choice=sdOriginChoice(e,s),fallback=s.favourites.find(p=>p.id===s.defaultId);
  if((choice==='gps'||choice==='auto')&&sdRuntime.gps&&Date.now()-sdRuntime.gps.at<300000)return {value:{lat:sdRuntime.gps.lat,lng:sdRuntime.gps.lng},label:'Current GPS'};
- if(choice==='gps')return null;
- const p=choice==='auto'?fallback:s.favourites.find(p=>p.id===choice);
- if(p?.address)return {value:p.address,label:p.name};
- return choice==='auto'?sdSavedDepartureOrigin():null;
+ const automatic=choice==='auto'||choice==='gps';
+ const p=automatic?fallback:s.favourites.find(p=>p.id===choice);
+ if(p?.address)return {value:p.address,label:p.name+(choice==='gps'?' (GPS unavailable)':'')};
+ return automatic?sdSavedDepartureOrigin():null;
 }
 async function sdLoadMonitorOrigin(e,s,rt){
  const existing=sdOrigin(e,s);
- if(existing||sdOriginChoice(e,s)!=='auto'||!accessOwner||!cloudReady)return existing;
+ if(existing||!['auto','gps'].includes(sdOriginChoice(e,s))||!accessOwner||!cloudReady)return existing;
  if(Date.now()<(rt.originRetryAt||0))return null;
  const owner=googleOwner,session=googleSession,revision=rt.revision;
  const current=()=>rt===sdRuntime&&owner===googleOwner&&session===googleSession&&revision===rt.revision&&cloudReady&&accessOwner;
@@ -3496,7 +3503,49 @@ async function sdLoadMonitorOrigin(e,s,rt){
   return null;
  }finally{rt.busy=false;if(current())sdPaint();}
 }
-function sdSave(s){delete s.sound;delete s.alarmVolume;state.smartDeparture=s;save();sdRuntime.route=null;sdRuntime.next=0;sdRuntime.originRetryAt=0;sdRuntime.originLoadError='';sdRuntime.revision++;sdPlanFailures.clear();sdPlanInvalidate();render();}
+
+// Persist only changed buffer fields; keep unrelated server settings untouched.
+function sdBufferChanges(before,after){
+ const changes=[];
+ if(before.buffer!==after.buffer)changes.push({bufferMinutes:Number(after.buffer)});
+ for(const key of new Set([...Object.keys(before.events||{}),...Object.keys(after.events||{})])){
+  const old=before.events?.[key]?.buffer??null,value=after.events?.[key]?.buffer??null;
+  if(old===value)continue;
+  const parts=key.split('|');if(parts.length!==2)continue;
+  try{const [calendarId,eventId]=parts.map(decodeURIComponent);if(calendarId&&eventId)changes.push({calendarId,eventId,bufferMinutes:value===null?null:Number(value)});}catch{}
+ }
+ return changes;
+}
+let sdBufferSyncJob=null,sdBufferRetryAt=0,sdBufferSyncStatus='';
+function sdBufferQueueKey(){return 'mylife.sd.buffer.pending.'+encodeURIComponent(googleOwner||'');}
+function sdPendingBuffers(){try{return JSON.parse(localStorage.getItem(sdBufferQueueKey())||'[]');}catch{return [];}}
+function sdQueueBuffers(changes){
+ if(!accessOwner||!googleOwner||!changes.length)return;
+ const pending=sdPendingBuffers(),map=new Map(pending.map(x=>[JSON.stringify([x.calendarId||'',x.eventId||'']),x]));
+ for(const c of changes)map.set(JSON.stringify([c.calendarId||'',c.eventId||'']),{...c,nonce:uid()});
+ try{localStorage.setItem(sdBufferQueueKey(),JSON.stringify([...map.values()]));}catch{sdBufferSyncStatus='Unable to store buffer synchronization request';notify(sdBufferSyncStatus);return;}
+ sdBufferRetryAt=0;sdBufferSyncStatus='Buffer update pending';void sdFlushBuffers();
+}
+async function sdFlushBuffers(){
+ if(!cloudReady||!accessOwner||!googleOwner||sdBufferSyncJob||Date.now()<sdBufferRetryAt)return;
+ const pending=sdPendingBuffers();if(!pending.length)return;
+ const owner=googleOwner,session=googleSession,job={owner,session};sdBufferSyncJob=job;
+ const current=()=>owner===googleOwner&&session===googleSession&&cloudReady&&accessOwner;
+ sdBufferSyncStatus='Synchronizing arrival buffer';
+ try{
+  const changes=pending.map(({nonce,...c})=>({...c,...(c.calendarId&&googleCalendars.find(x=>x.id===c.calendarId)?.primary?{calendarId:'primary'}:{})}));
+  const result=await calendarBackend('updateSmartDepartBuffers',{changes});
+  if(!current())return;
+  if(result.saved!==true)throw Error('Buffer update not acknowledged');
+  const completed=new Set(pending.map(x=>x.nonce));
+  localStorage.setItem(sdBufferQueueKey(),JSON.stringify(sdPendingBuffers().filter(x=>!completed.has(x.nonce))));
+  sdBackgroundSnapshot=null;sdPlanInvalidate();sdBufferRetryAt=0;
+  sdBufferSyncStatus=sdPendingBuffers().length?'Buffer update pending':result.queued===false?'Buffer saved · calendar refresh pending':'Buffer saved · calendar update requested';
+ }catch(e){if(current()){sdBufferRetryAt=Date.now()+30000;sdBufferSyncStatus='Calendar buffer synchronization pending — automatic retry';}}
+ finally{if(sdBufferSyncJob===job)sdBufferSyncJob=null;if(current())sdPaint();}
+}
+
+function sdSave(s){const bufferChanges=sdBufferChanges(sdSettings(),s);delete s.sound;delete s.alarmVolume;state.smartDeparture=s;save();sdRuntime.route=null;sdRuntime.next=0;sdRuntime.originRetryAt=0;sdRuntime.originLoadError='';sdRuntime.revision++;sdPlanFailures.clear();sdPlanInvalidate();render();sdQueueBuffers(bufferChanges);}
 function sd29CalendarFingerprint(rows){return JSON.stringify(rows.map(x=>[x.key,x.name,x.start,x.end,x.location]).sort((a,b)=>a[0].localeCompare(b[0])));}
 async function sdLoad(force=false){
  const rt=sdRuntime,s=sdSettings();if(!cloudReady||!googleToken||Date.now()>=googleExpiry||rt.busy||(!force&&Date.now()-rt.loaded<60000))return;
@@ -3514,12 +3563,13 @@ async function sdLibrary(){
 async function sdRoute(force=false){
  const rt=sdRuntime,s=sdSettings(),e=sdEvent();if(!cloudReady||!s.enabled||!sdActive()||!googleToken||Date.now()>=googleExpiry||document.hidden||rt.busy||sdPlanBusy||!e)return;
  let origin=sdOrigin(e,s);
- if(!origin&&sdOriginChoice(e,s)==='auto'&&accessOwner){
+ sdRefreshMonitorGPS(e,s,rt);
+ if(!origin&&['auto','gps'].includes(sdOriginChoice(e,s))&&accessOwner){
   const revision=rt.revision,owner=googleOwner,session=googleSession;
   origin=await sdLoadMonitorOrigin(e,s,rt);
   if(rt!==sdRuntime||revision!==rt.revision||owner!==googleOwner||session!==googleSession||!cloudReady||!sdSettings().enabled||document.hidden||sdEvent()?.key!==e.key||e.start<=Date.now())return;
  }
- const dest=sdDestination(e,s);if(!origin){rt.status=sdOriginChoice(e,s)==='gps'?'Refresh GPS to calculate traffic':sdOriginChoice(e,s)==='auto'&&rt.originLoadError?rt.originLoadError:'Choose a favourite or save a departure address';rt.route=null;sdPaint();return;}
+ const dest=sdDestination(e,s);if(!origin){rt.status=rt.originLoadError||'Waiting for GPS or a saved departure address';rt.route=null;sdPaint();return;}
  const buf=Number(sdPref(e,s).buffer??s.buffer),now=Date.now(),prior=rt.route?.key===e.key&&rt.route.start===e.start&&rt.route.dest===dest&&rt.route.buffer===buf&&sdSameLocation(rt.route.originValue,origin.value,s)?rt.route:null,saved=sd29SavedRoute(e,s),basis=prior||saved;
  const remaining=basis?sdMath(e.start,sdDecisionDrive(basis),buf,now).remaining:e.start-buf*60000-now-45*60000;
  const grace=sdGrace(e,basis?now+remaining:NaN,now),graceDelay=sdGraceDelay(e,grace,now);if(grace&&!sdGraceGate(e,grace,now)){rt.next=now+graceDelay;if(!Number.isFinite(graceDelay))rt.status='Grace period ended — last traffic estimate retained';sdPaint();return;}
@@ -3565,7 +3615,7 @@ function sdMonitorDisplay(){
  const vals=[[r?.mode==='live'?'Current driving time':'Estimated driving time',valid?sdMonitorDriveText(r,stale):'—',valid?sdMonitorTrafficTone(r,stale):'var(--muted)'],['Distance',valid&&r.distance!=null?(r.distance/1000).toFixed(1)+' km':'—'],['Expected arrival',valid?sdMonitorArrivalText(r,m,time,stale):'—'],['Arrival buffer',buffer+' min']];
  const dest=e?sdDestination(e,s):'';
  const graceStatus=valid?sdGrace(e,m.leave,now):null;const status=graceStatus&&sdGraceWindow(graceStatus.anchor,e.start,now).expired?'Grace period ended — last estimate retained':graceStatus?'Departure grace period — checking every 5 minutes':r?.saved?(stale?'Saved estimate — live refresh needed':r.mode==='live'?'Saved current traffic estimate':r.predictionFallback?'Saved central estimate — upper prediction unavailable':'Conservative planned estimate — live refresh closer to departure'):!s.enabled?'Monitoring disabled':!googleToken||now>=googleExpiry?'Connect Google Calendar':!e?'No remaining journeys today — future events are planned separately':sdPref(e,s).enabled===false?'Monitoring disabled for this event':!valid?sdRuntime.status:stale?'Estimate outdated — refresh':Number.isFinite(interval)?'Checking every '+(interval>=60000?interval/60000+' minute'+(interval===60000?'':'s'):interval/1000+' seconds'):'Waiting until 3 hours before departure';
- return {e,header:'<div class="sd-ref-label">Next monitored event</div><h3>'+esc(e?.name||'No remaining journeys today')+'</h3>'+(e?'<div class="sd-ref-eventline">▦ <span>'+esc(day(e.start)+' · '+time(e.start))+'</span></div><div class="sd-ref-eventline">⌖ <span>'+esc(dest||'No destination')+'</span></div>':''),metrics:'<div class="sd-ref-hero"><small>Recommended departure time</small><strong class="sd-ref-leave" style="color:'+tone+'">'+(m?esc(time(m.leave)):'—')+'</strong><div class="sd-ref-ring" style="--ring:'+tone+'"><svg viewBox="0 0 144 144" aria-hidden="true"><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" opacity=".13" stroke-width="6"/><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="'+fraction*100+' 100" transform="rotate(-90 72 72)"/></svg><div><small>TIME UNTIL DEPARTURE</small><b style="color:'+tone+'">'+esc(remaining)+'</b><small class="sd-ref-status">'+esc(!m?'Awaiting traffic':sdUrgencyLabel(m,stale))+'</small></div></div><small>'+esc(valid?(r.mode==='live'?'Current traffic':'Predicted traffic · conservative departure'):'Awaiting traffic')+'</small></div><div class="sd-ref-grid">'+vals.map(([k,v,c])=>'<div><small>'+k+'</small><strong'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</strong></div>').join('')+'</div>',status:'<div class="sd-ref-update"><span>◉</span><div><strong>'+esc(status)+'</strong><small>'+esc(valid?'Last traffic update: '+time(r.updated):'Live Google Maps estimates · No simulated traffic')+'</small></div></div>'};
+ return {e,header:'<div class="sd-ref-label">Next monitored event</div><h3>'+esc(e?.name||'No remaining journeys today')+'</h3>'+(e?'<div class="sd-ref-eventline">▦ <span>'+esc(day(e.start)+' · '+time(e.start))+'</span></div><div class="sd-ref-eventline">⌖ <span>'+esc(dest||'No destination')+'</span></div>':''),metrics:'<div class="sd-ref-hero"><small>Recommended departure time</small><strong class="sd-ref-leave" style="color:'+tone+'">'+(m?esc(time(m.leave)):'—')+'</strong><div class="sd-ref-ring" style="--ring:'+tone+'"><svg viewBox="0 0 144 144" aria-hidden="true"><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" opacity=".13" stroke-width="6"/><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="'+fraction*100+' 100" transform="rotate(-90 72 72)"/></svg><div><small>TIME UNTIL DEPARTURE</small><b style="color:'+tone+'">'+esc(remaining)+'</b><small class="sd-ref-status">'+esc(!m?'Awaiting traffic':sdUrgencyLabel(m,stale))+'</small></div></div><small>'+esc(valid?(r.mode==='live'?'Current traffic':'Predicted traffic · conservative departure'):'Awaiting traffic')+'</small></div><div class="sd-ref-grid">'+vals.map(([k,v,c])=>'<div><small>'+k+'</small><strong'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</strong></div>').join('')+'</div>',status:'<div class="sd-ref-update"><span>◉</span><div><strong>'+esc(status)+'</strong><small>'+esc((valid?'Last traffic update: '+time(r.updated)+' · Origin: '+(r.origin||'Saved departure'): 'Live Google Maps estimates · No simulated traffic')+(accessOwner&&sdBufferSyncStatus?' · '+sdBufferSyncStatus:''))+'</small></div></div>'};
 }
 function sdMonitorCard(){
  const s=sdSettings(),d=sdMonitorDisplay(),e=d.e,p=e?sdPref(e,s):{},origin=p.origin||s.origin,buffer=Number(p.buffer??s.buffer),opts=[['auto','Automatic (GPS or default favourite)'],['gps','My location'],...s.favourites.map(x=>[x.id,x.name])];
@@ -3805,7 +3855,7 @@ async function sdPlanTick(){const now=Date.now(),s=sdSettings();if(sdPlanOwner!=
  if(changed){if(s.departTarget==='google')await googleRefresh();else if(page==='Calendar'||page==='Home')render();}
  }catch(e){sdPlanStatus='Planning paused: '+String(e.message||e).slice(0,180);}finally{sdPlanBusy=false;sdPaint();if(sdPlanDirty)sdPlanNext=0;const el=document.querySelector('[data-sd-plan-status]');if(el)el.textContent=sdPlanStatus;}}
 
-function sdTick(){if(!cloudReady)return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdHomePlan(s);if(planned&&(!sdRuntime.route||sdRuntime.route.key!==planned.key))sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
+function sdTick(){if(!cloudReady)return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();if(!document.hidden)void sdFlushBuffers();const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdHomePlan(s);if(planned&&(!sdRuntime.route||sdRuntime.route.key!==planned.key))sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
 setInterval(sdTick,1000);
 
 function workspace(){
