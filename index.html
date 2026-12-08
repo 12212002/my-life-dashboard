@@ -1434,7 +1434,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.54</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.55</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3290,6 +3290,8 @@ function sdBindBackground(root){
  let busy=false;
  async function run(saveConfig,force=true){
   if(busy||!cloudReady||!accessOwner)return;
+  if(saveConfig&&(sdBufferSyncJob||sdBackgroundManualSaving)){status.textContent='Buffer synchronization in progress. Retry saving settings shortly.';return;}
+  if(saveConfig)sdBackgroundManualSaving=true;
   busy=true;
   const owner=googleOwner,session=googleSession;
   const current=()=>owner===googleOwner&&session===googleSession&&cloudReady&&accessOwner&&form.isConnected;
@@ -3323,7 +3325,7 @@ function sdBindBackground(root){
    }
   }catch(error){
    if(current())status.textContent=String(error.message||error).slice(0,240);
-  }finally{busy=false;buttons.forEach(b=>b.disabled=false);fields.forEach(b=>b.disabled=false);}
+  }finally{busy=false;if(saveConfig)sdBackgroundManualSaving=false;buttons.forEach(b=>b.disabled=false);fields.forEach(b=>b.disabled=false);}
  }
  form.onsubmit=e=>{e.preventDefault();void run(true);};
  form.querySelector('[data-sd-background-load]').onclick=()=>void run(false);
@@ -3516,7 +3518,7 @@ function sdBufferChanges(before,after){
  }
  return changes;
 }
-let sdBufferSyncJob=null,sdBufferRetryAt=0,sdBufferSyncStatus='';
+let sdBufferSyncJob=null,sdBufferRetryAt=0,sdBufferSyncStatus='',sdBackgroundManualSaving=false;
 function sdBufferQueueKey(){return 'mylife.sd.buffer.pending.'+encodeURIComponent(googleOwner||'');}
 function sdPendingBuffers(){try{return JSON.parse(localStorage.getItem(sdBufferQueueKey())||'[]');}catch{return [];}}
 function sdQueueBuffers(changes){
@@ -3526,21 +3528,56 @@ function sdQueueBuffers(changes){
  try{localStorage.setItem(sdBufferQueueKey(),JSON.stringify([...map.values()]));}catch{sdBufferSyncStatus='Unable to store buffer synchronization request';notify(sdBufferSyncStatus);return;}
  sdBufferRetryAt=0;sdBufferSyncStatus='Buffer update pending';void sdFlushBuffers();
 }
+function sdMergeBufferSettings(config,changes,calendars){
+ const selected=new Set(config.calendarIds||['primary']);
+ const prefs=new Map((config.eventPreferences||[]).map(p=>[JSON.stringify([p.calendarId,p.eventId]),{...p}]));
+ let bufferMinutes=config.bufferMinutes;
+ for(const c of changes){
+  const value=c.bufferMinutes,hasEvent=!!c.calendarId;
+  if(!(hasEvent&&value===null)&&(!Number.isInteger(value)||value<0||value>120))throw Error('Arrival buffer must be between 0 and 120 minutes.');
+  if(!hasEvent){bufferMinutes=value;continue;}
+  const cal=calendars.find(x=>x.id===c.calendarId||c.calendarId==='primary'&&x.primary);
+  const calendarId=cal?.primary?'primary':c.calendarId;
+  if(!selected.has(calendarId))continue;
+  if(!c.eventId)throw Error('Missing appointment identifier.');
+  const key=JSON.stringify([calendarId,c.eventId]),p={...(prefs.get(key)||{}),calendarId,eventId:c.eventId};
+  if(value===null)delete p.bufferMinutes;else p.bufferMinutes=value;
+  if(Object.keys(p).length===2)prefs.delete(key);else prefs.set(key,p);
+ }
+ if(!Number.isInteger(bufferMinutes)||bufferMinutes<0||bufferMinutes>120||prefs.size>500)throw Error('Invalid saved buffer configuration.');
+ return {enabled:config.enabled,origin:config.origin,notificationsEnabled:config.notificationsEnabled===true,bufferMinutes,eventPreferences:[...prefs.values()]};
+}
+function sdSeedBufferSync(){
+ if(!cloudReady||!accessOwner||!googleOwner||!googleToken||!googleCalendars.length)return;
+ const key='mylife.sd.buffer.migration.1555.'+encodeURIComponent(googleOwner);
+ try{
+  if(localStorage.getItem(key))return;
+  const stored=state.smartDeparture;if(!stored)return;
+  const changes=sdBufferChanges({buffer:undefined,events:{}},stored).filter(c=>c.calendarId||Number.isInteger(c.bufferMinutes));
+  const existing=sdPendingBuffers();
+  const keys=new Set(existing.map(c=>JSON.stringify([c.calendarId||'',c.eventId||''])));
+  const missing=changes.filter(c=>!keys.has(JSON.stringify([c.calendarId||'',c.eventId||''])));
+  if(missing.length){sdQueueBuffers(missing);if(!missing.every(c=>sdPendingBuffers().some(p=>p.calendarId===c.calendarId&&p.eventId===c.eventId&&p.bufferMinutes===c.bufferMinutes)))return;}
+  localStorage.setItem(key,'1');
+ }catch{}
+}
 async function sdFlushBuffers(){
- if(!cloudReady||!accessOwner||!googleOwner||sdBufferSyncJob||Date.now()<sdBufferRetryAt)return;
+ if(!cloudReady||!accessOwner||!googleOwner||!googleToken||!googleCalendars.length||sdBufferSyncJob||sdBackgroundManualSaving||Date.now()<sdBufferRetryAt)return;
  const pending=sdPendingBuffers();if(!pending.length)return;
  const owner=googleOwner,session=googleSession,job={owner,session};sdBufferSyncJob=job;
  const current=()=>owner===googleOwner&&session===googleSession&&cloudReady&&accessOwner;
  sdBufferSyncStatus='Synchronizing arrival buffer';
  try{
-  const changes=pending.map(({nonce,...c})=>({...c,...(c.calendarId&&googleCalendars.find(x=>x.id===c.calendarId)?.primary?{calendarId:'primary'}:{})}));
-  const result=await calendarBackend('updateSmartDepartBuffers',{changes});
+  const config=await sdBackgroundRead(true);
+  if(!current())return;
+  const settings=sdMergeBufferSettings(config,pending,googleCalendars);
+  const result=await calendarBackend('saveSmartDepartSettings',{settings});
   if(!current())return;
   if(result.saved!==true)throw Error('Buffer update not acknowledged');
   const completed=new Set(pending.map(x=>x.nonce));
   localStorage.setItem(sdBufferQueueKey(),JSON.stringify(sdPendingBuffers().filter(x=>!completed.has(x.nonce))));
   sdBackgroundSnapshot=null;sdPlanInvalidate();sdBufferRetryAt=0;
-  sdBufferSyncStatus=sdPendingBuffers().length?'Buffer update pending':result.queued===false?'Buffer saved · calendar refresh pending':'Buffer saved · calendar update requested';
+  sdBufferSyncStatus=sdPendingBuffers().length?'Buffer update pending':'Buffer saved on server · calendar refresh pending';
  }catch(e){if(current()){sdBufferRetryAt=Date.now()+30000;sdBufferSyncStatus='Calendar buffer synchronization pending — automatic retry';}}
  finally{if(sdBufferSyncJob===job)sdBufferSyncJob=null;if(current())sdPaint();}
 }
@@ -3855,7 +3892,7 @@ async function sdPlanTick(){const now=Date.now(),s=sdSettings();if(sdPlanOwner!=
  if(changed){if(s.departTarget==='google')await googleRefresh();else if(page==='Calendar'||page==='Home')render();}
  }catch(e){sdPlanStatus='Planning paused: '+String(e.message||e).slice(0,180);}finally{sdPlanBusy=false;sdPaint();if(sdPlanDirty)sdPlanNext=0;const el=document.querySelector('[data-sd-plan-status]');if(el)el.textContent=sdPlanStatus;}}
 
-function sdTick(){if(!cloudReady)return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();if(!document.hidden)void sdFlushBuffers();const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdHomePlan(s);if(planned&&(!sdRuntime.route||sdRuntime.route.key!==planned.key))sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
+function sdTick(){if(!cloudReady)return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();if(!document.hidden){sdSeedBufferSync();void sdFlushBuffers();}const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdHomePlan(s);if(planned&&(!sdRuntime.route||sdRuntime.route.key!==planned.key))sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
 setInterval(sdTick,1000);
 
 function workspace(){
