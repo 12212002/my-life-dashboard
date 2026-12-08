@@ -1434,7 +1434,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.50-preview</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.50 Stable</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3256,43 +3256,79 @@ function sdBackgroundSettingsHTML(s){
  if(!accessOwner)return '';
  const home=sdPlanHome(s);
  const origin=home?.address||'';
- return card('Background monitoring — setup preview','<p class="muted">Preview only. Automatic monitoring remains disabled until the backend is tested. Setup uses your saved eligible Google calendars (excluding the departure-event calendar) and a fixed saved origin. Save setup again after changing calendar selections. Saved event overrides are copied when you save setup. GPS-only journeys are excluded; live GPS is not available while closed. The campus fallback applies only to missing Class Schedule locations.</p><form id="sdBackgroundSettings"><label>Saved departure address<input name="origin" maxlength="1000" value="'+esc(origin)+'"></label><label>Class Schedule fallback address (optional)<input name="campusAddress" maxlength="1000" placeholder="Campus street address"></label><label>Arrival buffer (minutes)<input name="bufferMinutes" type="number" min="0" max="120" step="1" required value="'+esc(Math.min(120,Math.max(0,Number(s.buffer)||0)))+'"></label><label class="sd-check"><input type="checkbox" name="notificationsEnabled" '+(s.notifications?'checked':'')+'>Save notification preference</label><div class="actions"><button type="submit">Save setup (monitoring stays off)</button><button type="button" class="secondary" data-sd-background-load>Load saved setup</button></div><p class="muted" data-sd-background-status>Not checked.</p></form>');
+ return card('Background monitoring','<p class="muted">Background monitoring uses your saved eligible Google calendars (excluding the departure-event calendar), saved origin and applicable previous appointment locations. Save settings again after changing calendar selections or event overrides. Saving preserves the current server monitoring preference. GPS-only journeys are excluded; live GPS is not available while closed. The campus fallback applies only to missing Class Schedule locations.</p><form id="sdBackgroundSettings"><label>Saved departure address<input name="origin" maxlength="1000" value="'+esc(origin)+'"></label><label>Class Schedule fallback address (optional)<input name="campusAddress" maxlength="1000" placeholder="Campus street address"></label><label>Arrival buffer (minutes)<input name="bufferMinutes" type="number" min="0" max="120" step="1" required value="'+esc(Math.min(120,Math.max(0,Number(s.buffer)||0)))+'"></label><label class="sd-check"><input type="checkbox" name="notificationsEnabled" '+(s.notifications?'checked':'')+'>Save notification preference</label><div class="actions"><button type="submit">Save background settings</button><button type="button" class="secondary" data-sd-background-load>Refresh saved settings</button></div><p class="muted" data-sd-background-status role="status" aria-live="polite">Checking saved server settings…</p></form>');
+}
+// Keep background settings scoped to the signed-in calendar session.
+let sdBackgroundSnapshot=null,sdBackgroundPending=null;
+function sdBackgroundRead(force=false){
+ const owner=googleOwner,session=googleSession;
+ if(!cloudReady||!accessOwner||!owner)return Promise.reject(Error('MyLife sign-in required.'));
+ const same=x=>x&&x.owner===owner&&x.session===session;
+ if(!force&&same(sdBackgroundSnapshot)&&Date.now()-sdBackgroundSnapshot.at<30000)return Promise.resolve(sdBackgroundSnapshot.config);
+ if(same(sdBackgroundPending))return sdBackgroundPending.promise;
+ const pending={owner,session,promise:null};
+ pending.promise=calendarBackend('getSmartDepartSettings').then(config=>{
+  if(owner!==googleOwner||session!==googleSession||!cloudReady||!accessOwner)throw Error('MyLife session changed.');
+  if(typeof config?.enabled!=='boolean')throw Error('Server monitoring status unavailable.');
+  sdBackgroundSnapshot={owner,session,at:Date.now(),config};
+  return config;
+ }).finally(()=>{if(sdBackgroundPending===pending)sdBackgroundPending=null;});
+ sdBackgroundPending=pending;
+ return pending.promise;
+}
+function sdBackgroundStatusText(config){
+ return 'Server monitoring preference: '+(config.enabled?'Enabled':'Disabled')+
+  ' · Departure calendar output: '+(config.calendarOutput?.enabled?'Enabled':'Disabled')+
+  ' · Notifications: '+(config.notificationsEnabled?'Enabled':'Disabled')+
+  ' · Selected calendars: '+(Array.isArray(config.calendarIds)?config.calendarIds.length:0)+
+  '. Live worker health is not reported by this settings endpoint.';
 }
 function sdBindBackground(root){
  const form=root.querySelector('#sdBackgroundSettings');
  if(!form)return;
  const status=form.querySelector('[data-sd-background-status]');
  let busy=false;
- async function run(saveConfig){
+ async function run(saveConfig,force=true){
   if(busy||!cloudReady||!accessOwner)return;
   busy=true;
   const owner=googleOwner,session=googleSession;
+  const current=()=>owner===googleOwner&&session===googleSession&&cloudReady&&accessOwner&&form.isConnected;
   const buttons=[...form.querySelectorAll('button')];
+  const fields=[...form.querySelectorAll('input')];
+  const d=saveConfig?new FormData(form):null;
   buttons.forEach(b=>b.disabled=true);
-  status.textContent='Working…';
+  fields.forEach(b=>b.disabled=true);
+  status.textContent=saveConfig?'Saving settings…':'Checking saved server settings…';
   try{
+   const config=await sdBackgroundRead(saveConfig||force);
+   if(!current())return;
    if(saveConfig){
-    const d=new FormData(form),bufferMinutes=Number(d.get('bufferMinutes'));
+    const bufferMinutes=Number(d.get('bufferMinutes'));
     if(!Number.isInteger(bufferMinutes)||bufferMinutes<0||bufferMinutes>120)throw Error('Enter an arrival buffer from 0 to 120 minutes.');
-    const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:false,origin:String(d.get('origin')||'').trim(),bufferMinutes,notificationsEnabled:d.has('notificationsEnabled'),...sdBackgroundPreferences(sdSettings(),googleCalendars,googleVisible,String(d.get('campusAddress')||''))}});
+    const origin=String(d.get('origin')||'').trim();
+    if(config.enabled&&!origin)throw Error('A saved departure address is required while monitoring is enabled.');
+    const preferences=sdBackgroundPreferences(sdSettings(),googleCalendars,googleVisible,String(d.get('campusAddress')||''));
+    if(config.enabled&&!preferences.calendarIds.length)throw Error('Select at least one monitored calendar while monitoring is enabled.');
+    const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:config.enabled,origin,bufferMinutes,notificationsEnabled:d.has('notificationsEnabled'),...preferences}});
+    if(!current())return;
     if(result.saved!==true)throw Error('Settings were not saved.');
-    if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
-    status.textContent='Setup and eligible calendars saved. Background monitoring is off.';
+    sdBackgroundSnapshot=null;
+    status.textContent='Settings saved. '+sdBackgroundStatusText(await sdBackgroundRead(true));
    }else{
-    const config=await calendarBackend('getSmartDepartSettings');
-    if(owner!==googleOwner||session!==googleSession||!form.isConnected)return;
-    form.elements.namedItem('origin').value=config.origin||'';
+    form.elements.namedItem('origin').value=config.origin||sdPlanHome(sdSettings())?.address||'';
     form.elements.namedItem('campusAddress').value=config.locations?.calendarDefaults?.find(x=>googleCalendars.some(c=>String(c.summary||'').trim().toLowerCase()==='class schedule'&&x.calendarId===(c.primary?'primary':c.id)))?.address||'';
     form.elements.namedItem('bufferMinutes').value=config.bufferMinutes??0;
     form.elements.namedItem('notificationsEnabled').checked=config.notificationsEnabled===true;
-    status.textContent=config.enabled===true?'Server reports monitoring enabled. Save setup to disable it.':'Saved setup loaded. Monitoring is off.';
+    status.textContent=sdBackgroundStatusText(config);
    }
   }catch(error){
-   if(owner===googleOwner&&session===googleSession&&form.isConnected)status.textContent=String(error.message||error).slice(0,240);
-  }finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+   if(current())status.textContent=String(error.message||error).slice(0,240);
+  }finally{busy=false;buttons.forEach(b=>b.disabled=false);fields.forEach(b=>b.disabled=false);}
  }
  form.onsubmit=e=>{e.preventDefault();void run(true);};
  form.querySelector('[data-sd-background-load]').onclick=()=>void run(false);
+ if(cloudReady&&accessOwner)void run(false,false);
+ else status.textContent='Sign in to check saved server monitoring settings.';
 }
 
 function sdRouteModifiers(s=sdSettings()){return {avoidTolls:!!s.avoidTolls,avoidHighways:!!s.avoidHighways,avoidFerries:!!s.avoidFerries};}
@@ -3634,7 +3670,7 @@ async function sdBrowserCalendarWritable(s){
  const config=await calendarBackend('getSmartDepartSettings');
  return !(config.enabled===true&&config.calendarOutput?.enabled===true);
 }
-async function sdRequireBrowserWriter(s){if(!await sdBrowserCalendarWritable(s))throw Error('Background service owns Google departure events. Disable background setup before browser edits.');}
+async function sdRequireBrowserWriter(s){if(!await sdBrowserCalendarWritable(s))throw Error('Background service owns Google departure events. Background monitoring must be disabled on the server before browser edits.');}
 async function sdPlanDelete(s,x){await sdRequireBrowserWriter(s);if(s.departTarget==='local'){state.calendar=state.calendar.filter(a=>!(a.sdGenerated&&a.id===x.id));save();}else await googleRequest(googleEventPath(s.departCalendar,x.id)+'?sendUpdates=none',{method:'DELETE',headers:x.etag?{'If-Match':x.etag}:{}});}
 async function sdPlanCleanup(s){const now=Date.now(),rows=await sdPlanGenerated(s,now,now+8*86400000);for(const x of rows)if(x.leave>=now)await sdPlanDelete(s,x);if(s.departTarget==='google')await googleRefresh();}
 async function sdPlanRecolor(s,x){await sdRequireBrowserWriter(s);if(s.departTarget==='local'){const row=state.calendar.find(a=>a.sdGenerated&&a.id===x.id);if(row){row.color=sdDepartPalette[s.departColor];save();}}else{await googleRequest(googleEventPath(s.departCalendar,x.id)+'?sendUpdates=none',{method:'PATCH',headers:x.etag?{'If-Match':x.etag}:{},body:JSON.stringify({colorId:null})});}}
