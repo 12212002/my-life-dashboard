@@ -1213,7 +1213,18 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 @media(prefers-reduced-motion:reduce){.sd29-loading{animation:none}}
 </style><style>.sd28 input[type=range]{padding:0;accent-color:var(--accent)}</style><link rel="manifest" href="./smart-depart.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-</head>
+<style>
+.sd-master-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sd-master-row button.sd-ios{display:grid;place-items:center;flex:0 0 51px;width:51px;min-width:51px;height:44px;padding:0;border:0;border-radius:16px;background:transparent;color:inherit;box-shadow:none;transform:none;touch-action:manipulation}
+.sd-ios .sd-track{display:block;width:51px;height:31px;border-radius:99px;background:#a5a5aa;transition:background-color .2s}
+.sd-ios[aria-checked=true] .sd-track{background:#34c759}
+.sd-ios .sd-track:after{content:"";display:block;margin:2px;width:27px;height:27px;border-radius:50%;background:white;box-shadow:0 2px 4px #0003,0 0 1px #0004;transition:transform .2s ease}
+.sd-ios[aria-checked=true] .sd-track:after{transform:translateX(20px)}
+.sd-ios:focus-visible{outline:3px solid #007aff;outline-offset:2px}
+.sd-ios:disabled{opacity:.65;cursor:wait}
+@media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
+@media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
+</style></head>
 <body>
 <style>
 #authGate{position:fixed;inset:0;z-index:100000;background:#101624;display:grid;place-items:center;padding:24px;color:#eff4ff}
@@ -1434,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.60</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.61</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3359,11 +3370,12 @@ function sdSwitchHTML(){
  const known=sdMaster.owner===googleOwner && typeof sdMaster.value==='boolean';
  const on=sdAllowed();
  const label=known?(on?'ON':'OFF'):'Status unavailable';
- return card('Smart Depart master switch','<p role="status"><strong>'+label+'</strong> · All devices</p><p>'+
+ return card('Smart Depart master switch','<div class="sd-master-row"><span role="status" data-master-label><strong>'+label+'</strong> · All devices</span>'+
+ (accessOwner&&known?'<button type="button" class="sd-ios" role="switch" aria-label="Smart Depart on all devices" aria-checked="'+on+'" data-master-set="'+(!on)+'"><span class="sd-track" aria-hidden="true"></span></button>':'')+'</div><p>'+
  (on?'Smart Depart can run according to your saved settings.':'Smart Depart is paused here. Your settings and favourites are saved.')+
  ' Regular Google Calendar sync stays active.</p>'+
  (sdMaster.error?'<p role="alert">'+esc(sdMaster.error)+'</p>':'')+
- '<div class="actions">'+(accessOwner&&known?'<button type="button" data-master-set="'+(!on)+'">Turn Smart Depart '+(on?'off':'on')+'</button>':'')+
+ '<div class="actions">'+
  '<button type="button" class="secondary" data-master-check>Check status</button></div>'+
  '<p class="muted">Turning off stops new background work. Requests already running may finish. Refresh older open tabs after updating.</p>'+
  (!on&&accessOwner?'<button type="button" class="secondary" data-master-usage>Check usage once</button><div data-master-result></div>':''));
@@ -3396,9 +3408,9 @@ function sdSwitchBind(root){
  const toggle=root.querySelector('[data-master-set]'),check=root.querySelector('[data-master-check]'),usage=root.querySelector('[data-master-usage]');
  if(check)check.onclick=()=>sdSwitch();
  if(toggle)toggle.onclick=async()=>{
-   toggle.disabled=true;toggle.textContent='Saving…';
+   toggle.disabled=true;toggle.setAttribute('aria-busy','true');root.querySelector('[data-master-label]').textContent='Saving…';
    await sdSwitch(toggle.dataset.masterSet==='true');
-   if(toggle.isConnected)render();
+   if(toggle.isConnected)render();document.querySelector("[data-master-set]")?.focus({preventScroll:true});
  };
  if(usage)usage.onclick=async()=>{
    const out=root.querySelector('[data-master-result]');usage.disabled=true;
