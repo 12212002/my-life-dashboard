@@ -1445,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.61</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.62</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -3369,11 +3369,12 @@ function sdAllowed(){return cloudReady && !!googleOwner && sdMaster.owner===goog
 function sdSwitchHTML(){
  const known=sdMaster.owner===googleOwner && typeof sdMaster.value==='boolean';
  const on=sdAllowed();
- const label=known?(on?'ON':'OFF'):'Status unavailable';
+ const wanted=known&&sdMaster.requested;
+ const label=known?(on?'ON':wanted?'PAUSED · Automatic retry':'OFF'):'Status unavailable';
  return card('Smart Depart master switch','<div class="sd-master-row"><span role="status" data-master-label><strong>'+label+'</strong> · All devices</span>'+
- (accessOwner&&known?'<button type="button" class="sd-ios" role="switch" aria-label="Smart Depart on all devices" aria-checked="'+on+'" data-master-set="'+(!on)+'"><span class="sd-track" aria-hidden="true"></span></button>':'')+'</div><p>'+
+ (accessOwner&&known?'<button type="button" class="sd-ios" role="switch" aria-label="Smart Depart on all devices" aria-checked="'+wanted+'" data-master-set="'+(!wanted)+'"><span class="sd-track" aria-hidden="true"></span></button>':'')+'</div><p>'+
  (on?'Smart Depart can run according to your saved settings.':'Smart Depart is paused here. Your settings and favourites are saved.')+
- ' Regular Google Calendar sync stays active.</p>'+
+ ' Regular Google Calendar sync stays active.</p>'+ '<p class="muted">Automatic pause at 45,000 reads, 18,000 writes or 18,000 deletes per Pacific day. The switch controls whether Smart Depart may resume.</p>'+ (sdMaster.usage?'<p data-quota-counts>Backend today · '+sdMaster.usage.reads.toLocaleString()+' reads · '+sdMaster.usage.writes.toLocaleString()+' writes · '+sdMaster.usage.deletes.toLocaleString()+' deletes</p>':'')+
  (sdMaster.error?'<p role="alert">'+esc(sdMaster.error)+'</p>':'')+
  '<div class="actions">'+
  '<button type="button" class="secondary" data-master-check>Check status</button></div>'+
@@ -3385,17 +3386,23 @@ async function sdSwitch(value){
  const owner=googleOwner,previous=sdMaster.value,writing=typeof value==='boolean';
  sdSwitchBusy=true;sdSwitchWriting=writing;
  const serial=++sdSwitchSerial;
- let result=null,error='';
+ let result=null,error='',requested=false,message='',usage=null;
  try{
    const data=await calendarBackend(writing?'setSmartDepartMaster':'getSmartDepartMaster',writing?{enabled:value}:{});
    if(typeof data.enabled!=='boolean')throw Error('Unexpected switch response.');
-   result=data.enabled;
+   result=data.enabled;requested=data.requested??result;message=data.message||"";usage=data.usage||null;
  }catch(e){error='Could not verify the global switch. '+String(e.message||e).slice(0,150);}
  finally{if(serial===sdSwitchSerial){sdSwitchBusy=false;sdSwitchWriting=false;}}
  if(serial!==sdSwitchSerial||owner!==googleOwner||!cloudReady)return;
  if(writing&&result!==null)try{localStorage.setItem("mylife.master.changed",String(Date.now()));}catch{}
- const changed=sdMaster.owner!==owner||previous!==result||sdMaster.error!==error;
- sdMaster={owner,value:result,error,next:Date.now()+(result===false?Infinity:60000)};
+ const changed=sdMaster.owner!==owner||previous!==result||sdMaster.error!==error||sdMaster.message!==message||sdMaster.requested!==requested;
+ sdMaster={owner,value:result,error,requested,message,usage,next:Date.now()+(result===false&&!requested?Infinity:60000)};
+ let banner=document.getElementById('quota-banner');
+ const content=document.getElementById('content');
+ if(content&&!banner){banner=document.createElement('p');banner.id='quota-banner';banner.setAttribute('role','status');content.before(banner);}
+ if(banner){banner.textContent=message;banner.hidden=!message;}
+ const counts=document.querySelector('[data-quota-counts]');
+ if(counts&&usage)counts.textContent='Backend today · '+usage.reads.toLocaleString()+' reads · '+usage.writes.toLocaleString()+' writes · '+usage.deletes.toLocaleString()+' deletes';
  if(changed||writing){
    sdManualJob++;sdManualQueued=false;sdManualBusy=false;sdManualResult=null;
    sdRuntime=sdNew();sdPlanNext=0;sdMapShown=false;sdMapView=null;sdAlertMessage=null;
@@ -3414,7 +3421,7 @@ function sdSwitchBind(root){
  };
  if(usage)usage.onclick=async()=>{
    const out=root.querySelector('[data-master-result]');usage.disabled=true;
-   try{const u=await sdRefreshUsage();out.textContent=Number.isSafeInteger(u.firestore?.reads)?'Firestore reads today (Pacific): '+u.firestore.reads.toLocaleString():'Firestore reads unavailable. Check Cloud Monitoring access and recent data.';}
+   try{const u=await sdRefreshUsage();out.textContent=Number.isSafeInteger(u.firestore?.reads)?'Backend today (Pacific): '+u.firestore.reads.toLocaleString()+' reads, '+u.firestore.writes.toLocaleString()+' writes, '+u.firestore.deletes.toLocaleString()+' deletes. '+u.firestore.message:'Firestore reads unavailable. Check Cloud Monitoring access and recent data.';}
    catch(e){out.textContent=e.message;}finally{usage.disabled=false;}
  };
 }
