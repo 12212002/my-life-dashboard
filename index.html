@@ -2274,8 +2274,13 @@ function courseWeightBreakdown(m){
  const parts=[['Graded',Math.max(0,m.w),'graded'],['Missing',missing,'missing'],['Final exam',Math.max(0,m.f),'exam']];
  return '<div class="course-weight-breakdown"><div class="course-weight-track" role="img" aria-label="'+parts.map(([label,value])=>label+' '+fmt(value)).join(', ')+'">'+parts.map(([label,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('')+'</div><div class="course-weight-legend">'+parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('')+'</div>'+(missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'')+'</div>';
 }
+function examOrderedCourses(courses){
+  // Saved local times sort chronologically. Stable ties retain creation order.
+  const key=c=>c.finalExamDateTime || '99999';
+  return courses.slice().sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+}
 function passingCards(courses,assessments){
-  return card('Final exam passing calculator',`<p class="muted">See your current average, required final exam grade or final course grade. Your passing target defaults to 50%. Set the exam weight in course settings (0% if none); do not add the exam as a regular assessment.</p>`+courses.map(c=>{
+  return card('Final exam passing calculator',`<p class="muted">See your current average, required final exam grade or final course grade. Your passing target defaults to 50%. Set the exam weight in course settings (0% if none); do not add the exam as a regular assessment.</p>`+examOrderedCourses(courses).map(c=>{
     const m=passModel(c,assessments);
     let result;const final=finalCourseResult(c,m);
     if(!m.valid)result='<p class="red">Check assessment weights: the total exceeds 100%.</p>';
