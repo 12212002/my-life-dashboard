@@ -2241,6 +2241,7 @@ function finalExamCountdownMarkup(value){
 function updateFinalExamCountdowns(){
  if(!cloudReady||page!=='University')return;
  const now=new Date();
+ refreshExamOrder(now);
  document.querySelectorAll('[data-exam-countdown]').forEach(el=>{
    const input=el.closest('.pass-course')?.querySelector('input[name="finalExamDateTime"]');
    const s=finalExamCountdownState(input?.value||'',now);
@@ -2274,10 +2275,30 @@ function courseWeightBreakdown(m){
  const parts=[['Graded',Math.max(0,m.w),'graded'],['Missing',missing,'missing'],['Final exam',Math.max(0,m.f),'exam']];
  return '<div class="course-weight-breakdown"><div class="course-weight-track" role="img" aria-label="'+parts.map(([label,value])=>label+' '+fmt(value)).join(', ')+'">'+parts.map(([label,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('')+'</div><div class="course-weight-legend">'+parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('')+'</div>'+(missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'')+'</div>';
 }
+function examOrder(a,b,today){
+  const pending=d=>d && d.slice(0,10)>=today ? d : '~';
+  const x=pending(a.date),y=pending(b.date);
+  return x<y?-1:x>y?1:a.index-b.index;
+}
 function examOrderedCourses(courses){
-  // Saved local times sort chronologically. Stable ties retain creation order.
-  const key=c=>c.finalExamDateTime || '99999';
-  return courses.slice().sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+  const today=easternParts(new Date()).date;
+  return courses.map((course,index)=>({course,index,date:course.finalExamDateTime}))
+    .sort((a,b)=>examOrder(a,b,today)).map(row=>row.course);
+}
+let lastCalculatorDay='';
+function refreshExamOrder(now){
+  const today=easternParts(now).date;
+  if(today===lastCalculatorDay)return;
+  lastCalculatorDay=today;
+  // Move existing cards so unsaved grades and form listeners survive midnight.
+  const rows=Array.from(document.querySelectorAll('.pass-course[data-course-index]'),node=>({
+    node,index:Number(node.dataset.courseIndex),date:node.dataset.savedExam
+  }));
+  const original=rows.slice();
+  rows.sort((a,b)=>examOrder(a,b,today));
+  if(rows.every((row,i)=>row===original[i]))return;
+  const parent=original[0].node.parentNode,after=original[original.length-1].node.nextSibling;
+  for(const {node} of rows)parent.insertBefore(node,after);
 }
 function passingCards(courses,assessments){
   return card('Final exam passing calculator',`<p class="muted">See your current average, required final exam grade or final course grade. Your passing target defaults to 50%. Set the exam weight in course settings (0% if none); do not add the exam as a regular assessment.</p>`+examOrderedCourses(courses).map(c=>{
@@ -2296,7 +2317,7 @@ function passingCards(courses,assessments){
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course pass-course-compact"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
+    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
   }).join(''))
 }
 function university(){
