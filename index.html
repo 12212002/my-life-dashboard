@@ -1445,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.64</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.65</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2277,9 +2277,7 @@ function courseWeightBreakdown(m,examGraded){
   ['Missing',missing,'missing'],
   [examGraded?'Final exam (graded)':'Final exam',Math.max(0,m.f),examGraded?'graded':'exam']
  ];
- // A saved exam completes the bar even when some coursework is still outstanding.
- const bar=examGraded?'<span class="weight-graded" style="width:100%"></span>':
-  parts.map(([,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('');
+ const bar=parts.map(([,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('');
  const label=parts.map(([label,value])=>label+' '+fmt(value)).join(', ');
  const legend=parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('');
  const warning=missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'';
