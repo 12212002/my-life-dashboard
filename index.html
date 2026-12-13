@@ -1445,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.63</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.64</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2269,11 +2269,21 @@ async function saveFinalExamGrade(form){
  catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.courses.includes(course)){if(input&&course.finalGrade===grade){if(oldGrade===undefined)delete course.finalGrade;else course.finalGrade=oldGrade;}if(course.passingTarget===target){if(oldTarget===undefined)delete course.passingTarget;else course.passingTarget=oldTarget;}if(dateInput&&course.finalExamDateTime===examDate){if(oldDate===undefined)delete course.finalExamDateTime;else course.finalExamDateTime=oldDate;}}error.textContent='Could not save the calculator. Try again.';error.hidden=false;}
  finally{form.dataset.saving='false';for(const el of form.elements)el.disabled=false;}
 }
-function courseWeightBreakdown(m){
+function courseWeightBreakdown(m,examGraded){
  if(!m.valid)return '<p class="red">Course weight breakdown unavailable until the assessment weights are corrected.</p>';
  const missing=Math.max(0,m.remaining),fmt=n=>Number(n.toFixed(8)).toString()+'%';
- const parts=[['Graded',Math.max(0,m.w),'graded'],['Missing',missing,'missing'],['Final exam',Math.max(0,m.f),'exam']];
- return '<div class="course-weight-breakdown"><div class="course-weight-track" role="img" aria-label="'+parts.map(([label,value])=>label+' '+fmt(value)).join(', ')+'">'+parts.map(([label,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('')+'</div><div class="course-weight-legend">'+parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('')+'</div>'+(missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'')+'</div>';
+ const parts=[
+  [examGraded?'Graded coursework':'Graded',Math.max(0,m.w),'graded'],
+  ['Missing',missing,'missing'],
+  [examGraded?'Final exam (graded)':'Final exam',Math.max(0,m.f),examGraded?'graded':'exam']
+ ];
+ // A saved exam completes the bar even when some coursework is still outstanding.
+ const bar=examGraded?'<span class="weight-graded" style="width:100%"></span>':
+  parts.map(([,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('');
+ const label=parts.map(([label,value])=>label+' '+fmt(value)).join(', ');
+ const legend=parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('');
+ const warning=missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'';
+ return '<div class="course-weight-breakdown"><div class="course-weight-track" role="img" aria-label="'+label+'">'+bar+'</div><div class="course-weight-legend">'+legend+'</div>'+warning+'</div>';
 }
 function examOrder(a,b,today){
   const pending=d=>d && d.slice(0,10)>=today ? d : '~';
@@ -2317,7 +2327,7 @@ function passingCards(courses,assessments){
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
+    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
   }).join(''))
 }
 function university(){
