@@ -1445,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.65</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.66</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1655,7 +1655,7 @@ function addMonths(s,n){
 function monthEnd(m){
   return localDate(new Date(Number(m.slice(0,4)),Number(m.slice(5)),0))
 }
-function occurrences(end){
+function registerOccurrences(end){
   const out=[];
   for(const t of state.transactions){
     for(let i=0;
@@ -1680,16 +1680,128 @@ function occurrences(end){
   }
   return out
 }
+// The register always retains the original type, positive amount and account.
+// Reporting counts the purchase once, subtracts refunds and omits transfers.
+const cashAccounts=['Chequing','Budget account'];
+const financeAccounts=[...cashAccounts,'Mastercard'];
+const cardTypes=['Card repayment','Card refund'];
+function reportingRows(rows){
+  return rows.filter(t=>t.type!=='Card repayment').map(t=>
+    t.type==='Card refund'?{...t,type:'Expense',amount:-t.amount}:t);
+}
+function occurrences(end){
+  return reportingRows(registerOccurrences(end));
+}
+function trackedBalances(end,rows){
+  const opening=state.accountOpening;
+  if(!opening||end<opening.cutoff)return null;
+  const balances={...opening.balances};
+  let missing=0;
+  for(const t of rows||registerOccurrences(end)){
+    if(t.date<=opening.cutoff||t.date>end)continue;
+    const cents=Math.round(t.amount*100);
+    if(t.type==='Card refund'){balances.Mastercard-=cents;continue;}
+    if(t.type==='Expense'&&t.account==='Mastercard'){balances.Mastercard+=cents;continue;}
+    if(!cashAccounts.includes(t.account)){missing++;continue;}
+    balances[t.account]+=t.type==='Income'?cents:-cents;
+    if(t.type==='Card repayment')balances.Mastercard-=cents;
+  }
+  const cash=balances.Chequing+balances['Budget account'];
+  return {balances,cash,net:cash-balances.Mastercard,missing};
+}
+function financeDateValid(day){
+  return typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&localDate(dateObj(day))===day;
+}
+function checkOpening({cutoff,balances}){
+  if(!financeDateValid(cutoff)||cutoff>today())
+    throw Error('Choose a valid end date through today.');
+  if(!financeAccounts.every(k=>Number.isSafeInteger(balances?.[k])))throw Error('Enter valid opening balances.');
+}
+function parseOpening(values){
+  const balances=Object.fromEntries(financeAccounts.map(k=>[k,Math.round(parseAmount(values[k])*100)]));
+  const opening={cutoff:values.cutoff,balances};
+  checkOpening(opening);
+  return opening;
+}
+function netBalanceLabel(accounts){
+  return accounts?'Cash after Mastercard'+(accounts.missing?' (incomplete)':''):'Estimated balance';
+}
+function accountPanel(b){
+  const opening=state.accountOpening;
+  const heading=opening?'Correct opening balances':'Set up manual account tracking';
+  const fields=field('Verified through (end of day)','cutoff',opening?.cutoff||'','date','required max="'+today()+'"')+
+    financeAccounts.map(k=>number(k==='Mastercard'?'Mastercard amount owed':k,k,opening?opening.balances[k]/100:'')).join('');
+  const setup='<details><summary>'+heading+'</summary><p>Enter the closing balances for the same day. Use zero for an unused account and a negative amount for a card credit. Only later transactions change these balances. Earlier entries stay in your history and spending reports.</p>'+
+    form('accountOpening',fields).replace('Add entry',opening?'Update opening balances':'Use verified balances')+'</details>';
+  if(!b)return '<section class="card">'+setup+'</section>';
+  const owed=b.balances.Mastercard;
+  const amounts=cashAccounts.map(k=>metric(k,money(b.balances[k]/100))).join('')+
+    metric(owed<0?'Mastercard credit':'Mastercard owed',money(Math.abs(owed)/100))+
+    metric('Total cash',money(b.cash/100));
+  const warning=b.missing?'<p class="notice" role="status"><strong>'+b.missing+' unassigned after '+esc(opening.cutoff)+'.</strong> Account totals and the forecast starting balance are incomplete. Assign these entries in transaction history. They already count in spending and income reports.</p>':'';
+  return card('Accounts as of '+esc(today()),'<div class="grid">'+amounts+'</div>'+warning+
+    '<p class="muted">Includes entries after '+esc(opening.cutoff)+' through today. Cash after Mastercard is total cash less the card balance.</p>'+setup);
+}
+function accountOptions(type){
+  if(type==='Card refund')return ['Mastercard'];
+  return ['Unassigned',...cashAccounts,...(type==='Expense'?['Mastercard']:[])];
+}
+function transactionFields(x){
+  const type=x.type||'Expense';
+  if(!state.accountOpening)return select('Type','type',['Expense','Income'],type);
+  return select('Type','type',['Expense','Income',...cardTypes],type)+
+    select('Payment / deposit account','account',accountOptions(type),x.account||'Unassigned');
+}
+function validateAccount(a){
+  if(!['Expense','Income',...cardTypes].includes(a.type))throw Error('Choose a valid transaction type.');
+  if(a.type==='Card repayment'&&(!cashAccounts.includes(a.account)||a.category!=='Transfer'))
+    throw Error('Choose the cash account used for this repayment.');
+  if(a.type==='Card refund'&&(a.account!=='Mastercard'||!expenseCats.includes(a.category)))
+    throw Error('Choose Mastercard and the original spending category for this refund.');
+  if(a.account!=null&&!accountOptions(a.type).includes(a.account))throw Error('Choose a valid payment or deposit account.');
+}
+function transactionRecord(fields,previous){
+  const a={...previous,...fields};
+  a.amount=parseAmount(a.amount);
+  if(!financeDateValid(a.date)||a.amount<=0||!Number.isSafeInteger(Math.round(a.amount*100))||
+     a.end&&(!financeDateValid(a.end)||a.end<a.date))
+    throw Error('Enter a positive amount, valid start date and an end date on or after the start date.');
+  a.category=financeCategory(a.type,a.category);
+  if(a.account==='Unassigned')delete a.account;
+  validateAccount(a);
+  if(!a.title.trim())a.title=a.type==='Card repayment'?'Mastercard payment':a.category==='Other'?a.type:a.category;
+  return a;
+}
+function validateFinanceBackup(data){
+  if(data.accountOpening!=null)checkOpening(data.accountOpening);
+  for(const a of data.transactions){
+    if(!financeDateValid(a.date)||a.end&&(!financeDateValid(a.end)||a.end<a.date)||
+       !Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||
+       !['Income','Expense',...cardTypes].includes(a.type))throw Error('Invalid transaction records.');
+    if(!data.accountOpening){
+      if(cardTypes.includes(a.type))throw Error('Card entries need verified opening balances.');
+      continue;
+    }
+    if(!Number.isSafeInteger(Math.round(a.amount*100))||Math.abs(a.amount*100-Math.round(a.amount*100))>1e-5)
+      throw Error('Invalid transaction amount.');
+    validateAccount(a);
+  }
+}
+function amountTotal(rows){
+  return rows.reduce((cents,t)=>cents+Math.round(t.amount*100),0)/100;
+}
 function signed(t){
   return t.type==='Income'?t.amount:-t.amount
 }
 function balance(end){
+  const tracked=trackedBalances(end);
+  if(tracked)return tracked.net/100;
   return state.opening+sum(occurrences(end).map(signed))
 }
 function totals(m,end=monthEnd(m)){
   const list=occurrences(end).filter(t=>t.date.startsWith(m));
   return {
-    list,income:sum(list.filter(t=>t.type==='Income').map(t=>t.amount)),expense:sum(list.filter(t=>t.type==='Expense').map(t=>t.amount))
+    list,income:amountTotal(list.filter(t=>t.type==='Income')),expense:amountTotal(list.filter(t=>t.type==='Expense'))
   }
 }
 
@@ -1788,17 +1900,26 @@ async function syncOnce(button){
 }
 function home(){
   const t=totals(today().slice(0,7),today());
-  const upcoming=homeUpcoming();
-  return manualSyncCard()+`<div class="grid">${metric('Estimated balance',money(balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  const upcoming=homeUpcoming(),accounts=trackedBalances(today());
+  return manualSyncCard()+`<div class="grid">${metric(netBalanceLabel(accounts),money(accounts?accounts.net/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
 const expenseCats=cats.filter(c=>!incomeCats.includes(c));
-function financeCategories(type){return type==='Income'?incomeCats:expenseCats;}
-function financeCategory(type,category){const options=financeCategories(type);return options.includes(category)?category:type==='Income'?'Paycheck':'Other';}
+function financeCategories(type){
+  if(type==='Card repayment')return ['Transfer'];
+  return type==='Income'?incomeCats:expenseCats;
+}
+function financeCategory(type,category){const options=financeCategories(type);return options.includes(category)?category:type==='Card repayment'?'Transfer':type==='Income'?'Paycheck':'Other';}
 function updateFinanceCategories(form){
  const type=form.elements.namedItem('type'),category=form.elements.namedItem('category');
  if(!type||!category)return;
+ const account=form.elements.namedItem('account');
+ if(account){
+   const previous=account.value,options=accountOptions(type.value);
+   account.innerHTML=options.map(k=>'<option>'+esc(k)+'</option>').join('');
+   if(options.includes(previous))account.value=previous;
+ }
  const value=financeCategory(type.value,category.value);
  category.innerHTML=financeCategories(type.value).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
  category.value=value;
@@ -1809,9 +1930,10 @@ function normalizeFinanceCategories(data){
  let changed=false;
  const renamed={'Paycheque':'Paycheck','Car payment':'Car Payments','Other income':'Other Income'};
  for(const t of data.transactions||[]){
- const raw=Object.hasOwn(renamed,t.category)?renamed[t.category]:t.category;
- const next=t.type==='Income'?(raw==='Paycheck'?'Paycheck':'Other Income'):(expenseCats.includes(raw)?raw:'Other');
- if(t.category!==next){t.category=next;changed=true;}
+  if(t.type==='Card repayment')continue;
+  const raw=Object.hasOwn(renamed,t.category)?renamed[t.category]:t.category;
+  const next=t.type==='Income'?(raw==='Paycheck'?'Paycheck':'Other Income'):(expenseCats.includes(raw)?raw:'Other');
+  if(t.category!==next){t.category=next;changed=true;}
  }
  return changed;
 }
@@ -1819,21 +1941,36 @@ function normalizeFinanceCategories(data){
 function transactionCategoryMatches(a,filter){
  if(filter==='All')return true;
  if(filter==='All Income')return a.type==='Income';
- if(filter==='Fixed Expenses')return a.type==='Expense'&&['Car Payments','Car Insurance','Subscriptions'].includes(a.category);
- if(filter==='Variable Expenses')return a.type==='Expense'&&['Food','Gas','Shopping','Entertainment','Other'].includes(a.category);
+ if(filter==='Fixed Expenses')return (a.type==='Expense'||a.type==='Card refund')&&['Car Payments','Car Insurance','Subscriptions'].includes(a.category);
+ if(filter==='Variable Expenses')return (a.type==='Expense'||a.type==='Card refund')&&['Food','Gas','Shopping','Entertainment','Other'].includes(a.category);
  return a.category===filter;
 }
 const transactionFilterGroups=[['All',[]],['All Income',['Paycheck','Other Income']],['Fixed Expenses',['Car Payments','Car Insurance','Subscriptions']],['Variable Expenses',['Food','Gas','Shopping','Entertainment','Other']]];
+function transactionSavedMessage(a){
+ if(!storageOK)return 'Added for this session only — export a backup.';
+ if(!state.accountOpening)return 'Transaction saved.';
+ if(a.date<=state.accountOpening.cutoff)return 'Saved to history. Only dates after '+state.accountOpening.cutoff+' change account balances.';
+ if(!a.account)return 'Saved without an account. Assign one in history to update balances.';
+ return 'Transaction saved.';
+}
+function registerFilters(){
+ return state.accountOpening?[...transactionFilterGroups,['Transfer',[]]]:transactionFilterGroups;
+}
 function transactionFilterDropdown(){
  const option=(name,group)=>'<button type="button" class="tx-filter-option '+(group?'tx-filter-group':'tx-filter-child')+'" data-tx-filter="'+esc(name)+'" aria-pressed="'+(txCategory===name)+'">'+esc(name)+'</button>';
- return '<div class="tx-filter-field"><label id="txFilterLabel">Category</label><details class="tx-filter-dropdown" id="txFilterDropdown"><summary aria-labelledby="txFilterLabel txFilterValue"><span id="txFilterValue">'+esc(txCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Transaction category filters">'+transactionFilterGroups.map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details></div>';
+ return '<div class="tx-filter-field"><label id="txFilterLabel">Category</label><details class="tx-filter-dropdown" id="txFilterDropdown"><summary aria-labelledby="txFilterLabel txFilterValue"><span id="txFilterValue">'+esc(txCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Transaction category filters">'+registerFilters().map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details></div>';
 }
 let txHistoryTab='all',txHistoryFrom='',txHistoryTo='',txHistoryCategory='All',txHistoryEditing=null;
 function registerRows(rows,mode,from,to,category,day){
  return rows.filter(a=>(mode==='all'||(mode==='future'?a.date>day:a.date<=day))&&(!from||a.date>=from)&&(!to||a.date<=to)&&transactionCategoryMatches(a,category)).sort((a,b)=>mode==='future'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
 }
 function transactionTable(rows){
- return table(['Start date','Description','Category','Amount','Repeat','End date','Actions'],rows.map(a=>[esc(a.date),esc(a.title),esc(a.category),`<span class="${a.type==='Income'?'green':'red'}">${a.type==='Income'?'+':'−'}${money(a.amount)}</span>`,esc(a.repeat),esc(a.end||'—'),controls('transactions',esc(String(a.id)))]));
+ return table(['Start date','Description','Category','Amount','Repeat','End date','Actions'],rows.map(a=>{
+   const credit=a.type==='Income'||a.type==='Card refund',transfer=a.type==='Card repayment';
+   const label=state.accountOpening?'<br><small>'+esc(a.type)+' · '+esc(a.account||'Unassigned')+'</small>':'';
+   const amount='<span class="'+(transfer?'':credit?'green':'red')+'">'+(transfer?'↔ ':credit?'+':'−')+money(a.amount)+'</span>';
+   return [esc(a.date),esc(a.title)+label,esc(a.category),amount,esc(a.repeat),esc(a.end||'—'),controls('transactions',esc(String(a.id)))];
+ }));
 }
 function transactionRows(){
  const day=today(),rows=registerRows(state.transactions,'history',txFrom,txTo,txCategory,day);
@@ -1843,7 +1980,7 @@ function transactionRegisterCard(){
  return `<section class="card tx-register"><div class="tx-register-head"><h2>Transaction register</h2></div><div class="filterbar">${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}${transactionFilterDropdown()}<button type="button" class="secondary" data-clear-tx>Clear filters</button></div>${transactionRows()}</section>`;
 }
 function txHistoryCategoryHTML(){
- return '<label>Category<select name="historyCategory">'+transactionFilterGroups.map(([group,children])=>'<option value="'+esc(group)+'" '+(txHistoryCategory===group?'selected':'')+'>'+esc(group)+'</option>'+children.map(n=>'<option value="'+esc(n)+'" '+(txHistoryCategory===n?'selected':'')+'>　'+esc(n)+'</option>').join('')).join('')+'</select></label>';
+ return '<label>Category<select name="historyCategory">'+registerFilters().map(([group,children])=>'<option value="'+esc(group)+'" '+(txHistoryCategory===group?'selected':'')+'>'+esc(group)+'</option>'+children.map(n=>'<option value="'+esc(n)+'" '+(txHistoryCategory===n?'selected':'')+'>　'+esc(n)+'</option>').join('')).join('')+'</select></label>';
 }
 function closeTransactionHistory(){
  const d=$('transactionHistoryDialog');if(d?.open)d.close();txHistoryEditing=null;
@@ -1866,7 +2003,7 @@ function renderTransactionHistory(keepScroll=false){
   const title=txHistoryEditing.mode==='delete'?'Delete transaction / series?':'Edit transaction / series';
   editor='<section class="tx-history-editor"><h3>'+title+'</h3>';
   if(txHistoryEditing.mode==='delete')editor+='<p>'+esc(e.title)+' will be removed.'+(e.repeat!=='Once'?' All occurrences of this recurring transaction will be removed.':'')+'</p><div class="actions"><button type="button" class="secondary" data-history-cancel>Cancel</button><button type="button" class="danger" data-history-confirm-delete>Confirm deletion</button></div>';
-  else editor+='<form id="txHistoryEditForm"><div class="formgrid">'+select('Type','type',['Expense','Income'],e.type)+number('Amount (CAD)','amount',e.amount)+field('Start date','date',e.date,'date','required')+select('Category','category',financeCategories(e.type),financeCategory(e.type,e.category))+financeDescriptionField(e)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],e.repeat||'Once')+field('End date (optional)','end',e.end||'','date')+'</div><p class="muted">Editing a recurring entry changes its entire series.</p><div class="actions"><button type="submit">Save changes</button><button type="button" class="secondary" data-history-cancel>Cancel</button></div></form>';
+  else editor+='<form id="txHistoryEditForm"><div class="formgrid">'+transactionFields(e)+number('Amount (CAD)','amount',e.amount)+field('Start date','date',e.date,'date','required')+select('Category','category',financeCategories(e.type),financeCategory(e.type,e.category))+financeDescriptionField(e)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],e.repeat||'Once')+field('End date (optional)','end',e.end||'','date')+'</div><p class="muted">Editing a recurring entry changes its entire series.</p><div class="actions"><button type="submit">Save changes</button><button type="button" class="secondary" data-history-cancel>Cancel</button></div></form>';
   editor+='<p class="red" id="txHistoryError" role="alert" hidden></p></section>';
  }
  d.innerHTML='<div class="tx-history-head"><h2 id="transactionHistoryTitle">Transaction history</h2><button type="button" class="secondary" data-history-close>✕ Close</button></div><div class="tx-history-tabs" role="group" aria-label="Transaction date view">'+tabs+'</div><div class="tx-history-filters">'+field('From date','historyFrom',txHistoryFrom,'date')+field('To date','historyTo',txHistoryTo,'date')+txHistoryCategoryHTML()+'<button type="button" class="secondary" data-history-clear>Clear filters</button></div><p class="filter-summary" role="status">'+rows.length+' matching entries · Scroll to view all</p>'+editor+'<div class="tx-history-scroll" tabindex="0" aria-label="Scrollable transaction list">'+transactionTable(rows)+'</div><small class="tx-history-footer">All '+rows.length+' matching entries on one page. Each recurring series is listed once, by its start date.</small>';
@@ -1896,10 +2033,8 @@ function renderTransactionHistory(keepScroll=false){
    if(!cloudReady||!txHistoryEditing||txHistoryEditing.mode!=='edit')throw Error('Select the transaction again.');
    const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
    if(!current||JSON.stringify(current)!==txHistoryEditing.signature)throw Error('Transaction changed. Cancel and select it again.');
-   const a=Object.fromEntries(new FormData(formEl));a.amount=parseAmount(a.amount);a.category=financeCategory(a.type,a.category);
-   if(!a.date||a.amount<=0||a.end&&a.end<a.date)throw Error('Enter a positive amount, valid start date and an end date on or after the start date.');
-   if(!a.title.trim())a.title=a.category==='Other'?a.type:a.category;
-   a.id=current.id;state.transactions=state.transactions.map(x=>x===current?a:x);txHistoryEditing=null;edit=null;save();render();notify('Transaction saved.');
+   const a=transactionRecord(Object.fromEntries(new FormData(formEl)),current);
+   state.transactions=state.transactions.map(x=>x===current?a:x);txHistoryEditing=null;edit=null;save();render();notify(transactionSavedMessage(a));
   }catch(err){error.textContent=err.message;error.hidden=false;}
  };
  d.onclose=()=>{txHistoryEditing=null;};d.oncancel=()=>{txHistoryEditing=null;};
@@ -1907,16 +2042,32 @@ function renderTransactionHistory(keepScroll=false){
 function refreshTransactionRegisterDate(){
  if(!cloudReady||page!=='Finances')return;
  const panel=$('txRecentRows'),day=today();
+ if(panel&&panel.dataset.asOf!==day&&state.accountOpening){
+   // Leave an in-progress transaction or opening-balance correction intact.
+   const summary=$('financeSummary'),form=summary.querySelector('details');
+   summary.innerHTML=financeSummary(buildCashForecast());
+   if(form){
+     form.querySelector('[name=cutoff]').max=day;
+     summary.querySelector('details')?.replaceWith(form);
+   }
+ }
  if(panel&&panel.dataset.asOf!==day){const container=document.createElement('div');container.innerHTML=transactionRows();panel.replaceWith(container.firstElementChild);}
  const d=$('transactionHistoryDialog');if(d?.open&&d.dataset.asOf!==day&&!txHistoryEditing)renderTransactionHistory(true);
 }
 function upcomingPayments(m,asOf=today()){
-  return totals(m).list.filter(t=>t.type==='Expense'&&t.date>asOf).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));
+  return registerOccurrences(monthEnd(m)).filter(t=>t.date.startsWith(m)&&t.date>asOf&&(t.type==='Expense'||t.type==='Card repayment')).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));
 }
 function upcomingPaymentsCard(m){
   const rows=upcomingPayments(m);
   const label=dateObj(m+'-01').toLocaleDateString('en-CA',{month:'long',year:'numeric'});
-  return card('Upcoming payments', '<p class="muted">Scheduled expenses remaining in '+esc(label)+'. Payments are deducted automatically on their due dates.</p>'+metric('Total remaining payments',money(sum(rows.map(t=>t.amount))),'red')+(rows.length?table(['Payment date','Description','Amount','Repeat'],rows.map(t=>[esc(t.date),esc(t.title),'<span class="red">'+money(t.amount)+'</span>',esc(t.repeat)])):'<p class="muted">No upcoming payments in this month.</p>'));
+  const expenses=rows.filter(t=>t.type==='Expense'),transfers=rows.filter(t=>t.type==='Card repayment');
+  const upcoming=items=>table(['Payment date','Description','Amount','Repeat'],items.map(t=>[
+    esc(t.date),esc(t.title)+(t.account?'<br><small>'+esc(t.account)+'</small>':''),money(t.amount),esc(t.repeat)
+  ]));
+  return card('Upcoming payments','<p class="muted">Scheduled expenses remaining in '+esc(label)+'.</p>'+
+    metric('Total remaining expenses',money(sum(expenses.map(t=>t.amount))),'red')+
+    (expenses.length?upcoming(expenses):'<p class="muted">No upcoming expenses this month.</p>')+
+    (transfers.length?'<h3>Mastercard payments</h3><p class="muted">Transfers are excluded from spending totals.</p>'+upcoming(transfers):''));
 }
 function financeDescriptionSettings(category){return category==='Gas'?{label:'Gas Price (¢/L, optional)',inputmode:'decimal'}:{label:'Description (optional)',inputmode:'text'};}
 function financeDescriptionField(x){
@@ -1938,7 +2089,7 @@ function spendingBudgetValues(monthly,day,period,entries){
  const days=new Date(Number(day.slice(0,4)),Number(day.slice(5,7)),0).getDate();
  const start=period==='Day'?day:period==='Year'?day.slice(0,4)+'-01-01':day.slice(0,7)+'-01';
  const limit=configured?(period==='Day'?m/days:period==='Year'?m*12:m):0;
- const spent=entries.filter(t=>t.type==='Expense'&&['Food','Gas','Shopping','Entertainment','Other'].includes(t.category)&&t.date>=start&&t.date<=day).reduce((a,t)=>a+Number(t.amount),0);
+ const spent=amountTotal(entries.filter(t=>transactionCategoryMatches(t,'Variable Expenses')&&t.date>=start&&t.date<=day));
  const percent=configured?spent/limit*100:0;
  return {configured,limit,spent,percent,remaining:limit-spent,days};
 }
@@ -1978,24 +2129,46 @@ function monthlyBreakdownHTML(){
  const m=breakdownMonth||month, first=dateObj(m+'-01'), count=Number(monthEnd(m).slice(-2)), label=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
  const all=totals(m).list.filter(a=>transactionCategoryMatches(a,breakdownCategory));
  const list=all.filter(a=>!breakdownDay||a.date===breakdownDay).sort((a,b)=>a.date.localeCompare(b.date));
- const income=sum(list.filter(a=>a.type==='Income').map(a=>a.amount)),expense=sum(list.filter(a=>a.type==='Expense').map(a=>a.amount)),net=income-expense;
+ const income=amountTotal(list.filter(a=>a.type==='Income')),expense=amountTotal(list.filter(a=>a.type==='Expense')),net=income-expense;
  const option=(name,group)=>'<button type="button" class="tx-filter-option '+(group?'tx-filter-group':'tx-filter-child')+'" data-breakdown-filter="'+esc(name)+'" aria-pressed="'+(breakdownCategory===name)+'">'+esc(name)+'</button>';
  const dropdown='<details class="tx-filter-dropdown" id="breakdownFilterDropdown"><summary aria-label="Monthly breakdown category: '+esc(breakdownCategory)+'"><span>'+esc(breakdownCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Monthly breakdown category filters">'+transactionFilterGroups.map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details>';
  const incomeOnly=['All Income','Paycheck','Other Income'].includes(breakdownCategory);
  const cells=Array.from({length:count},(_,i)=>{
-   const d=m+'-'+String(i+1).padStart(2,'0'), rows=all.filter(a=>a.date===d), amount=sum(rows.filter(a=>a.type===(incomeOnly?'Income':'Expense')).map(a=>a.amount)), selected=breakdownDay===d;
+   const d=m+'-'+String(i+1).padStart(2,'0'), rows=all.filter(a=>a.date===d), amount=amountTotal(rows.filter(a=>a.type===(incomeOnly?'Income':'Expense'))), selected=breakdownDay===d;
    return '<button type="button" class="breakdown-day'+(rows.length?' has-transactions':'')+'" data-breakdown-day="'+d+'" aria-pressed="'+selected+'" aria-label="'+esc(d+': '+money(amount))+'" title="'+esc(money(amount))+'"><strong>'+(i+1)+'</strong><span>'+esc(money(amount))+'</span></button>';
  }).join('');
- const bars=cats.map(c=>({c,v:sum(list.filter(a=>a.type==='Expense'&&a.category===c).map(a=>a.amount))})).filter(a=>a.v>0).sort((a,b)=>b.v-a.v).map(a=>'<div class="row"><span>'+esc(a.c)+'</span><strong>'+money(a.v)+'</strong></div><div class="bar"><div style="width:'+a.v/(expense||1)*100+'%"></div></div>').join('');
+ const categories=cats.map(c=>({c,v:amountTotal(list.filter(a=>a.type==='Expense'&&a.category===c))})).filter(a=>a.v!==0).sort((a,b)=>b.v-a.v);
+ const positive=sum(categories.map(a=>Math.max(0,a.v)));
+ const bars=categories.map(a=>'<div class="row"><span>'+esc(a.c)+'</span><strong>'+money(a.v)+'</strong></div>'+
+   (a.v>0?'<div class="bar"><div style="width:'+a.v/positive*100+'%"></div></div>':'')).join('');
  return '<div class="breakdown-head"><h2>Monthly breakdown</h2>'+dropdown+'</div><p class="muted">'+esc(breakdownDay?dateObj(breakdownDay).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):label)+'</p><div class="grid" style="margin-top:12px">'+metric(breakdownDay?'Daily income':'Planned income',money(income))+metric(breakdownDay?'Daily expenses':'Planned expenses',money(expense))+metric(breakdownDay?'Daily surplus':'Planned surplus',money(net),net<0?'red':'green')+'</div>'+ (list.length?table(['Date','Description','Amount'],list.map(a=>[esc(a.date),esc(a.title),money(signed(a))])):'<p class="muted">No transactions match the selected filters.</p>')+'<h3>Spending by category</h3>'+(bars||'<p class="muted">No expenses match the selected filters.</p>')+'<div class="breakdown-calendar"><div class="breakdown-calendar-head"><button type="button" class="secondary" data-breakdown-shift="-1" aria-label="Previous month">←</button><h3>'+esc(label)+'</h3><button type="button" class="secondary" data-breakdown-shift="1" aria-label="Next month">→</button></div><div class="breakdown-calendar-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>'<span class="muted breakdown-weekday">'+w+'</span>').join('')+'<span class="breakdown-empty"></span>'.repeat(first.getDay())+cells+'<span class="breakdown-empty"></span>'.repeat((7-(first.getDay()+count)%7)%7)+'</div><div class="breakdown-actions"><button type="button" class="secondary" data-breakdown-current>Current Month</button><button type="button" class="breakdown-all '+(breakdownDay?'secondary':'')+'" data-breakdown-all>View Entire Month</button></div><p class="muted breakdown-caption">Select any day to view its financial breakdown. Calendar amounts show '+(incomeOnly?'income':'expenses')+'.</p></div>';
 }
 function refreshMonthlyBreakdown(){const panel=$('monthlyBreakdownCard');if(panel)panel.innerHTML=monthlyBreakdownHTML();}
 
+function transactionFormCard(x){
+  const title=edit?.key==='transactions'?'Edit transaction / series':state.accountOpening?'Add transaction':'Add income or expense';
+  const fields=transactionFields(x)+number('Amount (CAD)','amount',x.amount??'')+
+    field('Date','date',x.date||today(),'date','required')+
+    select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+
+    financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+
+    field('End date (optional)','end',x.end||'','date');
+  const guide=state.accountOpening?'<p class="muted">Record purchases as expenses. Select Card repayment to transfer money to Mastercard. For a refund, enter a positive amount in the original spending category. Only assigned entries after '+esc(state.accountOpening.cutoff)+' update account balances.</p>':'';
+  return card(title,form('transactions',fields)+guide+'<p class="muted">Recurring entries appear in projections. Editing one changes its entire series. To change a future payment, end the old series and add a new one.</p>');
+}
+function financeSummary(projection){
+  const {day,accounts:b,now}=projection,actual=totals(day.slice(0,7),day);
+  const flag=b?.missing?' (incomplete)':'';
+  return accountPanel(b)+'<div class="grid">'+
+    metric(b?'Cash after Mastercard today'+flag:'Balance as of today',money(now),now<0?'red':'')+
+    metric('Income this month to date',money(actual.income),'green')+
+    metric('Expenses this month to date',money(actual.expense),'red')+
+    metric('Month-end forecast'+flag,money(projection.rows[0].Average.balance))+'</div>';
+}
 function finance(){
-  const x=current('transactions'), t=totals(month), actual=totals(today().slice(0,7),today()), now=balance(today()), net=t.income-t.expense;
+  const x=current('transactions'), t=totals(month), net=t.income-t.expense;
   const budgetIncome=t.income, target=budgetIncome*state.budget/100, essentials=['Food','Car Payments','Car Insurance','Gas'], essential=sum(t.list.filter(a=>a.type==='Expense'&&essentials.includes(a.category)).map(a=>a.amount)), discretionary=t.expense-essential, allowed=Math.max(0,budgetIncome-essential-target);
   const projection=buildCashForecast();
-  return `<div class="grid">${metric('Balance as of today',money(now),now<0?'red':'')}${metric('Income this month to date',money(actual.income),'green')}${metric('Expenses this month to date',money(actual.expense),'red')}${metric('Month-end forecast',money(projection.rows[0].Average.balance))}</div>${card(edit?.key==='transactions'?'Edit transaction / series':'Add income or expense',form('transactions',select('Type','type',['Expense','Income'],x.type||'Expense')+number('Amount (CAD)','amount',x.amount??'')+field('Date','date',x.date||today(),'date','required')+select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+field('End date (optional)','end',x.end||'','date'))+'<p class="muted">Recurring entries automatically appear in projections. Income and expenses affect your balance automatically on their scheduled dates. Editing a recurring entry changes its entire series; to change a future payment, end the old series and add a new one.</p>')}${spendingBudgetCard()}${transactionRegisterCard()}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${forecastPanel(projection)}`
+  return `<div id="financeSummary">${financeSummary(projection)}</div>${transactionFormCard(x)}${spendingBudgetCard()}${transactionRegisterCard()}${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}${forecastPanel(projection)}`
 }
 const forecastCases=['Best','Average','Worst'];
 const forecastLabel=k=>({Best:'Higher Income',Average:'Expected Forecast',Worst:'Lower Income'}[k]||k);
@@ -2031,7 +2204,8 @@ function fcIncomeProfile(rows,enabled=true){
  if(count>=6&&loss>baseline*1.05)seasonal=false;
  return {base,seasonal,changed:false,levels,validated:count>=6&&loss<=baseline,at:d=>seasonal&&levels[d.slice(5,7)]?{...levels[d.slice(5,7)],method:'Seasonal income'+(count>=6?'':' (provisional)')}:base};
 }
-const fcRefund=t=>/\b(refund|reimbursement|rebate|cashback|cash back|chargeback|return credit)\b/i.test(t.title||'');
+const fcPurchase=t=>t.type==='Expense'&&t.amount>0;
+const fcRefund=t=>(t.type==='Expense'&&t.amount<0)||/\b(refund|reimbursement|rebate|cashback|cash back|chargeback|return credit)\b/i.test(t.title||'');
 const fcExceptional=t=>/\b(bonus|severance|one[- ]time|gift)\b/i.test(t.title||'');
 function fcEvidence(past,day){
  const first=past.map(t=>t.date).sort()[0]||day,span=Math.max(0,fcGap(first,day)),length=Math.min(span+1,4000),start=shiftDay(day,1-length),net=Array(length).fill(0),gross=Array(length).fill(0),seen=new Set(),warnings=[];let duplicates=0,refunds=0,gaps=0;
@@ -2061,7 +2235,7 @@ function fcAdvance(date,repeat,i){return repeat==='Monthly'?addMonths(date,i):re
 function fcDateRange(anchor,repeat,day,end,cadence){const out=[];if(repeat==='Semimonthly'){for(let m=day.slice(0,7)+'-01';m<=end;m=addMonths(m,1)){const last=monthEnd(m.slice(0,7)),limit=Number(last.slice(-2));for(const [i,v] of cadence.anchors.entries()){const d=m.slice(0,7)+'-'+String(i===1&&cadence.monthEnd?limit:Math.min(v,limit)).padStart(2,'0');if(d>day&&d>=anchor&&d<=end)out.push(d);}}return out;}for(let i=0;i<20000;i++){const d=fcAdvance(anchor,repeat,i);if(d>end)break;if(d>day)out.push(d);}return out;}
 function buildCashForecast(){
  const day=today(),month=day.slice(0,7),first=month+'-01',horizon=[3,6,12,24,60,120].includes(Number(state.projection))?Number(state.projection):12;
- const end=monthEnd(addMonths(first,horizon).slice(0,7)),entries=occurrences(end),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
+ const end=monthEnd(addMonths(first,horizon).slice(0,7)),register=registerOccurrences(end),entries=reportingRows(register),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
  const isPay=t=>t.type==='Income'&&t.category==='Paycheck',isVariable=t=>transactionCategoryMatches(t,'Variable Expenses'),isFixed=t=>transactionCategoryMatches(t,'Fixed Expenses');
  const checks=past.filter(t=>isPay(t)&&t.repeat==='Once'&&!fcRefund(t)&&!fcExceptional(t)&&Number(t.amount)>0).sort((a,b)=>a.date.localeCompare(b.date)),n=checks.length;
  const sample='all',override=/^\d{4}-\d{2}-\d{2}$/.test(state.forecastPayday||'')&&state.forecastPayday>day?state.forecastPayday:'',mode=['history','budget','scheduled'].includes(state.forecastExpenseMode)?state.forecastExpenseMode:'history';
@@ -2075,7 +2249,7 @@ function buildCashForecast(){
  function addPattern(rows,label,cadence,model,anchor,category,type){
    const last=rows.at(-1),key=keyOf(last),pay=isPay(last),tol=cadence.repeat==='Yearly'?8:3;rows.forEach(t=>coveredHistory.add(t));
    const dates=fcDateRange(anchor,cadence.repeat,day,end,cadence);
-   for(const date of dates){let match=-1,best=tol+1;future.forEach((t,i)=>{if(matchedFuture.has(i)||t.type!==type||t.category!==category||(keyOf(t)!==key&&!(pay&&payGroups.length===1&&fcIdentity(t)==='paycheck')))return;const gap=Math.abs(fcGap(date,t.date));if(gap<best){best=gap;match=i;}});if(match>=0){matchedFuture.add(match);continue;}inferred.push({date,title:label,type,category,model:typeof model.at==='function'?model.at(date):model});}
+   for(const date of dates){let match=-1,best=tol+1;future.forEach((t,i)=>{if(matchedFuture.has(i)||t.amount<0||t.type!==type||t.category!==category||(keyOf(t)!==key&&!(pay&&payGroups.length===1&&fcIdentity(t)==='paycheck')))return;const gap=Math.abs(fcGap(date,t.date));if(gap<best){best=gap;match=i;}});if(match>=0){matchedFuture.add(match);continue;}inferred.push({date,title:label,type,category,model:typeof model.at==='function'?model.at(date):model});}
    const summary=model.base||model;models.push({label,type,category,...summary,method:cadence.repeat+' · '+summary.method});if(pay){payCadence=payCadence==='Not enough history'?cadence.repeat:payCadence===cadence.repeat?payCadence:'Multiple pay schedules';if(dates[0]&&(!next||dates[0]<next))next=dates[0];}
  }
  const payGroups=fcPayGroups(groups,isPay,day,warnings),scheduledPay=future.filter(isPay).sort((a,b)=>a.date.localeCompare(b.date));if(scheduledPay.length){next=scheduledPay[0].date;payCadence='Scheduled';}
@@ -2089,19 +2263,22 @@ function buildCashForecast(){
  for(const [key,rows] of groups){rows.sort((a,b)=>a.date.localeCompare(b.date));const last=rows.at(-1);if(isPay(last))continue;if(explicit.has(key)){rows.forEach(t=>coveredHistory.add(t));continue;}if(last.type!=='Income'&&!isFixed(last)&&(!fcIdentity(last)||/^(gas|food|shopping|entertainment|other)$/.test(fcIdentity(last))))continue;
    const cad=fcCadence(rows),model=fcModel(rows.map(t=>Number(t.amount)));if(!cad||fcGap(last.date,day)>cad.days*2.5)continue;if(last.type==='Expense'&&!isFixed(last)&&rows.some(t=>Math.abs(Number(t.amount)-model.value)>Math.max(5,model.value*.25)))continue;if(last.type==='Income'&&(model.value<=0||rows.some(t=>Math.abs(Number(t.amount)-model.value)>model.value*.35)))continue;if(mode==='scheduled'&&last.type==='Expense')continue;addPattern(rows,last.title||last.category,cad,model,last.date,last.category,last.type);}
  if(!checks.length&&!future.some(isPay))warnings.push('No recorded or scheduled paychecks; future employment income is unknown.');
+ // Refunds affect scheduled net cash, but never create a new spending estimate.
  const spendModels=new Map(),allExpenseCats=[...new Set([...expenseCats,...past.filter(t=>t.type==='Expense').map(t=>t.category),...future.filter(t=>t.type==='Expense').map(t=>t.category)])],inferredGroups=new Map();
  for(const t of inferred){const m=t.date.slice(0,7);if(!inferredGroups.has(m))inferredGroups.set(m,[]);inferredGroups.get(m).push(t);}
- for(const category of allExpenseCats){const hist=past.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)&&!(isFixed(t)&&fcOneOffExpense(t))),byMonth=new Map();for(const t of hist){const m=t.date.slice(0,7);byMonth.set(m,(byMonth.get(m)||0)+Number(t.amount));}
+ for(const category of allExpenseCats){const hist=past.filter(t=>fcPurchase(t)&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)&&!(isFixed(t)&&fcOneOffExpense(t))),byMonth=new Map();for(const t of hist){const m=t.date.slice(0,7);byMonth.set(m,(byMonth.get(m)||0)+Number(t.amount));}
    const values=complete.map(m=>byMonth.get(m)||0),current=byMonth.get(month)||0;
-   if(!values.length&&hist.length){const firstExpense=past.filter(t=>t.type==='Expense').map(t=>t.date).sort()[0]||day,days=Math.max(1,fcGap(firstExpense,day)+1);values.push(isFixed({type:'Expense',category})?fcMean([...byMonth.values()]):sum(hist.map(t=>Number(t.amount)))*30.4375/days);warnings.push(category+': partial history across '+days+' observed spending days; estimate is uncertain.');}
+   if(!values.length&&hist.length){const firstExpense=past.filter(fcPurchase).map(t=>t.date).sort()[0]||day,days=Math.max(1,fcGap(firstExpense,day)+1);values.push(isFixed({type:'Expense',category})?fcMean([...byMonth.values()]):sum(hist.map(t=>Number(t.amount)))*30.4375/days);warnings.push(category+': partial history across '+days+' observed spending days; estimate is uncertain.');}
    // Retain first partial month observations at observed amount, not an assumed zero.
    if(values.length&&hist.some(t=>t.date.slice(0,7)<(complete[0]||month))&&complete.length){const firstMonth=earliest.slice(0,7),days=fcGap(earliest,monthEnd(firstMonth))+1;if(days>=14)values.unshift((byMonth.get(firstMonth)||0)*Number(monthEnd(firstMonth).slice(-2))/days);}
    const model=fcModel(values,state.forecastSeasonal!==false),weekday=Array(7).fill(0);for(const t of hist)weekday[dateObj(t.date).getDay()]+=Number(t.amount);const timing=hist.length>=12&&complete.length>=2&&sum(weekday)>0?weekday.map(x=>.35+.65*7*x/sum(weekday)):null;spendModels.set(category,{...model,values,category,observed:hist.length,timing});if(hist.length)models.push({label:category,type:'Expense',category,...model});
  }
- const fixedBooked=new Map();for(const category of allExpenseCats.filter(c=>isFixed({type:'Expense',category:c}))){const known=future.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!matchedFuture.has(futureIndex.get(t))).sort((a,b)=>a.date.localeCompare(b.date));if(known.length>=2){const gaps=known.slice(1).map((t,i)=>fcGap(known[i].date,t.date));if(gaps.every(g=>g>=20&&g<=40))fixedBooked.set(category,{from:known[0].date.slice(0,7),to:known.at(-1).date.slice(0,7)});}}
+ const fixedBooked=new Map();for(const category of allExpenseCats.filter(c=>isFixed({type:'Expense',category:c}))){const known=future.filter(t=>fcPurchase(t)&&t.category===category&&t.repeat==='Once'&&!matchedFuture.has(futureIndex.get(t))).sort((a,b)=>a.date.localeCompare(b.date));if(known.length>=2){const gaps=known.slice(1).map((t,i)=>fcGap(known[i].date,t.date));if(gaps.every(g=>g>=20&&g<=40))fixedBooked.set(category,{from:known[0].date.slice(0,7),to:known.at(-1).date.slice(0,7)});}}
  const variableTarget=sum([...spendModels.values()].filter(x=>isVariable({type:'Expense',category:x.category})).map(x=>x.value));
  if(!complete.length)warnings.push('No complete historical months. Expense forecasts may be incomplete; record more transactions.');if(mode==='budget'&&!(Number(state.monthlySpendingBudget)>0))warnings.push('No monthly spending budget configured.');if(mode==='history'&&!past.some(isVariable)&&!future.some(isVariable))warnings.push('No variable expense data; unscheduled spending is unknown, not necessarily zero.');
- const now=Number(state.opening)+sum(past.map(signed)),balances={Best:now,Average:now,Worst:now},rows=[];
+ const accounts=trackedBalances(day,register);
+ if(accounts?.missing)warnings.push('The forecast starts with incomplete account totals. Assign outstanding transactions in Finances.');
+ const now=accounts?accounts.net/100:Number(state.opening)+sum(past.map(signed)),balances={Best:now,Average:now,Worst:now},rows=[];
  for(let i=0;i<=horizon;i++){const m=addMonths(first,i).slice(0,7),list=monthlyFuture.get(m)||[],patterns=inferredGroups.get(m)||[],actual=i===0?monthlyPast.get(m)||[]:[];
    const row={m,count:patterns.filter(isPay).length,confirmedCount:list.filter(isPay).length,expense:0,extra:0};
    for(const k of forecastCases){const opening=balances[k],details=[],amt=(model,type)=>type!=='Income'||k==='Average'?model.value:k==='Best'?model.high:model.low;
@@ -2109,16 +2286,16 @@ function buildCashForecast(){
      for(const t of patterns)details.push({type:t.type,category:t.category,title:t.title,date:t.date,amount:amt(t.model,t.type),source:'Detected · '+t.model.method});
      if(mode!=='scheduled'){for(const [category,model] of spendModels){const isVar=isVariable({type:'Expense',category});if(mode==='budget'&&isVar)continue;
        let target=amt(model,'Expense');if(model.method==='Seasonal'&&model.values.length>=24){const idx=(model.values.length+i)%12,season=fcMean(model.values.filter((_,j)=>j%12===idx));target=season;}
-       const spent=sum(actual.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)).map(t=>Number(t.amount))),booked=sum(list.filter(t=>t.type==='Expense'&&t.category===category&&t.repeat==='Once'&&!matchedFuture.has(futureIndex.get(t))).map(t=>Number(t.amount)));
+       const spent=sum(actual.filter(t=>fcPurchase(t)&&t.category===category&&t.repeat==='Once'&&!coveredHistory.has(t)).map(t=>Number(t.amount))),booked=sum(list.filter(t=>fcPurchase(t)&&t.category===category&&t.repeat==='Once'&&!matchedFuture.has(futureIndex.get(t))).map(t=>Number(t.amount)));
        const coverage=fixedBooked.get(category),coveredPeriod=coverage&&m>=coverage.from&&m<=coverage.to;const extra=coveredPeriod?0:Math.max(0,target-spent-booked);if(extra>0)details.push({type:'Expense',category,title:'Additional '+category.toLowerCase()+' spending',date:'',amount:extra,source:'Historical · '+model.method,timing:model.timing});
      }
-     if(mode==='budget'){const budget=Math.max(0,Number(state.monthlySpendingBudget)||0),spent=sum(actual.filter(isVariable).map(t=>Number(t.amount))),booked=sum(details.filter(isVariable).map(t=>t.amount)),extra=Math.max(0,budget-spent-booked);if(extra>0)details.push({type:'Expense',category:'Other',title:'Remaining variable budget',date:'',amount:extra,source:'Budget'});}
+     if(mode==='budget'){const budget=Math.max(0,Number(state.monthlySpendingBudget)||0),spent=sum(actual.filter(t=>isVariable(t)&&fcPurchase(t)).map(t=>Number(t.amount))),booked=sum(details.filter(t=>isVariable(t)&&fcPurchase(t)).map(t=>t.amount)),extra=Math.max(0,budget-spent-booked);if(extra>0)details.push({type:'Expense',category:'Other',title:'Remaining variable budget',date:'',amount:extra,source:'Budget'});}
      }
      const income=sum(details.filter(t=>t.type==='Income').map(t=>t.amount)),expense=sum(details.filter(t=>t.type==='Expense').map(t=>t.amount)),extra=sum(details.filter(t=>t.type==='Expense'&&t.source!=='Scheduled').map(t=>t.amount));balances[k]=opening+income-expense;row[k]={opening,income,expense,extra,balance:balances[k],details};
    }row.expense=row.Average.expense;row.extra=row.Average.extra;rows.push(row);
  }
- const history=[];let running=Number(state.opening);const sortedPast=[...past].sort((a,b)=>a.date.localeCompare(b.date));let j=0;for(let i=6;i>=1;i--){const m=addMonths(first,-i).slice(0,7),date=monthEnd(m);while(j<sortedPast.length&&sortedPast[j].date<=date)running+=signed(sortedPast[j++]);if(date>=earliest)history.push({label:m,b:running});}
- return {day,now,rows,history,n,total:n,rates,next,override,sample,mode,complete:complete.length,variableTarget,horizon,warnings,models,payCadence,transactionCount:past.length,insights,evidence};
+ const history=[];let running=Number(state.opening);const sortedPast=[...past].sort((a,b)=>a.date.localeCompare(b.date));let j=0;for(let i=6;i>=1;i--){const m=addMonths(first,-i).slice(0,7),date=monthEnd(m);while(j<sortedPast.length&&sortedPast[j].date<=date)running+=signed(sortedPast[j++]);if(date>=earliest){const b=trackedBalances(date,register);history.push({label:m,b:b?b.net/100:running});}}
+ return {day,accounts,now,rows,history,n,total:n,rates,next,override,sample,mode,complete:complete.length,variableTarget,horizon,warnings,models,payCadence,transactionCount:past.length,insights,evidence};
 }
 // Daily cash flow: exact dates for known/inferred payments; undated estimates spread evenly over the remaining days.
 function fcDaily(p){
@@ -2178,7 +2355,7 @@ function forecastPanel(p){
  const breakdown=table(['Calculation','Amount'],[['Opening balance',money(d.opening)],['Income',money(d.income)],['Expenses',money(-d.expense)],['Net change',money(d.income-d.expense)],['Closing balance',money(d.balance)]]);
  const details=table(['Date','Category / transaction','Source','Amount'],d.details.map(t=>[esc(t.date||'Estimated'),esc(t.category+' · '+t.title),esc(t.source),money(t.type==='Income'?t.amount:-t.amount)]));
  const modelRows=p.models.map(t=>[esc(t.label),esc(t.method),String(t.n),money(t.value),t.error===null?'Not enough history':money(t.error)]);
- return card('Financial projections','<p class="muted">Actual balance today</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div>'+forecastChart(p)+'<p class="muted" style="font-size:13px;line-height:1.5;margin:8px 0 16px"><strong>Forecast accuracy:</strong> More transaction data improves forecast accuracy. Record your income and expenses consistently for more reliable projections. Forecasts are estimates and may differ from actual future balances.</p><p class="muted">'+p.transactionCount+' historical transaction occurrences · '+p.complete+' complete historical months · '+(p.complete>=6?'More historical coverage':p.complete>=3?'Moderate historical coverage':'Limited historical coverage')+'</p>'+(p.warnings.length?'<details class="forecast-settings"><summary>Forecast limitations ('+p.warnings.length+')</summary><ul>'+p.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+(p.insights.length?'<details class="forecast-settings"><summary>Forecast insights</summary><ul>'+p.insights.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'<details class="forecast-settings"><summary>Explore monthly calculations</summary><div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+forecastLabel(k)+'</small><strong style="color:'+forecastColors[k]+'">'+money(selected[k].balance)+'</strong></div>').join('')+'</div>'+controls+breakdown+'<p class="muted">'+selected.count+' estimated + '+selected.confirmedCount+' scheduled paychecks · '+money(d.extra)+' estimated expenses</p><details class="forecast-settings"><summary>All projected transactions and estimates</summary>'+details+'</details></div></details><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><input type="hidden" name="forecastSample" value="all"><label>Historical paycheck sample<input value="All recorded paychecks — adaptive" readonly></label><label>Pay frequency<input value="'+esc(p.payCadence)+'" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Adaptive historical spending'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Known recurring series take priority. Forecasts never create transactions.</p><button type="submit">Apply settings</button></form></details><h3>Historical models</h3><p class="muted">Models compare historical forecasting errors and adapt to persistent changes. Higher and lower income scenarios vary estimated income only; expenses and scheduled income stay identical. These are scenarios, not guaranteed bounds.</p><details class="forecast-settings"><summary>Model details and historical validation</summary>'+table(['Category / pattern','Method','Observations','Estimate','Historical error'],modelRows)+'</details><h3>Monthly projection breakdown</h3>'+controls+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r[scenario].expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a lower-income month-end balance is negative.</p>':''));
+ return card('Financial projections','<p class="muted">'+(p.accounts?netBalanceLabel(p.accounts):'Actual balance today')+'</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div>'+forecastChart(p)+'<p class="muted" style="font-size:13px;line-height:1.5;margin:8px 0 16px"><strong>Forecast accuracy:</strong> More transaction data improves forecast accuracy. Record your income and expenses consistently for more reliable projections. Forecasts are estimates and may differ from actual future balances.</p><p class="muted">'+p.transactionCount+' historical transaction occurrences · '+p.complete+' complete historical months · '+(p.complete>=6?'More historical coverage':p.complete>=3?'Moderate historical coverage':'Limited historical coverage')+'</p>'+(p.warnings.length?'<details class="forecast-settings"><summary>Forecast limitations ('+p.warnings.length+')</summary><ul>'+p.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+(p.insights.length?'<details class="forecast-settings"><summary>Forecast insights</summary><ul>'+p.insights.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'<details class="forecast-settings"><summary>Explore monthly calculations</summary><div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+forecastLabel(k)+'</small><strong style="color:'+forecastColors[k]+'">'+money(selected[k].balance)+'</strong></div>').join('')+'</div>'+controls+breakdown+'<p class="muted">'+selected.count+' estimated + '+selected.confirmedCount+' scheduled paychecks · '+money(d.extra)+' estimated expenses</p><details class="forecast-settings"><summary>All projected transactions and estimates</summary>'+details+'</details></div></details><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><input type="hidden" name="forecastSample" value="all"><label>Historical paycheck sample<input value="All recorded paychecks — adaptive" readonly></label><label>Pay frequency<input value="'+esc(p.payCadence)+'" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Adaptive historical spending'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Known recurring series take priority. Forecasts never create transactions.</p><button type="submit">Apply settings</button></form></details><h3>Historical models</h3><p class="muted">Models compare historical forecasting errors and adapt to persistent changes. Higher and lower income scenarios vary estimated income only; expenses and scheduled income stay identical. These are scenarios, not guaranteed bounds.</p><details class="forecast-settings"><summary>Model details and historical validation</summary>'+table(['Category / pattern','Method','Observations','Estimate','Historical error'],modelRows)+'</details><h3>Monthly projection breakdown</h3>'+controls+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r[scenario].expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a lower-income month-end balance is negative.</p>':''));
 }
 
 let forecastFocus=0,forecastSettingsOpen=false,forecastSelectedDate='',forecastGraphModel=null;
@@ -4134,7 +4311,7 @@ function showAIEligibility(force=false){
  check.disabled=false;yes.onclick=()=>choose(true);no.onclick=()=>choose(false);d.showModal();
 }
 function settings(){
-  return card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number('Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">Opening balance means your balance immediately before the earliest transaction you enter. All transactions dated on or before today are added to or deducted from this balance automatically; future entries are included only in forecasts.</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
+  return card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number(state.accountOpening?'Historical opening balance (CAD)':'Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">${state.accountOpening?'This amount applies only before the verified opening date. Correct current account balances in Finances.':'Opening balance means your balance immediately before the earliest transaction you enter. Future entries are included only in forecasts.'}</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -4345,10 +4522,14 @@ function bind(){
           a.course=c.title;
           a.semesterId=semesterId;
         }
-        if(key==='transactions')a.category=financeCategory(a.type,a.category);
-        if(key==='transactions'&&!a.title.trim())a.title=a.category==='Other'?a.type:a.category;
-        for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:k==='weight'&&key==='university'?parseAssessmentWeight(a[k]):parseAmount(a[k]);
-        if(key==='transactions'&&(a.amount<=0||a.end&&a.end<a.date))throw Error('Enter a positive amount and an end date on or after the start date.');
+        if(key==='accountOpening'){
+          const opening=parseOpening(a);
+          if(state.accountOpening&&!confirm('Replace the opening balances and date? This recalculates account totals and keeps all transactions.'))return;
+          state.accountOpening=opening;
+          save();render();return;
+        }
+        if(key==='transactions')a=transactionRecord(a,current(key));
+        else for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:k==='weight'&&key==='university'?parseAssessmentWeight(a[k]):parseAmount(a[k]);
         if(key==='university'&&(a.weight<0||a.weight>100||a.grade!==null&&(a.grade<0||a.grade>100)))throw Error('Grades and weights must be between 0 and 100.');
         if(key==='university'&&sum(state.university.filter(x=>x.courseId===a.courseId&&x.id!==edit?.id).map(x=>x.weight))+a.weight+Number(state.courses.find(c=>c.id===a.courseId)?.finalWeight??0)>100.00001)throw Error('Assessment weights plus final exam weight cannot exceed 100%. Enter the final exam separately in course settings.');
         if(key==='vehicle'&&(a.mileage!==null&&(!Number.isInteger(a.mileage)||a.mileage<0)||a.amount<0))throw Error('Enter a whole nonnegative mileage and valid cost.');
@@ -4376,7 +4557,7 @@ function bind(){
         if(key==='work')workFormOpen=false;
         save();
         render();
-        notify(storageOK?'Saved successfully':'Added for this session only — export a backup.')
+        notify(key==='transactions'?transactionSavedMessage(a):storageOK?'Saved successfully':'Added for this session only — export a backup.')
       } catch(err){
         error.textContent=err.message;
         error.hidden=false;
@@ -4422,7 +4603,7 @@ function bind(){
   };
   if($('export'))$('export').onclick=()=>download('my-life-backup.json',JSON.stringify(state,null,2),'application/json');
   if($('csv'))$('csv').onclick=()=>{
-    const keys=['date','type','title','category','amount','repeat','end'],quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+    const keys=['date','type','title','category','amount','repeat','end',...(state.accountOpening?['account']:[])],quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
     download('finance.csv',[keys.join(','),...state.transactions.map(a=>keys.map(k=>quote(a[k])).join(','))].join('\r\n'),'text/csv')
   };
   if($('reset'))$('reset').onclick=()=>{
@@ -4439,7 +4620,7 @@ function bind(){
         const data=JSON.parse(await e.target.files[0].text()),base=defaults();
         for(const k of Object.keys(base).filter(k=>Array.isArray(base[k])))if((['semesters','courses'].includes(k)&&data[k]===undefined)?false:!Array.isArray(data[k])||data[k].some(a=>!a||typeof a.id!=='string'||!/^[a-zA-Z0-9-]+$/.test(a.id)))throw Error('Invalid backup file.');
         if(!Number.isFinite(data.opening)||!Number.isFinite(data.budget)||data.budget<0||data.budget>100||![3,6,12,24,60,120].includes(data.projection)||!['light','dark'].includes(data.theme))throw Error('Invalid backup preferences.');
-        if(data.transactions.some(a=>!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||!['Income','Expense'].includes(a.type)))throw Error('Invalid transaction records.');
+        validateFinanceBackup(data);
         if(confirm('Replace all current dashboard data with this backup?')){
           state={
             ...base,...data
@@ -4560,7 +4741,7 @@ function aiValidate(item,data=state){
  const schemas={transactions:{title,type:v=>choice(v,['Income','Expense']),category:title,amount:v=>{amount(v);if(v<=0)throw Error('Amount must be positive.');return v;},date:v=>date(v),repeat:v=>choice(v,['Once','Weekly','Biweekly','Monthly','Yearly']),end:optDate},work:{title,category:v=>choice(v,['Work','Personal','All']),priority:v=>choice(v,['Normal','High','Low']),date:optDate,status:v=>choice(v,['To do','In progress','Waiting','Done']),notes:long},calendar:{title,date:v=>date(v),time,notes:long,description:long},vehicle:{title,date:v=>date(v),amount,mileage:v=>{if(v===null)return null;n(v,0,1e7);if(!Number.isInteger(v))throw Error('Mileage must be an integer.');return v;},next:optDate,notes:long},semesters:{title},courses:{title,finalWeight:percent,finalGrade:grade},university:{title,grade,weight:percent,date:optDate}};
  const sections={transactions:'Finances',work:'To Do',calendar:'Local Calendar',vehicle:'Vehicle',semesters:'University',courses:'University',university:'University'};
  function verify(k,r,id=''){
-  if(k==='transactions'){if(!financeCategories(r.type).includes(r.category)||r.amount<=0||(r.end&&r.end<r.date))throw Error('Invalid transaction category, amount or dates.');if(r.repeat==='Once')r.end='';}
+  if(k==='transactions'){if(data.accountOpening)validateAccount(r);if(!financeCategories(r.type).includes(r.category)||r.amount<=0||(r.end&&r.end<r.date))throw Error('Invalid transaction category, amount or dates.');if(r.repeat==='Once')r.end='';}
   if(k==='semesters'&&data.semesters.some(x=>x.id!==id&&norm(x.title)===norm(r.title)))throw Error('Semester already exists.');
   if(k==='courses'){if(data.courses.some(x=>x.id!==id&&x.semesterId===r.semesterId&&norm(x.title)===norm(r.title)))throw Error('Course already exists.');const rows=data.university.filter(x=>x.courseId===id);if(sum(rows.map(x=>Number(x.weight)))+Number(r.finalWeight||0)>100.00001)throw Error(aiWeightTotalError(r,rows,0,Number(r.finalWeight||0)));}
   if(k==='university'){const c=data.courses.find(x=>x.id===r.courseId);if(!c)throw Error('Course not found.');if(data.university.some(x=>x.id!==id&&x.courseId===c.id&&norm(x.title)===norm(r.title)))throw Error('Assessment already exists.');const rows=data.university.filter(x=>x.courseId===c.id&&x.id!==id);if(sum(rows.map(x=>Number(x.weight)))+r.weight+Number(c.finalWeight||0)>100.00001)throw Error(aiWeightTotalError(c,rows,r.weight,Number(c.finalWeight||0)));}
@@ -4786,7 +4967,7 @@ function aiAdvancedQuery(p,d){
  const courses=s.courses.filter(c=>(p.activeOnly===false||p.semester||c.semesterId===semesterId)&&(!p.course||norm(c.title).includes(norm(p.course)))&&(!p.semester||s.semesters.some(t=>t.id===c.semesterId&&norm(t.title).includes(norm(p.semester)))));
  const label=from==='1900-01-01'?'All time through '+to:from+' to '+to;
  if(p.metric==='top_expenses'||p.metric==='spending_categories'){
-  const rows=occurrences(to<now?to:now).filter(t=>t.type==='Expense'&&t.date>=from&&(!p.category||t.category===p.category)),limit=Math.min(30,Math.max(1,Number.isInteger(p.limit)?p.limit:5));
+  const rows=occurrences(to<now?to:now).filter(t=>t.type==='Expense'&&(p.metric!=='top_expenses'||t.amount>0)&&t.date>=from&&(!p.category||t.category===p.category)),limit=Math.min(30,Math.max(1,Number.isInteger(p.limit)?p.limit:5));
   if(p.metric==='top_expenses')return label+'\n'+(rows.length?rows.sort((a,b)=>b.amount-a.amount).slice(0,limit).map((r,i)=>(i+1)+'. '+r.title+' — '+cash(r.amount)+' · '+r.date).join('\n'):'No recorded expenses.');
   const groups=new Map();for(const r of rows)groups.set(r.category,(groups.get(r.category)||0)+Number(r.amount));
   return label+'\n'+([...groups].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+': '+cash(v)).join('\n')||'No recorded expenses.');
@@ -4845,7 +5026,16 @@ async function aiReadDashboard(plans){
    let rows=occurrences(end).filter(t=>within(t.date)&&(!type||t.type===type)&&(!category||transactionCategoryMatches(t,category))&&matches(t,q,['title','category']));
    const period=from==='1900-01-01'?'All time through '+end:from+' to '+end;
    lines.push(period+(p.includeFuture===true?' (includes scheduled transactions)':'')+(category&&category!=='All'?' · '+category:'')+(q?' · Search: '+q:''));
-   if(metric==='balance')lines.push('Estimated balance: '+cash(balance(end)));
+   if(metric==='balance'){
+    const b=trackedBalances(end);
+    if(b){
+      const card=b.balances.Mastercard;
+      lines.push('Chequing '+cash(b.balances.Chequing/100)+' · Budget account '+cash(b.balances['Budget account']/100)+
+        (card<0?' · Mastercard credit ':' · Mastercard owed ')+cash(Math.abs(card)/100)+
+        ' · Cash after Mastercard '+cash(b.net/100)+(b.missing?' (incomplete, '+b.missing+' unassigned)':''));
+    }
+    else lines.push('Estimated balance: '+cash(balance(end)));
+   }
    else if(metric==='budget'){const b=spendingBudgetValues(snapshot.monthlySpendingBudget,now,'Month',occurrences(now));lines.push(!b.configured?'No monthly budget configured.':'Monthly variable spending: '+cash(b.spent)+' of '+cash(b.limit)+'. Remaining: '+cash(b.remaining)+'. Estimated month-end spending at current daily pace: '+cash(b.spent/Number(now.slice(-2))*b.days)+'. Fixed expenses excluded; projection is an estimate.');}
    else if(metric==='forecast'){const f=buildCashForecast(),r=f.rows.find(x=>x.m===to.slice(0,7));lines.push(r?'Projected month-end balance ('+r.m+'): best '+cash(r.Best.balance)+', average '+cash(r.Average.balance)+', worst '+cash(r.Worst.balance)+'. Based on '+f.n+' observed paychecks and configured assumptions.':'Requested month outside forecast horizon.');}
    else if(metric==='paycheck_average'){rows=snapshot.transactions.filter(t=>t.type==='Income'&&t.category==='Paycheck'&&t.repeat==='Once'&&within(t.date)&&t.date<=now);lines.push(rows.length?'Average recorded paycheck: '+cash(sum(rows.map(t=>Number(t.amount)))/rows.length)+' across '+rows.length+' one-time paycheck(s).':'No recorded one-time paychecks in range.');}
