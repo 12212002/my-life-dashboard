@@ -1191,6 +1191,14 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .pass-course-compact .exam-countdown[hidden]{display:none}
 .pass-course-compact .pass-course-result .metric{margin:1px 0;font-size:24px}
 .pass-course-compact .pass-course-result p{margin:2px 0 0}
+/* Per-course maintain-average calculation; independent of the passing target. */
+.pass-course-compact .maintain-average{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.maintain-average h4{margin:0 0 8px;font-size:13px;font-weight:600}
+.maintain-average-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.maintain-average-values small{display:block;color:var(--muted);font-size:12px}
+.maintain-average-values strong{display:block;font-size:22px;line-height:1.4;font-variant-numeric:tabular-nums}
+.maintain-average p{margin:5px 0 0;font-size:12px}
+@media(max-width:370px){.maintain-average-values{grid-template-columns:minmax(0,1fr)}}
 .pass-course-compact .course-weight-breakdown{margin:7px 0}
 .pass-course-compact .course-weight-legend{margin-top:6px}
 .pass-course-compact .final-exam-entry{margin:6px 0 0;gap:8px 12px}
@@ -1445,7 +1453,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.67</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.68</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -2390,6 +2398,12 @@ function passModel(c,all){
 function requiredExam(m){
   return (m.target-m.p-Math.max(0,m.remaining)*m.average/100)*100/m.f
 }
+function maintainAverageMarkup(c,m){
+  if(!m.valid||!(m.f>0)||!(m.w>0)||!Number.isFinite(m.average)||c.finalGrade!=null)return '';
+  // If missing coursework matches the current weighted average, the exam must match it too.
+  const value=m.average.toFixed(2)+'%',estimate=m.remaining>0.00001;
+  return `<section class="maintain-average" aria-label="Final exam grade to maintain your average"><h4>Final exam grade to maintain your average</h4><div class="maintain-average-values"><div><small>Current weighted coursework average</small><strong>${value}</strong></div><div><small>${estimate?'Estimated':'Required'} final exam grade</small><strong>${value}</strong></div></div>${estimate?'<p class="muted">Estimate assumes missing coursework marks match your current average ('+value+').</p>':''}</section>`;
+}
 function finalCourseResult(c,m){
  const g=c.finalGrade;
  if(!m.valid)return null;
@@ -2514,7 +2528,7 @@ function passingCards(courses,assessments){
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
+    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${maintainAverageMarkup(c,m)}${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
   }).join(''))
 }
 function university(){
