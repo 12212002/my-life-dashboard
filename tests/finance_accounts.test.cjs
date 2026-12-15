@@ -230,3 +230,28 @@ test('the local assistant reads the same net and rejects incompatible account ed
   assert.match(result,/Cash after Mastercard \$1,040\.00/);
   assert.throws(()=>run("aiValidate({kind:'edit',section:'transactions',target:{title:'Shop'},changes:{type:'Income',category:'Paycheck'}})"),/valid payment/);
 });
+
+test('same-day repayment added after snapshot updates both balances once, without spending',()=>{
+  const old=buy(10,{id:'before',date:'2026-06-15'});
+  const run=load([old]);
+  run("state.accountOpening=parseOpening({cutoff:today(),Chequing:'1250.00','Budget account':'200.00',Mastercard:'450.00'})");
+  assert.deepEqual(run('state.accountOpening.cutoffIncludedIds'),['before']);
+  assert.equal(snapshot(run).balances.Chequing,125000);
+  const before=totals(run).expense;
+  run("state.transactions.push({id:'after',date:today(),type:'Card repayment',account:'Chequing',title:'Repayment',amount:150.25,repeat:'Once',category:'Transfer',end:''})");
+  for(const day of ['2026-06-15','2026-06-16']){
+    const b=run("trackedBalances('"+day+"')");
+    assert.equal(b.balances.Chequing,109975);
+    assert.equal(b.balances.Mastercard,29975);
+    assert.equal(b.net,100000);
+  }
+  assert.equal(totals(run).expense,before);
+  assert.equal(run("registerRows(state.transactions,'all','','','Transfer',today()).length"),1);
+});
+test('resaving today’s balances includes entries already present, and past dates remain end-of-day',()=>{
+  const run=load([pay(50,{date:'2026-06-15'})]);
+  run("state.accountOpening=parseOpening({cutoff:today(),Chequing:'950','Budget account':'200',Mastercard:'50'})");
+  assert.equal(snapshot(run).balances.Chequing,95000);
+  assert.equal(snapshot(run).balances.Mastercard,5000);
+  assert.equal(run("Object.hasOwn(parseOpening({cutoff:'2026-06-14',Chequing:'950','Budget account':'200',Mastercard:'50'}),'cutoffIncludedIds')"),false);
+});
