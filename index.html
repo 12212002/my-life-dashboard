@@ -1445,7 +1445,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.66</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.5.67</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1692,13 +1692,19 @@ function reportingRows(rows){
 function occurrences(end){
   return reportingRows(registerOccurrences(end));
 }
+// Existing date-only snapshots still include their entire cutoff day.
+function openingIncludes(t,opening,ids=new Set(opening.cutoffIncludedIds||[])){
+  return t.date<opening.cutoff || (t.date===opening.cutoff &&
+    (!Array.isArray(opening.cutoffIncludedIds)||ids.has(t.id)));
+}
 function trackedBalances(end,rows){
   const opening=state.accountOpening;
   if(!opening||end<opening.cutoff)return null;
   const balances={...opening.balances};
   let missing=0;
+  const included=new Set(opening.cutoffIncludedIds||[]);
   for(const t of rows||registerOccurrences(end)){
-    if(t.date<=opening.cutoff||t.date>end)continue;
+    if(openingIncludes(t,opening,included)||t.date>end)continue;
     const cents=Math.round(t.amount*100);
     if(t.type==='Card refund'){balances.Mastercard-=cents;continue;}
     if(t.type==='Expense'&&t.account==='Mastercard'){balances.Mastercard+=cents;continue;}
@@ -1712,15 +1718,21 @@ function trackedBalances(end,rows){
 function financeDateValid(day){
   return typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&localDate(dateObj(day))===day;
 }
-function checkOpening({cutoff,balances}){
+function checkOpening({cutoff,balances,cutoffIncludedIds}){
   if(!financeDateValid(cutoff)||cutoff>today())
     throw Error('Choose a valid end date through today.');
   if(!financeAccounts.every(k=>Number.isSafeInteger(balances?.[k])))throw Error('Enter valid opening balances.');
+  if(cutoffIncludedIds!==undefined&&(!Array.isArray(cutoffIncludedIds)||!cutoffIncludedIds.every(id=>typeof id==='string'||Number.isSafeInteger(id))))throw Error('Invalid balance snapshot entries.');
 }
 function parseOpening(values){
   const balances=Object.fromEntries(financeAccounts.map(k=>[k,Math.round(parseAmount(values[k])*100)]));
   const opening={cutoff:values.cutoff,balances};
   checkOpening(opening);
+  if(opening.cutoff===today()){
+    opening.cutoffIncludedIds=[...new Set(registerOccurrences(opening.cutoff)
+      .filter(t=>t.date===opening.cutoff).map(t=>t.id))];
+    checkOpening(opening);
+  }
   return opening;
 }
 function netBalanceLabel(accounts){
@@ -1729,9 +1741,9 @@ function netBalanceLabel(accounts){
 function accountPanel(b){
   const opening=state.accountOpening;
   const heading=opening?'Correct opening balances':'Set up manual account tracking';
-  const fields=field('Verified through (end of day)','cutoff',opening?.cutoff||'','date','required max="'+today()+'"')+
+  const fields=field('Balance date','cutoff',opening?.cutoff||today(),'date','required max="'+today()+'"')+
     financeAccounts.map(k=>number(k==='Mastercard'?'Mastercard amount owed':k,k,opening?opening.balances[k]/100:'')).join('');
-  const setup='<details><summary>'+heading+'</summary><p>Enter the closing balances for the same day. Use zero for an unused account and a negative amount for a card credit. Only later transactions change these balances. Earlier entries stay in your history and spending reports.</p>'+
+  const setup='<details><summary>'+heading+'</summary><p>Enter balances for the same date. For today, enter balances as they are now: existing entries are treated as included, and new entries dated today update the balances. For a past date, enter end-of-day balances. History and spending reports are unchanged. Use zero for an unused account and a negative amount for a card credit.</p>'+
     form('accountOpening',fields).replace('Add entry',opening?'Update opening balances':'Use verified balances')+'</details>';
   if(!b)return '<section class="card">'+setup+'</section>';
   const owed=b.balances.Mastercard;
@@ -1740,7 +1752,7 @@ function accountPanel(b){
     metric('Total cash',money(b.cash/100));
   const warning=b.missing?'<p class="notice" role="status"><strong>'+b.missing+' unassigned after '+esc(opening.cutoff)+'.</strong> Account totals and the forecast starting balance are incomplete. Assign these entries in transaction history. They already count in spending and income reports.</p>':'';
   return card('Accounts as of '+esc(today()),'<div class="grid">'+amounts+'</div>'+warning+
-    '<p class="muted">Includes entries after '+esc(opening.cutoff)+' through today. Cash after Mastercard is total cash less the card balance.</p>'+setup);
+    '<p class="muted">Includes new entries after the balance snapshot on '+esc(opening.cutoff)+'. Cash after Mastercard is total cash less the card balance.</p>'+setup);
 }
 function accountOptions(type){
   if(type==='Card refund')return ['Mastercard'];
@@ -1949,7 +1961,7 @@ const transactionFilterGroups=[['All',[]],['All Income',['Paycheck','Other Incom
 function transactionSavedMessage(a){
  if(!storageOK)return 'Added for this session only — export a backup.';
  if(!state.accountOpening)return 'Transaction saved.';
- if(a.date<=state.accountOpening.cutoff)return 'Saved to history. Only dates after '+state.accountOpening.cutoff+' change account balances.';
+ if(openingIncludes(a,state.accountOpening))return 'Saved to history. This entry is treated as already included in your opening balances.';
  if(!a.account)return 'Saved without an account. Assign one in history to update balances.';
  return 'Transaction saved.';
 }
@@ -2152,7 +2164,7 @@ function transactionFormCard(x){
     select('Category','category',financeCategories(x.type||'Expense'),financeCategory(x.type||'Expense',x.category))+
     financeDescriptionField(x)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],x.repeat||'Once')+
     field('End date (optional)','end',x.end||'','date');
-  const guide=state.accountOpening?'<p class="muted">Record purchases as expenses. Select Card repayment to transfer money to Mastercard. For a refund, enter a positive amount in the original spending category. Only assigned entries after '+esc(state.accountOpening.cutoff)+' update account balances.</p>':'';
+  const guide=state.accountOpening?'<p class="muted">Record purchases as expenses. Select Card repayment to transfer money to Mastercard. For a refund, enter a positive amount in the original spending category. Assigned transactions not already included in the opening balances update your accounts.</p>':'';
   return card(title,form('transactions',fields)+guide+'<p class="muted">Recurring entries appear in projections. Editing one changes its entire series. To change a future payment, end the old series and add a new one.</p>');
 }
 function financeSummary(projection){
