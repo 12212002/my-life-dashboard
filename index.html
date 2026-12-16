@@ -1232,7 +1232,8 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style></head>
+</style><link rel="stylesheet" href="todo.css">
+</head>
 <body>
 <style>
 #authGate{position:fixed;inset:0;z-index:100000;background:#101624;display:grid;place-items:center;padding:24px;color:#eff4ff}
@@ -1453,7 +1454,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.5.68</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.6.0</span>
 </div>
 <button class="secondary" id="theme">◐ Theme</button>
 </div>
@@ -1564,6 +1565,8 @@ function updateMobileNav(){
 }
 window.addEventListener('resize',updateMobileNav);
 function render(){
+  if(typeof Todo!=="undefined")Todo.beforeRender();
+  if(cloudReady&&page==='Home'&&/^#todo-[a-z0-9-]+(?:~[a-z0-9-]+)?$/i.test(location.hash)&&typeof Todo!=='undefined')page='To Do';
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
   try{syncAIControl();}catch(error){console.warn('Optional AI controls unavailable:',error);const button=$('mylifeAiOpen');if(button)button.hidden=true;}
   const navLeft=$('nav').scrollLeft;
@@ -1584,6 +1587,7 @@ function render(){
     Home:home,Finances:finance,University:university,'To Do':work,Calendar:calendar,Vehicle:vehicle,"Smart Depart":smartDeparture,Workspace:workspace,Settings:settings
   }[page])();
   bind();
+  if(typeof Todo!=="undefined")Todo.mount();
   if($('transactionHistoryDialog')?.open){if(page==='Finances'&&cloudReady){if(!txHistoryEditing)renderTransactionHistory(true);}else closeTransactionHistory();}
   const newWeek=document.querySelector('#content .cal-week-scroll');
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
@@ -1859,6 +1863,7 @@ async function completeHomeTask(id,button){
  if(!cloudReady||page!=='Home'||!cloudSave||button.disabled)return;
  const matches=state.work.filter(a=>String(a.id)===String(id)&&a.status!=='Done');
  if(matches.length!==1)return;
+ if(state.todo&&typeof Todo!=='undefined')return Todo.complete(id,button);
  const task=matches[0],old=task.status,saver=cloudSave,owner=googleOwner;
  button.disabled=true;task.status='Done';
  try{await saver(JSON.parse(JSON.stringify(state)),true);if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;render();notify('Task completed.');}
@@ -2550,7 +2555,8 @@ function workTaskForm(x,statuses){
  const fields=field('Task','title',x.title||'','text','required')+select('Category','category',['Work','Personal','All'],x.category||'Work')+select('Priority','priority',['Normal','High','Low'],x.priority||'Normal')+field('Due date','date',x.date||'','date')+select('Status','status',statuses,x.status||'To do')+'<label class="work-notes-field">Notes / Follow-up<textarea name="notes" rows="8" placeholder="Enter detailed notes, instructions, file locations and follow-up information...">'+esc(x.notes||'')+'</textarea></label>';
  return '<details class="card work-form-panel" id="workTaskFormPanel" '+(workFormOpen||editing?'open':'')+'><summary><span>'+(editing?'Edit task':'Add task')+'</span><span class="tx-filter-chevron" aria-hidden="true"></span></summary>'+form('work',fields)+'</details>';
 }
-function work(){
+function work(){return typeof Todo==='undefined'?classicWork():Todo.shell()}
+function classicWork(){
   const x=current('work'),n=state.work.length,done=state.work.filter(a=>a.status==='Done').length,progress=n?Math.round(done/n*100):0, statuses=['To do','In progress','Waiting','Done'];
   const tasks=state.work.filter(a=>(!state.hideCompletedTasks||a.status!=='Done')&&(workFilter==='All'||a.status===workFilter)&&(workCategoryFilter==='All'||(a.category||'Work')===workCategoryFilter||a.category==='All')).sort((a,b)=>(a.status==='Done')-(b.status==='Done')||(a.date||'9999').localeCompare(b.date||'9999'));
   return card('To Do overview',`<div class="row"><strong>${done} of ${n} tasks completed</strong><strong class="green">${progress}%</strong></div><div class="work-progress" role="progressbar" aria-label="Tasks completed" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${progress}%"></div></div><div class="work-summary">${statuses.map(v=>`<div class="work-stat"><small>${v}</small><strong>${state.work.filter(a=>a.status===v).length}</strong></div>`).join('')}</div>`)+workTaskForm(x,statuses)+card('Your tasks',`<div class="filterbar">${select('Filter by category','workCategoryFilter',['All','Work','Personal'],workCategoryFilter)}${select('Filter by status','workFilter',['All',...statuses],workFilter)}<button type="button" class="secondary" data-clear-work>Clear filters</button><button type="button" class="secondary" data-toggle-completed aria-pressed="${!!state.hideCompletedTasks}">${state.hideCompletedTasks?'Show completed':'Hide completed'}</button></div><p class="filter-summary">${tasks.length} of ${n} tasks${state.hideCompletedTasks?' · Completed tasks hidden':''}</p><div class="task-list work-task-list">${tasks.map(a=>`<article class="task-card ${a.status==='Done'?'done':''}"><div class="row"><span class="pill ${a.priority==='High'?'red':''}">${esc(a.priority)} priority</span><small class="${a.date&&a.date<today()&&a.status!=='Done'?'red':''}">${a.date?'Due '+esc(a.date):'No due date'}</small></div><small class="work-task-category">${esc(a.category==='All'?'Work & Personal':a.category||'Work')}</small><h3>${esc(a.title)}</h3><p class="muted work-task-notes">${esc(a.notes||'No notes added.')}</p><label>Status<select data-work-status="${esc(a.id)}">${statuses.map(v=>`<option ${v===a.status?'selected':''}>${v}</option>`).join('')}</select></label><div class="actions">${controls('work',a.id)}</div></article>`).join('')||'<p class="muted">No matching tasks.</p>'}</div>`)+ '<p class="notice">Keep confidential employer and client data out of this personal dashboard.</p>'
@@ -3248,7 +3254,7 @@ function calEvent(a,extra='',layout=null){
   const time=a.time?'<span class="event-time"><span class="event-time-full">'+esc(googleTimeRange(a.time,a.endTime))+'</span>'+(isWeek?'<span class="event-time-mobile">'+esc(timeLabel(a.time).replace(' AM','a').replace(' PM','p').replace(':00',''))+'</span>':'')+'</span>':'';
   const location=isWeek&&!compact&&a.notes?'<span class="event-location">'+esc(a.notes)+'</span>':'';
   const content=monthTimed?(local?title+' '+time:'<span class="event-dot" style="background:'+calendarEventColor(a)+'"></span>'+time+' '+title):title+time+location;
-  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':local?'button type="button" data-local-event="'+esc(String(a.id))+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0||local?'button':'div')+'>';
+  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':local?'button type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?'button type="button" data-open-work="'+esc(a.id)+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0||local||a.kind==='work'?'button':'div')+'>';
 }
 function clockLine(){
   const p=easternParts(new Date()),[h,m]=p.time.split(':').map(Number),line=document.querySelector('.now-line');
@@ -3285,8 +3291,8 @@ function weekBannerHTML(days){
   const {bars,lanes}=weekBannerLayout(days,calItems);
   const backgrounds=days.map((day,i)=>'<div class="week-banner-cell '+(day===easternToday()?'is-today':'')+'" style="grid-column:'+(i+2)+';grid-row:1 / '+(lanes+1)+'"></div>').join('');
   return '<div class="week-banner-grid" style="grid-template-rows:repeat('+lanes+',24px)"><div class="week-banner-label" style="grid-column:1;grid-row:1 / '+(lanes+1)+'">All day</div>'+backgrounds+bars.map(b=>{
-    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,local=!event.calendarId&&event.kind==='event',tag=googleIndex>=0||local?'button':'div';
-    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':local?' type="button" data-local-event="'+esc(String(event.id))+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
+    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,local=!event.calendarId&&event.kind==='event',tag=googleIndex>=0||local||event.kind==='work'?'button':'div';
+    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':local?' type="button" data-local-event="'+esc(String(event.id))+'"':event.kind==='work'?' type="button" data-open-work="'+esc(event.id)+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
   }).join('')+'</div>';
 }
 function monthWeekHTML(days,month){
@@ -3299,8 +3305,8 @@ function monthWeekHTML(days,month){
     return '<div class="month-week-cell '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1 / '+(lanes+3)+'"></div><div class="month-week-date '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1"><span class="cal-date">'+Number(day.slice(-2))+'</span></div><div class="month-week-timed '+outside+'" style="grid-column:'+(i+1)+';grid-row:'+(lanes+2)+'">'+timed.map(a=>calEvent(a)).join('')+'</div>';
   }).join('');
   const banners=bars.map(b=>{
-    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local?'button':'div';
-    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':local?' type="button" data-local-event="'+esc(String(a.id))+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
+    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local||a.kind==='work'?'button':'div';
+    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':local?' type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?' type="button" data-open-work="'+esc(a.id)+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
   }).join('');
   return '<div class="month-week" style="grid-template-rows:32px '+(lanes?'repeat('+lanes+',23px) ':'')+'minmax(0,1fr)">'+cells+banners+'</div>';
 }
@@ -4376,6 +4382,7 @@ function showDelete(key,id){
   document.addEventListener('keydown',onKey);
   overlay.querySelector('[data-no]').onclick=close;
   overlay.querySelector('[data-yes]').onclick=()=>{
+    if(key==='work'&&state.todo){close();Todo.deleteTask(id);return;}
     state[key]=state[key].filter(a=>String(a.id)!==id);
     edit=null;
     close();
@@ -4447,6 +4454,7 @@ function bind(){
     if(!el.matches('[data-work-status]'))return;
     const task=state.work.find(a=>String(a.id)===el.dataset.workStatus);
     if(task){
+      if(state.todo){Todo.changeStatus(task.id,el.value);return;}
       task.status=el.value;
       save();
       render();
@@ -4484,6 +4492,11 @@ function bind(){
       render()
     }
     if(b.hasAttribute('data-local-event')){openLocalCalendarEvent(b.dataset.localEvent);return;}
+    if(b.hasAttribute('data-open-work')){
+      const task=state.work.find(a=>a.id===b.dataset.openWork);
+      if(task)calendarDetails({...task,localKey:'work',calendarName:'To Do',editable:true,raw:{description:task.notes||''}});
+      return;
+    }
     if(b.hasAttribute('data-google-details')){calendarDetails(Number(b.dataset.googleDetails));return;}
     if(b.dataset.googleAction){googleAction(b.dataset.googleAction,b.dataset.googleIndex);return;}
     if(b.dataset.cal){
@@ -4530,6 +4543,7 @@ function bind(){
         }
         let key=f.dataset.form,a=Object.fromEntries(new FormData(f));
         if(key==='work'&&!['Work','Personal','All'].includes(a.category))a.category='Work';
+        if(key==='work'&&typeof Todo!=='undefined'){Todo.classicSave(a,edit?.key==='work'?edit.id:null);return;}
         if(key==='semesters'&&state.semesters.some(s=>s.title.toLowerCase()===a.title.trim().toLowerCase()&&s.id!==edit?.id))throw Error('This semester already exists.');
         if(key==='courses'){
           a.finalWeight=parseAssessmentWeight(a.finalWeight);
@@ -4643,19 +4657,32 @@ function bind(){
     $('import').onclick=()=>$('importFile').click();
     $('importFile').onchange=async e=>{
       try{
+        const importOwner=googleOwner,importSaver=cloudSave;
         const data=JSON.parse(await e.target.files[0].text()),base=defaults();
         for(const k of Object.keys(base).filter(k=>Array.isArray(base[k])))if((['semesters','courses'].includes(k)&&data[k]===undefined)?false:!Array.isArray(data[k])||data[k].some(a=>!a||typeof a.id!=='string'||!/^[a-zA-Z0-9-]+$/.test(a.id)))throw Error('Invalid backup file.');
         if(!Number.isFinite(data.opening)||!Number.isFinite(data.budget)||data.budget<0||data.budget>100||![3,6,12,24,60,120].includes(data.projection)||!['light','dark'].includes(data.theme))throw Error('Invalid backup preferences.');
         validateFinanceBackup(data);
-        if(confirm('Replace all current dashboard data with this backup?')){
+        if(!cloudReady||importOwner!==googleOwner||importSaver!==cloudSave)return;
+        TodoModel.validate(data,googleOwner);
+        TodoModel.checkSize({...base,...data});
+        if(confirm('Backup validated. '+data.work.length+' active tasks and '+(data.todo?.parked.length||0)+' other cards. Download current backup and replace all dashboard data? Cancel to finish the dry run.')){
+          download('my-life-before-restore.json',JSON.stringify(state),'application/json');
+          const original=state,oldSemester=semesterId,oldFilter=courseFilter;
           state={
             ...base,...data
           };
           semesterId='';
           courseFilter='';
-          normalizeFinanceCategories(state);migrateUniversity();
-          save();
-          go('Home')
+          try{
+            normalizeFinanceCategories(state);migrateUniversity();
+            TodoModel.checkSize(state);
+            await importSaver(JSON.parse(JSON.stringify(state)),true);
+          }catch(error){
+            if(importOwner!==googleOwner||importSaver!==cloudSave)return;
+            state=original;semesterId=oldSemester;courseFilter=oldFilter;
+            throw Error('Restore was not confirmed. Previous dashboard kept.');
+          }
+          if(importOwner===googleOwner&&importSaver===cloudSave){Todo.clear();go('Home')}
         }
       } catch(err){
         notify(err.message)
@@ -4668,6 +4695,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSpe
 setInterval(updateFinalExamCountdowns,1000);
 setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if(cloudReady && page==='Calendar')clockLine();},15000);
 </script>
+<script src="todo-model.js"></script>
+<script src="todo-logic.js"></script>
+<script src="todo-files.js"></script>
+<script src="todo.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
