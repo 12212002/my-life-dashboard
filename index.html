@@ -1296,6 +1296,92 @@ dialog.ml-confirm::backdrop{background:#07112785}
  @keyframes ml-menu{from{transform:scale(.88,.68);opacity:0}to{transform:scale(1);opacity:1}}
 }
 </style>
+<style>
+/* Assistant shell. The launcher keeps its geometry for the reverse transition. */
+#mylifeAiOpen[aria-expanded="true"]{visibility:hidden;pointer-events:none}
+#mylifeAiDialog[open]{
+ --ai-ink:#4651c8;--ai-soft:#eef1ff;--ai-soft2:#e6f5f1;--ai-teal:#147665;--ai-quiet:#5e6c82;
+ right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(454px,calc(100vw - 36px));
+ height:min(710px,calc(100dvh - 36px - env(safe-area-inset-bottom,0px)));max-height:calc(100dvh - 30px - env(safe-area-inset-bottom,0px));
+ border-radius:24px;box-shadow:0 24px 80px #10233c2e,0 4px 14px #12294d12;min-height:min(330px,75dvh);
+ color:var(--text);isolation:isolate
+}
+body.dark #mylifeAiDialog[open]{--ai-ink:#bdc6ff;--ai-soft:#2b365a;--ai-soft2:#173e41;--ai-teal:#83e4ce;--ai-quiet:#abbad1;box-shadow:0 22px 74px #0008}
+#mylifeAiDialog .mylife-ai-head{padding:13px 14px 12px 18px;gap:6px;align-items:center}
+#mylifeAiDialog .mylife-ai-heading h2{font-size:17px;letter-spacing:-.55px}
+#mylifeAiDialog .mylife-ai-head button,#mylifeAiDialog #mylifeAiClose,#mylifeAiDialog #mylifeAiChoose,#mylifeAiDialog #mylifeAiAnalyze{
+ display:inline-grid;place-items:center;width:38px;height:38px;flex:none;min-width:0;min-height:0;padding:0;margin:0;
+ font-weight:600;line-height:1;border:0;border-radius:12px;color:var(--ai-quiet);background:transparent;box-shadow:none
+}
+#mylifeAiDialog .mylife-ai-head button:hover,#mylifeAiDialog #mylifeAiClose:hover,#mylifeAiDialog #mylifeAiChoose:hover,
+#mylifeAiDialog .mylife-ai-head button[aria-expanded="true"]{background:var(--ai-soft);color:var(--ai-ink)}
+#mylifeAiDialog .mylife-ai-scroll{padding:18px 20px 10px;scrollbar-width:thin}
+#mylifeAiDialog #mylifeAiWelcome{margin:auto 0;padding:6px 0 14px}
+#mylifeAiDialog #mylifeAiWelcome h3{font-size:clamp(23px,5vw,29px);letter-spacing:-1px;line-height:1.15;margin:0 0 9px}
+#mylifeAiDialog #mylifeAiWelcome p{font-size:14px;color:var(--ai-quiet);margin:0 0 24px;max-width:37ch}
+#mylifeAiDialog #mylifeAiSuggestions{gap:9px}
+#mylifeAiDialog #mylifeAiSuggestions button{
+ display:grid;grid-template-columns:37px 1fr auto;align-items:center;gap:12px;padding:11px 13px 11px 11px;
+ border-radius:16px;font-size:14px;font-weight:550;letter-spacing:-.12px;color:var(--text);background:var(--panel);box-shadow:0 2px 5px #18356c06
+}
+#mylifeAiDialog #mylifeAiSuggestions button:hover{background:var(--bg);border-color:var(--ai-ink)}
+#mylifeAiDialog #mylifeAiSuggestions button span{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;color:var(--ai-ink);background:var(--ai-soft)}
+#mylifeAiDialog #mylifeAiSuggestions button:nth-child(2) span{color:var(--ai-teal);background:var(--ai-soft2)}
+#mylifeAiDialog #mylifeAiSuggestions button:nth-child(3) span{color:#a14b0d;background:#fff1e5}
+body.dark #mylifeAiDialog #mylifeAiSuggestions button:nth-child(3) span{color:#ffbe89;background:#473427}
+#mylifeAiDialog #mylifeAiSuggestions button>svg{color:var(--ai-quiet)}
+#mylifeAiDialog #mylifeAiInfo{color:var(--text);margin:0;line-height:1.55;font-size:13px}
+#mylifeAiDialog #mylifeAiInfo h3{font-size:19px;margin:0 0 18px}
+#mylifeAiDialog #mylifeAiHistory :is(strong,small){display:block;margin-bottom:5px}
+#mylifeAiDialog #mylifeAiHistory .mylife-ai-entry>div:last-child{margin-top:15px}
+#mylifeAiDialog #mylifeAiInfo label{display:flex;gap:9px;align-items:center;font-weight:650}
+#mylifeAiDialog #mylifeAiInfo input{width:18px;height:18px;accent-color:var(--ai-ink)}
+#mylifeAiDialog #mylifeAiForm:not([hidden]){padding:9px 15px 13px;gap:8px;display:flex;flex-direction:column;align-items:stretch;border:0}
+#mylifeAiDialog #mylifeAiForm>*{flex-shrink:0}
+#mylifeAiDialog .ai-compose{border:1px solid var(--line);border-radius:20px;display:flex;align-items:flex-end;gap:4px;padding:6px;background:var(--bg)}
+#mylifeAiDialog .ai-compose:focus-within{border-color:#8d99e1;box-shadow:0 0 0 3px #848bef18}
+#mylifeAiDialog #mylifeAiPrompt{flex:1;min-width:0;min-height:38px;height:38px;resize:none;max-height:min(120px,23dvh);padding:8px 1px;border:0;box-shadow:none;color:var(--text);background:transparent;line-height:22px;outline:none;margin:0}
+#mylifeAiDialog #mylifeAiPrompt::placeholder{color:var(--ai-quiet);opacity:1}
+#mylifeAiDialog #mylifeAiAnalyze{border-radius:14px;background:#525bd4;color:white}
+#mylifeAiDialog #mylifeAiAnalyze:hover{background:#424bbf}
+#mylifeAiDialog #mylifeAiAttachments:empty,#mylifeAiDialog .mylife-ai-actions:empty{display:none}
+#mylifeAiDialog #mylifeAiAttachments{max-height:min(125px,16dvh)}
+#mylifeAiDialog .mylife-ai-footer{font-size:11px;line-height:1.35;color:var(--ai-quiet)}
+#mylifeAiDialog #mylifeAiStatus{color:var(--ai-quiet);padding:0 4px}
+#mylifeAiDialog .mylife-ai-conversation{gap:19px;margin:0 0 8px}
+#mylifeAiDialog .mylife-ai-bubble.user{border-radius:17px 17px 5px 17px;background:var(--ai-soft);color:var(--text)}
+#mylifeAiDialog .mylife-ai-bubble.assistant>.mylife-ai-preview-text{padding:0}
+#mylifeAiDialog .mylife-ai-bubble .mylife-ai-message-label{margin-bottom:8px;color:var(--ai-quiet)}
+#mylifeAiDialog .ai-lead{font-size:17px;letter-spacing:-.35px;font-weight:650;line-height:1.42;display:block}
+#mylifeAiDialog .ai-rows{display:grid;margin:12px 0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#mylifeAiDialog .ai-rows>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 13px;line-height:1.4;font-size:13px}
+#mylifeAiDialog .ai-rows>div+div{border-top:1px solid var(--line)}
+#mylifeAiDialog .ai-rows dd{flex:0 0 auto;max-width:52%;margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+#mylifeAiDialog .ai-rows dd,#mylifeAiDialog .ai-rows dt{min-width:0;overflow-wrap:anywhere}
+#mylifeAiDialog .ai-note{color:var(--ai-quiet);display:block;margin:8px 0;font-size:12px}
+#mylifeAiDialog .ai-links{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0}
+#mylifeAiDialog .ai-links button,#mylifeAiDialog .ai-copy{display:inline-flex;align-items:center;gap:5px;color:var(--ai-ink);font-size:12px;font-weight:550;border-radius:12px;padding:8px 10px;background:var(--ai-soft);line-height:1.3;border:0;white-space:normal}
+#mylifeAiDialog .ai-links button:hover,#mylifeAiDialog .ai-copy:hover{box-shadow:inset 0 0 0 1px var(--ai-ink)}
+#mylifeAiDialog .ai-links .ai-jump{background:transparent;border:1px solid var(--line);color:var(--text)}
+#mylifeAiDialog .ai-copy{margin-left:auto;color:var(--ai-quiet);padding:6px;background:transparent}
+#mylifeAiDialog .ai-copy svg{width:14px;height:14px;color:inherit}
+#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected{background:#525bd4;color:white;font-size:14px}
+#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected:only-child{width:100%}
+#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected:hover{background:#424bbf}
+#mylifeAiDialog .mylife-ai-compact-group.ai-single>summary input,#mylifeAiDialog .mylife-ai-compact-group.ai-single>summary small{display:none}
+#mylifeAiDialog .mylife-ai-compact-group.ai-single>summary{justify-content:space-between}
+#mylifeAiDialog .ai-helper{font-weight:500;display:block;color:var(--ai-quiet);font-size:12px;margin-top:10px}
+#mylifeAiDialog .ai-helper::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ai-teal);margin-right:7px;vertical-align:1px}
+#mylifeAiDialog :is(input,button,summary,a):focus-visible{outline:2px solid var(--ai-ink);outline-offset:2px}
+@media(max-width:760px),(max-height:480px){
+ #mylifeAiDialog[open]{right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(450px,calc(100vw - 16px));max-width:calc(100vw - 16px);min-width:0;resize:none;
+ height:min(685px,calc(100dvh - 16px - env(safe-area-inset-bottom,0px)));max-height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px));border-radius:21px}
+ #mylifeAiDialog .mylife-ai-scroll{padding:14px 15px 8px}
+ #mylifeAiDialog #mylifeAiForm:not([hidden]){padding:8px 11px 10px}
+ #mylifeAiDialog .mylife-ai-head{padding:9px 11px}
+}
+@media(max-height:480px){#mylifeAiDialog .mylife-ai-head{padding-block:4px}#mylifeAiDialog .mylife-ai-footer{display:none}}
+</style>
 </head>
 <body>
 <style>
@@ -1517,7 +1603,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.6.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.7.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1543,15 +1629,27 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </dialog>
 <button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" aria-label="Toggle MyLife AI" aria-controls="mylifeAiDialog" aria-expanded="false" title="MyLife AI" hidden><svg viewBox="0 0 64 68" aria-hidden="true"><defs><linearGradient id="mylifeLauncherGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path class="mylife-ai-launcher-outline" d="M32 3A28 28 0 0 1 50 52L53 63L39 58A28 28 0 1 1 32 3Z" stroke-width="1.5" stroke-linejoin="round"/><path fill="url(#mylifeLauncherGradient)" d="M32 13C34 24 39 29 50 31C39 33 34 38 32 49C30 38 25 33 14 31C25 29 30 24 32 13Z"/></svg></button>
 <dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle" aria-modal="false">
-  <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2><small class="muted">Dashboard assistant · Gemini</small></div><button type="button" class="secondary" id="mylifeAiClose" aria-label="Minimize AI assistant" title="Minimize">−</button></div>
-  <div class="mylife-ai-scroll" id="mylifeAiScroll"><div id="mylifeAiWelcome"><span class="mylife-ai-connected">● Connected to your dashboard</span><h3>How can I help?</h3><p class="muted">Ask about your dashboard or make changes with your confirmation.</p><div id="mylifeAiSuggestions"></div></div><details class="mylife-ai-info"><summary>AI usage &amp; privacy</summary><div class="mylife-ai-usage"><strong>Monthly AI usage</strong><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter><small id="mylifeAiUsage" class="muted"></small></div>
+  <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2></div>
+    <button type="button" id="mylifeAiNew" title="New chat" aria-label="New chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7 M10 12l9-9 3 3-9 9-4 1z"/></svg></button><button type="button" id="mylifeAiMenu" title="Usage, privacy and history" aria-label="Usage, privacy and history" aria-expanded="false" aria-controls="mylifeAiInfo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.5"/></svg></button><button type="button" id="mylifeAiClose" title="Minimize chat" aria-label="Minimize chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+  <div class="mylife-ai-scroll" id="mylifeAiScroll">
+    <div id="mylifeAiWelcome"><h3>How can I help?</h3><p>Ask about your day, check a balance or draft a change. You decide what gets saved.</p><div id="mylifeAiSuggestions"></div><span class="ai-helper">These shortcuts run on your device</span></div>
+    <section class="mylife-ai-info" id="mylifeAiInfo" hidden>
+    <h3>Chat options</h3>
+    <label><input type="checkbox" id="mylifeAiLocal">Only answer on this device</label>
+    <p>Use saved dashboard data for quick answers. This blocks sending new questions or files to Gemini until you turn it off or sign out.</p>
+    <div class="mylife-ai-usage"><strong>Monthly AI usage</strong><meter id="mylifeAiMeter" min="0" max="500" value="0" aria-label="Monthly browser request allowance"></meter><small id="mylifeAiUsage" class="muted"></small></div>
   <div class="mylife-ai-notice"><strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg> Privacy notice</strong><p>Do not upload sensitive, confidential, identifying, employer or client information. Google processes submitted prompts and files and may use free-tier content to improve its services. The Gemini Developer API is intended for eligible professional or business development; do not use it for an ineligible purpose. Redact names, student IDs, account numbers and other private details first. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a></p></div>
-  </details><div id="mylifeAiResult"></div></div><form id="mylifeAiForm">
-    <label class="mylife-ai-visually-hidden" for="mylifeAiPrompt">Ask MyLife AI</label><textarea id="mylifeAiPrompt" maxlength="8000" placeholder="Ask MyLife AI…"></textarea>
-    <div class="mylife-ai-composer-tools"><div class="mylife-ai-upload" title="Drop or attach files"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><label for="mylifeAiFiles">Drag and drop files here</label><small>PDF, JPG, PNG, WebP, DOCX, PPTX or TXT</small><small class="muted">or</small><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" hidden><button type="button" class="secondary" id="mylifeAiChoose" aria-label="Attach files">＋ Attach</button><small class="muted">Up to 5 files, 5 MB each and 10 MB total.</small></div><button type="submit" id="mylifeAiAnalyze">↑ Send</button></div><div id="mylifeAiAttachments" aria-live="polite"><small class="muted">No files attached</small></div><small class="muted">University, Finances, To Do, local Calendar, Vehicle, Workspace and personal preferences supported. Existing records are matched locally.</small>
-
-    <p id="mylifeAiStatus" role="status" aria-live="polite"></p><div class="mylife-ai-footer">Changes require your confirmation</div>
-  </form>
+    <p>Attach up to 5 PDF, image, Word, PowerPoint or text files. Each file can be up to 5 MB, with a 10 MB total.</p>
+    <div id="mylifeAiHistory"></div></section>
+    <div id="mylifeAiResult" aria-live="polite" aria-relevant="additions"></div></div>
+  <form id="mylifeAiForm">
+    <div id="mylifeAiAttachments" aria-live="polite"></div>
+    <p id="mylifeAiStatus" role="status" aria-live="polite"></p>
+    <div class="ai-compose"><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" hidden><button type="button" id="mylifeAiChoose" title="Attach files" aria-label="Attach files" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 11.5l-8.6 8.6a6 6 0 0 1-8.5-8.5L12 2.5a4 4 0 0 1 5.7 5.7L8.5 17.4a2 2 0 1 1-2.8-2.8L14 6.3"/></svg></button>
+      <label class="mylife-ai-visually-hidden" for="mylifeAiPrompt">Ask MyLife AI</label><textarea id="mylifeAiPrompt" rows="1" maxlength="8000" placeholder="Ask MyLife AI…"></textarea>
+      <button type="submit" id="mylifeAiAnalyze" title="Send message" aria-label="Send message" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></div>
+    <div class="mylife-ai-footer">Gemini may process messages and files. Leave out private details.</div>
+    </form>
 </dialog>
 <script>
 'use strict';
@@ -4410,6 +4508,180 @@ let accessOwner=false,accessAdmin=false,accessAiAllowed=false,accessAdminLoad=nu
 function matchesAccessFilters(rec,status,role,ai){const approved=rec.status==='approved',admin=rec.role==='admin';return (status==='all'||(status==='active'&&['pending','approved'].includes(rec.status))||(status==='revoked'&&['revoked','denied'].includes(rec.status))||status===rec.status)&&(role==='all'||(role==='admin'&&admin)||(role==='user'&&!admin))&&(ai==='all'||(approved&&(ai==='enabled'?rec.aiEnabled!==false:rec.aiEnabled===false)));}
 let mylifeAI=null;
 function aiAvailable(){return cloudReady&&(accessOwner||accessAiAllowed)&&state.aiConsent===true&&state.aiEnabled!==false;}
+// Read-only shortcuts use the dashboard's own dates, projections and calculations.
+// Only the final display fields leave this function. Never send them to the model.
+function aiQuickAnswer(query,previous){
+ if(!aiAvailable())return null;
+ const today=easternToday(),next=shiftDay(today,1),month=today.slice(0,7);
+ const clean=s=>s.toLowerCase().replace(/[’']/g,'').replace(/\s+/g,' ').trim().replace(/[!?.]+$/,'').replace(/^(?:please |can (?:you|u) |could (?:you|u) )+/,'').replace(/ please$/,'');
+ let q=clean(query);
+ if(previous&&/^(?:are you sure|double[ -]?check|check again|recalculate|refresh|verify)(?: that)?$/.test(q))q=previous;
+ const spending=/^(?:(?:show|list|break down)(?: me)? (?:my )?|whats my |what is my )?(?:spending|expenses|how much (?:did i spend|have i spent|i spent)|what did i spend)(?: by category)?(?: (?:this month|last month|today|yesterday))?(?: by category)?$/;
+ const follow=q.match(/^(?:(?:what|how) about |and |show me )?(last month|this month|yesterday|today|tomorrow|by category)$/);
+ if(follow&&previous){
+   if(spending.test(previous)&&follow[1]!=='tomorrow')q=follow[1]==='by category'?previous:'spending '+follow[1];
+   if(/^(?:plan my day|.*(?:today|tomorrow))$/.test(previous)&&!spending.test(previous)&&/^(today|tomorrow)$/.test(follow[1]))
+     q=previous==='plan my day'?'plan '+follow[1]:previous.replace(/today|tomorrow/,follow[1]);
+ }
+ const date=d=>dateObj(d).toLocaleDateString('en-CA',{month:'short',day:'numeric',...(d.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{})});
+ const when=d=>!d?'No due date':d===today?'Today':d===next?'Tomorrow':date(d);
+ const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999');
+ const count=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+ function answer(section,lead,rows=[],note='',follow=[]){
+   if(rows.length>8)note=('Showing 8 of '+rows.length+'. '+note).trim();
+   return {question:q,section,lead,rows:rows.slice(0,8).map(row=>row.map(v=>String(v??'').slice(0,240))),note,follow};
+ }
+ if(/^(?:hi|hello|hey)(?: mylife)?$/.test(q))
+   return answer('','Hi! What can I help you with?',[],'',['Plan my day','Show my budget','School deadlines']);
+ if(/^(?:help|what can (?:you|u) do|how (?:do i|can i) use (?:this|mylife ai))$/.test(q))
+   return answer('','I can help you plan your day, check spending or review schoolwork.',
+     [['Ask a question','“What do I need to pass?”'],['Find a note','“Search Workspace for parking”'],['Draft a task','“Add a task to return my books tomorrow”']],
+     'The shortcuts below use saved data. I’ll ask you to review changes before saving.',['Plan my day','Show my balances','Show my grades']);
+ const finance=(...args)=>answer('Finances',...args),school=(...args)=>answer('University',...args),tasks=(...args)=>answer('To Do',...args);
+ if(/^(?:(?:show|check)(?: me)? |what(?:s| is| are) )?(?:my )?(?:(?:chequing|checking|master ?card|credit card|account|bank|cash|current)(?: and (?:master ?card|chequing))? )?balances?(?: today)?$|^how much (?:do i owe on (?:my )?(?:master ?card|credit card)|do i have in (?:my )?(?:chequing|checking))$/.test(q)){
+   const t=trackedBalances(today);
+   if(!t)return finance('Your separate balances aren’t set up for today yet.',[],'Enter starting balances in Finances to track chequing and Mastercard.',['Show my spending']);
+   const b=t.balances,amt=n=>money(n/100);
+   const card=b.Mastercard<0?'You have a '+amt(-b.Mastercard)+' Mastercard credit.':b.Mastercard===0?'Your Mastercard balance is zero.':'You owe '+amt(b.Mastercard)+' on your Mastercard.';
+   const lead=/chequing|checking/.test(q)&&!/master ?card/.test(q)?'Your chequing balance is '+amt(b.Chequing)+'.':
+    /master ?card|credit card/.test(q)&&!/chequing|checking/.test(q)?card:'You have '+amt(t.cash)+' in cash across both accounts.';
+   return finance(lead,[
+    ['Chequing',amt(b.Chequing)],['Budget account',amt(b['Budget account'])],
+    [b.Mastercard<0?'Mastercard credit':'Mastercard owed',amt(Math.abs(b.Mastercard))],['Net balance',amt(t.net)]],
+    (t.missing?count(t.missing,'transaction')+' without an account. Totals may be incomplete. ':'')+'Based on MyLife records through '+date(today)+'.',['Upcoming payments','Show my budget']);
+ }
+ if(/^(?:(?:show|check)(?: me)? |what(?:s| is) )?(?:my )?(?:remaining |monthly )?budget(?: left| this month)?$|^how much (?:do i have left (?:in|for) (?:my )?budget|(?:can i (?:still )?spend|is left in my budget)(?: this month)?)$/.test(q)){
+    const b=spendingBudgetValues(state.monthlySpendingBudget,today,'Month',occurrences(today));
+    return finance(b.configured?(b.remaining<0?'You’re '+money(-b.remaining)+' over budget this month.':'You have '+money(b.remaining)+' left this month.'):'Set a monthly budget in Finances to see what’s left.',
+      [...(b.configured?[['Monthly budget',money(b.limit)]]:[]),['Variable spending',money(b.spent)]],
+      'Excludes fixed costs, including subscriptions, car payments and car insurance.',['Spending by category','Upcoming payments']);
+ }
+ if(/^(?:compare (?:my )?(?:monthly )?spending(?: (?:to|with) last month)?|how does (?:my )?spending compare (?:to|with) last month)$/.test(q)||
+   (spending.test(previous||'')&&/^(?:compare (?:it|that|them)|compared (?:to|with) last month|am i spending more)$/.test(q))){
+   const start=month+'-01',prior=addMonths(start,-1),cut=addMonths(today,-1);
+   const expenses=occurrences(today).filter(t=>t.type==='Expense');
+   const a=amountTotal(expenses.filter(t=>t.date>=start&&t.date<=today));
+   const b=amountTotal(expenses.filter(t=>t.date>=prior&&t.date<=cut)),difference=Math.round((a-b)*100)/100;
+   return finance(!difference?'Recorded spending is the same in both periods.':'You spent '+money(Math.abs(difference))+(difference>0?' more':' less')+' than at this point last month.',
+    [[date(start)+' – '+date(today),money(a)],[date(prior)+' – '+date(cut),money(b)]],
+    'Uses recorded spending after refunds. Missing transactions can affect the comparison.',['Spending this month','Spending last month']);
+ }
+ if(spending.test(q)){
+   const period=q.match(/last month|yesterday|today/)?.[0]||'this month';
+   const start=period==='last month'?addMonths(month+'-01',-1):period==='this month'?month+'-01':period==='today'?today:shiftDay(today,-1);
+   const end=period==='last month'?monthEnd(start.slice(0,7)):period==='yesterday'?start:today;
+   const rows=occurrences(end).filter(t=>t.date>=start&&t.date<=end&&t.type==='Expense'),groups=new Map();
+   for(const t of rows)groups.set(t.category,(groups.get(t.category)||0)+Math.round(t.amount*100));
+   const total=amountTotal(rows);
+   return finance(!rows.length?'No expenses recorded '+period+'.':total<0?'Refunds exceeded purchases by '+money(-total)+' '+period+'.':'You spent '+money(total)+' '+period+'.',
+     [...groups].sort((a,b)=>b[1]-a[1]).map(([label,n])=>[label,money(n/100)]),
+     'Includes fixed expenses and subtracts refunds. Card payments are transfers.',[period==='last month'?'Spending this month':period==='this month'?'Compare spending':'Spending this month','Show my budget']);
+ }
+ if(/^(?:(?:show|list)(?: me)? )?(?:my )?(?:upcoming (?:payments|bills)|(?:bills|payments) due)(?: this month)?$|^what (?:bills|payments) (?:are (?:due|coming up)|do i have)(?: this month)?$/.test(q)){
+   const rows=upcomingPayments(month,today),payments=rows.filter(t=>t.type==='Card repayment');
+   return finance(rows.length?money(amountTotal(rows))+' in scheduled payments after today.':'No more payments scheduled after today this month.',
+     rows.map(t=>[date(t.date)+' · '+(t.type==='Card repayment'?'Card transfer':t.title),money(t.amount)]),
+     'Through '+date(monthEnd(month))+'.'+(payments.length?' Includes '+money(amountTotal(payments))+' in card transfers.':''),['Show my balances','Show my budget']);
+ }
+ const active=()=>state.work.filter(t=>t.status!=='Done');
+ const courses=()=>state.courses.filter(c=>c.semesterId===semesterId);
+ const deadlines=()=>courses().flatMap(c=>[
+   ...state.university.filter(a=>a.courseId===c.id&&a.grade==null&&a.date).map(a=>({date:a.date,title:a.title+' · '+c.title})),
+   ...(c.finalExamDateTime&&c.finalGrade==null?[{date:c.finalExamDateTime.slice(0,10),exam:true,title:'Final · '+c.title+' · '+c.finalExamDateTime.slice(11,16)}]:[])
+ ]).sort(byDate);
+ if(/^(?:plan (?:my day|today|tomorrow)|what should i (?:do|prioritize|focus on) (?:today|tomorrow)|what(?:s| is) on my plate (?:today|tomorrow)|(?:show )?(?:my )?day ahead|what(?:s| is) due (?:today|tomorrow))$/.test(q)){
+   const day=q.includes('tomorrow')?next:today;
+   const events=homeUpcoming(day).filter(a=>!a.homeTask&&a.date<=day);
+   const due=active().filter(a=>a.date===day),late=active().filter(a=>a.date&&a.date<today).sort(byDate);
+   const schoolDue=deadlines().filter(a=>a.date===day);
+   if(q.includes('due ')){
+     const items=[...schoolDue.map(a=>[a.title,'University']),...due.map(a=>[a.title,'To Do'])];
+     return tasks(count(items.length,'deadline')+' for '+when(day).toLowerCase()+'.',items,'Open tasks and deadlines from your selected semester.',['School deadlines','Show overdue tasks']);
+   }
+   const rows=[...events.map(a=>[a.title,homeAgendaTime(a)]),...schoolDue.map(a=>[a.title,'University']),...due.map(a=>[a.title,'To Do'])];
+   return answer('Home',rows.length?count(events.length,'event')+' and '+count(due.length+schoolDue.length,'deadline')+' for '+when(day).toLowerCase()+'.':'Nothing scheduled for '+when(day).toLowerCase()+' in your saved overview.',
+    rows,'Uses the calendar data already on Home. Google events may be missing.'+(late.length?' You also have '+count(late.length,'overdue task')+'.':''),
+    [late.length?'Show overdue tasks':'Show open tasks',day===today?'Plan tomorrow':'Plan today']);
+ }
+ if(/^(?:show |list |check )?(?:my )?(?:upcoming assignments|school deadlines|upcoming exams|upcoming deadlines|university deadlines)$|^what(?:s| is) due (?:for school|at university)$/.test(q)){
+   const rows=deadlines().filter(a=>a.date>=today&&(!q.includes('exams')||a.exam));
+   return school(rows.length?'Next up on '+date(rows[0].date)+'.':'No upcoming '+(q.includes('exams')?'finals':'deadlines')+' recorded in this semester.',
+    rows.map(a=>[a.title,when(a.date)]),'Selected semester only.',['Show my grades','What do I need to pass?']);
+ }
+ if(/^(?:show |check |list |what are )?(?:my )?(?:current )?(?:grades|marks|course averages|exam targets)$|^what do i need (?:on my finals? )?to pass$/.test(q)){
+   const targets=/targets|pass/.test(q),pct=n=>n.toFixed(2)+'%';
+   const rows=courses().map(c=>{
+     const m=passModel(c,state.university),final=finalCourseResult(c,m);
+     let value='No marks yet';
+     if(!m.valid)value='Check weights';
+     else if(final?.complete)value='Final '+pct(final.points);
+     else if(targets){
+       if(c.finalGrade!=null)value='Final graded';
+       else if(!m.f)value='No final';
+       else if(m.w>0)value=pct(requiredExam(m))+' for '+m.target+'%';
+     }else if(m.w>0)value=pct(m.average)+' coursework';
+     return [c.title,value];
+   });
+   return school(!rows.length?'No courses in this semester.':targets?'Final exam scores needed to pass':'Your grades this semester',rows,
+     targets?'Estimates assume missing coursework matches your average. Negative means the target is already covered under that assumption. Scores above 100% are out of reach under it.':'Coursework averages use only graded work.',['School deadlines',targets?'Show my grades':'What do I need to pass?']);
+ }
+ if(/^(?:(?:show|list|check)(?: me)? |what are )?(?:my )?(?:to do |todo )?(?:boards|checklists|(?:open |overdue |unfinished |pending )?(?:tasks|cards)(?: due (?:today|tomorrow))?)$|^what(?:s| is) overdue$/.test(q)){
+   const todo=state.todo,items=active();
+   if(q.includes('boards')){
+     const counts=new Map();
+     for(const t of items){
+       const list=todo?.lists?.find(l=>l.id===todo.meta?.[t.id]?.list);
+       const board=todo?.boards?.find(b=>b.id===list?.board);
+       const key=board?.id||'tasks',value=counts.get(key)||{name:board?.name||'My Tasks',n:0};
+       value.n++;counts.set(key,value);
+     }
+     return tasks(count(items.length,'open card')+' across '+count(counts.size,'board')+'.',[...counts.values()].map(({name,n})=>[name,n+' open']), 'Only boards with open cards are shown.',['Show checklists','Show overdue tasks']);
+   }
+   if(q.includes('checklists')){
+     const rows=items.flatMap(t=>(todo?.meta?.[t.id]?.checks||[]).map(c=>[t.title+' · '+c.name,c.items.filter(x=>!x.done).length+' left']));
+     return tasks(rows.length?count(rows.length,'checklist')+' on open cards.':'No checklists on open cards.',rows,'',['Show my boards']);
+   }
+   const overdue=q.includes('overdue'),day=q.includes('tomorrow')?next:q.includes('today')?today:null;
+   const rows=items.filter(t=>overdue?t.date&&t.date<today:!day||t.date===day).sort(byDate);
+   return tasks(count(rows.length,overdue?'overdue task':'open task')+(day?' due '+when(day).toLowerCase():'')+'.',rows.map(t=>[t.title,when(t.date)]),'',['Show my boards','Show checklists']);
+ }
+ if(/^(?:(?:show|check)(?: me)? |when is |whens )?(?:my )?(?:next (?:car )?service|vehicle maintenance|maintenance reminders|service history|vehicle costs|maintenance costs)$/.test(q)){
+   const records=state.vehicle.slice().sort((a,b)=>byDate(b,a));
+   if(/costs|history/.test(q)){
+     const past=records.filter(r=>r.date<=today);
+     return answer('Vehicle',money(amountTotal(past))+' in recorded service costs.',past.map(r=>[r.title+' · '+date(r.date),money(r.amount)]),'All maintenance records through today.',['Next service']);
+   }
+   const seen=new Set(),due=records.filter(r=>{const key=r.title.trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return !!r.next;}).sort((a,b)=>a.next.localeCompare(b.next));
+   return answer('Vehicle',due.length?'Your next recorded service is '+(due[0].next<today?'overdue.':'due '+date(due[0].next)+'.'):'No next service date saved.',due.map(r=>[r.title,when(r.next)]),'Latest record for each service.',['Service history']);
+ }
+ const search=q.match(/^(?:search (?:my )?workspace(?: for)?|find (?:my )?(?:notes|links) (?:on|about)) (.{1,90})$/);
+ if(search||/^(?:show |list )?(?:my )?workspace (?:notes|links|pages)$/.test(q)){
+   let pages;
+   try{pages=JSON.parse(state.workspace?.['workspaceFinalTest.pages']||'[]');if(!Array.isArray(pages))throw Error();}
+   catch{return answer('Workspace','I couldn’t read your saved pages. Open Workspace to check them.');}
+   const rows=[];
+   if(q.endsWith('pages')&&!search)for(const p of pages)rows.push([p.name,count(p.elements.length,'tool')]);
+   else{
+     function add(n,kind,tab){
+       if(!search&&!q.endsWith(kind))return;
+       if(search&&q.startsWith('find ')&&!q.replace('find my ','find ').startsWith('find '+kind))return;
+       if(search&&!clean([n.title,n.category,n.text||n.notes,tab].join(' ')).includes(search[1]))return;
+       rows.push([n.title||'Untitled',tab||kind]);
+     }
+     for(const p of pages)for(const b of p.elements||[]){
+       if(b.type==='knowledge')for(const n of b.notes||[])add(n,'notes',p.name);
+       if(b.type==='links')for(const n of b.links||[])add(n,'links',p.name);
+     }
+     if(!pages.length){for(const n of state.knowledge)add(n,'notes');for(const n of state.links)add(n,'links');}
+   }
+   return answer('Workspace',rows.length?count(rows.length,'saved item')+'.':'No matching items saved.',rows,'Try “Search Workspace for parking” to find a note or link by topic.',['Workspace pages']);
+ }
+ if(/^(?:how (?:do i use|does) smart depart(?: work)?|smart depart|check (?:my )?commute)$/.test(q))
+   return answer('Smart Depart','Check your trip in Smart Depart.',[],'Enter a destination, then choose “Open directions in Google Maps”. I haven’t checked live traffic or your location.');
+ return null;
+}
+
+
 function syncAIControl(){const button=$('mylifeAiOpen');button.hidden=!aiAvailable();if(!aiAvailable())mylifeAI?.close();if(cloudReady&&state.aiConsent!==true&&state.aiConsent!==false)showAIEligibility();}
 
 function showAIEligibility(force=false){
@@ -4500,7 +4772,7 @@ function bind(){
   });
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=2');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=3');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -5714,9 +5986,9 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.4.17');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.7.0');
       if(session!==generation||!aiAvailable())return;
-      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,actionHistory:aiActionHistory,undo:aiUndo});
+      mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
     }catch(e){notify('Unable to load AI assistant. Your other dashboard features are unchanged.');}
     finally{button.disabled=false;}

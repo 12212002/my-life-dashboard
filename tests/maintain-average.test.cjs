@@ -76,7 +76,10 @@ function check(html,id,value,estimate=false){
  console.log('PASS: real grade save handler hides at 0% and restores after clearing (mock cloud saves)');
  updated.run("semesterId='other'");assert.equal((updated.html().match(section)||[]).length,0);
  console.log('PASS: other semesters do not show unrelated course results');
- // Only CSS and pure markup plus one call were added; no changes to cloud or existing logic.
- assert.equal(source.slice(source.indexOf('<script type="module">')),base.slice(base.indexOf('<script type="module">')));
- console.log('PASS: Firebase module byte-identical; zero additional calls on rendering; no live cloud used');
+ // Allow only the assistant module version and its two local UI adapters.
+ const moduleOf=s=>s.slice(s.indexOf('<script type="module">'));
+ const expected=moduleOf(base).replace('./mylife-ai.js?v=1.4.17','./mylife-ai.js?v=1.7.0')
+   .replace('read:aiReadDashboard,actionHistory:',"read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:");
+ assert.equal(moduleOf(source),expected);
+ console.log('PASS: Firebase module identical except versioned assistant and local adapters; no live cloud used');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,4 +1,4 @@
-import {tutorialTopics} from './dashboard-guide.js?v=3';
+import {tutorialTopics} from './dashboard-guide.js?v=4';
 const $=id=>document.getElementById(id);
 const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e;};
 const label=(name,input)=>{const e=node('label');e.append(node('span','',name),input);return e;};
@@ -51,7 +51,7 @@ case 'settings':e.append(sampleFields([['Opening balance (CAD)','1000','number']
 case 'consent':e.append(block('AI Assistant',small('Eligibility: Confirmed'),small('AI access: Allowed by administrator'),button('Update eligibility and consent (example)',()=>{}),small('Real consent is managed only in Settings.')));break;
 case 'backup':e.append(block('Data and backups',text('Export JSON backup · Export finance CSV · Import JSON backup · Delete all data'),small('These actions are intentionally not active in the tutorial.')));break;
 case 'admin':e.append(sampleFields([['Show users',['Active & pending','Approved','Revoked','All']],['Admin Access',['All roles','Administrators','Regular users']],['AI Access',['All users','AI enabled','AI disabled']]]),small('Demonstration only. No real account data.'));break;
-case 'chat':e.append(table(['Shortcut','Action'],[['Alt + I','Open AI'],['Enter','Send'],['Shift + Enter','New line'],['Escape','Close']]));break;
+case 'chat':e.append(table(['Shortcut','Action'],[['Alt + I','Open or minimize'],['Enter','Send'],['Shift + Enter','New line'],['Escape','Close options or minimize']]));break;
 case 'aihelp':e.append(block('You',text('How do I use placeholders?')),block('MyLife AI',text('Create a Copy button in Dropdown mode. Add a token and its options, then use that exact token in the template.'),small('Help only — no changes proposed.')));break;
 case 'attachment':{const o=node('div');for(const name of ['example.pdf','sample.png']){const r=row(text(name));r.append(button('Remove',()=>r.remove()));o.append(r);}e.append(o,small('Sample attachments, not uploaded.'));break;}
 case 'review':e.append(block('New item',text('Study checklist'),checklist(['Read notes','Practice'])),block('Edit example',row(block('Current',text('$200')),block('Proposed',text('$250')))),small('Confirm and save applies selected changes in the actual assistant.'));break;

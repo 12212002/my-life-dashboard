@@ -25,7 +25,8 @@ fn('libgtk-3.so.0','gtk_container_add',None,P,P)(hash(w),v)
 w.show_all()
 meter='--requests' in sys.argv
 motion='--motion' in sys.argv
-baseline=len(sys.argv)>4 and not motion and sys.argv[4]!='--requests'
+assistant='--assistant' in sys.argv
+baseline=len(sys.argv)>4 and not motion and not assistant and sys.argv[4]!='--requests'
 html=Path(sys.argv[4] if baseline else 'index.html').read_text()
 source=html.split('<script type="module">')[1].split('const gate=')[1].split('</script>')[0]
 module=source.split('try{\n  const app=initializeApp')[0]
@@ -46,7 +47,17 @@ window.fetch=()=>{net++;throw Error('network')};
 window.confirm=()=>true;
 const storageMap=new Map();Object.defineProperty(window,"localStorage",{value:{getItem:k=>storageMap.get(k),setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}});const RealDate=Date;Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-16T17:00:00Z']))}static now(){return +new Date()}};
 </script>''')
-if motion:
+if assistant:
+ # Actual assistant, dashboard adapters, confirmation and validation code.
+ # Replace only the remote imports and SDKs. The test origin has no network.
+ ai=re.sub(r'^import [^\n]+$','',Path('mylife-ai.js').read_text(),flags=re.M)
+ ai=ai.replace('export function installMyLifeAI','function installMyLifeAI')
+ adapter=source.split('mylifeAI=installMyLifeAI(app,')[1].split(');\n')[0]
+ script=Path('tests/assistant-flow.js').read_text()
+ guide=Path('dashboard-guide.js').read_text().replace('export const ','const ')
+ script=script.replace('/* GUIDE */',guide).replace('/* ASSISTANT */',ai).replace('/* ADAPTER */',adapter)
+ html+='<script>const gate='+module+'</script><script>const mode='+json.dumps(theme)+';\n'+script+'</script></body></html>'
+elif motion:
  # Use the actual same-origin Workspace content without allowing network access.
  from html import escape
  frame=escape(Path('workspace.html').read_text(),quote=True).replace('\\','\\\\').replace(chr(10),'&#10;')

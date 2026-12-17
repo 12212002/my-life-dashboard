@@ -284,26 +284,26 @@ export const tutorialTopics = [
     [
       [
         "Opening, closing and keyboard shortcuts",
-        "Alt + I opens AI from dashboard including Workspace. Enter sends, Shift + Enter newline, Escape/outside click/X closes. Draft remains in page memory until reload/logout; eligibility required.",
-        "Click AI Assistant or Alt + I. Type and send. Dismiss and reopen to resume. New conversation clears context after confirmation if proposals pending.",
+        "The AI button expands into chat. Minimize to keep your conversation, files and draft on this page. Reloading or signing out clears them. You need AI access and consent.",
+        "Click the star or press Alt + I. Enter sends a message and Shift + Enter adds a line. Click the minus sign or press Escape to minimize. Choose New chat to clear the conversation.",
         "chat"
       ],
       [
         "Help questions and action requests",
-        "Ask how to use features for instructions, not changes. Explicit action requests can create/edit supported local records and Workspace tools. Can delete a single calendar event or To Do task with separate confirmation, but cannot delete other records, edit code or change permissions/security.",
-        "Ask How do I use placeholders? or Create a practice checklist in a Demo tab. Refine with follow-ups before confirming.",
+        "Use the suggestions for quick answers from saved dashboard information. Try Plan my day, Show my balances or Show checklists. Ask for a draft to create or update supported records and Workspace tools. Deleting a single task or calendar event requires separate approval. The assistant cannot change access, security or code.",
+        "Ask a follow-up such as “What about last month?” after checking spending. Use Copy to copy a reply. To block new messages and files from going to Gemini, open the three dots and select Only answer on this device.",
         "aihelp"
       ],
       [
         "Attachments, privacy and usage",
-        "Five JPG/PNG/WebP/PDF files max, 5 MB each, 10 MB total. Google processes prompts, selected files, recent conversation and pending model proposals. Free-tier content may improve services. No sensitive/identifying/confidential/employer/client information. Existing records matched locally. 500 monthly browser counter not guaranteed/server-enforced quota.",
-        "Read privacy notice. Choose files, remove unwanted attachments, redact before sending. Check usage. Enter data manually if unavailable.",
+        "Google processes messages, files, recent chat and pending model drafts sent to Gemini. Free-tier content may improve its services. Leave out private, identifying, employer and client data. Quick dashboard answers stay on your device. The 500 monthly requests shown are a browser limit, not a billing guarantee.",
+        "Open the three dots for usage, privacy and change history. The paperclip accepts JPG, PNG, WebP, PDF, Word (.docx), PowerPoint (.pptx) and text (.txt). Attach up to 5 files, 5 MB each and 10 MB total. Check and redact each file before sending.",
         "attachment"
       ],
       [
         "Review, save and navigation",
-        "New items show only proposed preview; edits Current/Proposed. Local contextual inference can suggest missing assessment weights, finance categories, task category/priority, local event times, Google calendar/duration from loaded events, next service estimates, and uniquely matched Workspace append destinations. Inferred values are labeled with their evidence; existing records and locally inferred values are not automatically sent to Gemini. Confirm selected changes then affected page opens; multiple local destinations have shortcuts. Dismiss does not save.",
-        "Review preview, verify inferred values or use Edit value and Apply locally, refine as needed, select changes and Confirm and save. If patterns conflict or evidence is missing, supply the requested detail. Local corrections are not included in a new AI request; review them again if you continue the conversation. Verify destination/cloud status. Reanalyze if record changed; dependent actions/multiple Workspace edits may need separate confirmation.",
+        "Check the preview and any suggested details. You can edit values before confirming. Closing chat keeps the draft without saving. MyLife opens the affected tab or offers shortcuts after you confirm.",
+        "Select the changes you want and press Confirm. Verify the saved records. Local corrections stay on your device, so review them again if you continue chatting. Use the three dots to undo the latest eligible local change. Google Calendar changes cannot be undone here.",
         "review"
       ],
       [
