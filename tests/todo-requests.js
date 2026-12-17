@@ -69,6 +69,12 @@
    }
  }
  const submit=(vals={})=>{fill(vals);assert(form().checkValidity(),'Invalid form '+dialog().ariaLabel+' '+all(':invalid',form()).map(e=>e.outerHTML.slice(0,120)+' '+e.validationMessage).join('|'));form().requestSubmit()};
+ const confirmContainerDelete=()=>{
+   submit({yes:true});
+   const control=one('.ml-confirm details');control.open=true;
+   input(one('input',control),'DELETE','input');
+   one('button',control).click();
+ };
  const key=(value,opts={},el=document.activeElement)=>el.dispatchEvent(new KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true,...opts}));
  const input=(el,v,type='change')=>{el.value=v;el.dispatchEvent(new Event(type,{bubbles:true}))};
  const view=v=>{close();input(one('#td [name=view]'),v)};
@@ -358,7 +364,7 @@
    await saveOne('Archive a list',()=>list('Archive list',added));
    await saveOne('Restore a list',()=>{menu('Archive');btn('Restore list · Edited')});
    await saveOne('Archive the restored list',()=>list('Archive list',added));
-   await saveOne('Permanently delete an archived list',()=>{menu('Archive');btn('Delete');submit({yes:true})},()=>!state.todo.lists.some(l=>l.id===added));
+   await saveOne('Permanently delete an archived list',()=>{menu('Archive');btn('Delete');confirmContainerDelete()},()=>!state.todo.lists.some(l=>l.id===added));
    group='Boards and groups';
    const sw=label=>{close();btn('Switch boards');btn(label)};
    await saveOne('Create group',()=>{sw('＋ Group');submit({name:'Group'})});
@@ -373,7 +379,7 @@
    await saveOne('Close board',()=>{btn('Edit board');btn('Close board')});
    await saveOne('Reopen board',()=>{sw('New copy');btn('Reopen')});
    await saveOne('Close a reopened board',()=>{sw('New copy');btn('Edit board');btn('Close board')});
-   await saveOne('Permanently delete closed board',()=>{sw('New copy');btn('Delete permanently');submit({yes:true})});
+   await saveOne('Permanently delete closed board',()=>{sw('New copy');btn('Delete permanently');confirmContainerDelete()});
    await zero('Switch to another board',()=>sw('My Tasks'));
    await saveOne('Create saved view across two boards',()=>{menu('Multi-board views');submit({name:'Both',tasks:true,[second]:true})});
    await zero('Exit saved view',()=>btn('Exit view'));
@@ -439,7 +445,11 @@
      btn('Delete',one('[data-file="'+fid+'"]',dialog()).parentElement);
      await until(()=>!dialog());assert(!(await TodoFiles.read('fixture',fid)),'Local delete');
    });
-   for(const usage of ['cover','sticker','background'])await system('Attach local '+usage+' and save reference',1,()=>attach(usage),{wait:180});
+   for(const usage of ['cover','sticker','background'])await system('Attach local '+usage+' and save reference',1,async()=>{
+     const writes=totals.writes;
+     attach(usage);
+     await until(()=>totals.writes>writes);
+   });
    await saveOne('Remove board background',()=>tools('Remove background'));
    async function exportData(options){
      const n=downloads.length;tools('Export board or group');submit(options);

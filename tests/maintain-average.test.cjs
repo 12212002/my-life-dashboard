@@ -52,7 +52,9 @@ function check(html,id,value,estimate=false){
 }
 (async()=>{
  const original=app(base),updated=app(source),prev=original.html(),next=updated.html();
- assert.equal(next.replace(section,''),prev);console.log('PASS: University markup apart from new sections is byte-identical (passing calculator, progress bars, forms and other UI)');
+ const badge=/<svg class="ml-done(?: below)?" data-course="([^"]+)"[^>]*>[\s\S]*?<\/svg>/g;
+ assert.deepEqual([...next.matchAll(badge)].map(m=>m[1]).sort(),['graded']);
+ assert.equal(next.replace(section,'').replace(badge,''),prev);console.log('PASS: University markup apart from maintain-average sections and completed course checkmarks is byte-identical (passing calculator, progress bars, forms and other UI)');
  for(const [id,,,,value,estimate] of cases){check(next,id,value,estimate);console.log('PASS: '+id+' → '+(value??'hidden')+(estimate?' (estimate)':''));}
  assert.equal(updated.run('saveCount'),0);
  updated.run(`state.university.find(a=>a.id==='partial-1').grade=60`);

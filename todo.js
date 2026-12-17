@@ -53,11 +53,17 @@ const Todo=(()=>{
  const small=s=>'<small>'+esc(s)+'</small>',heading=s=>'<h3>'+esc(s)+'</h3>';
  const opts=a=>a.map(x=>[x.id,x.name]),destinations=()=>boards().flatMap(x=>lists(x).map(l=>[l.id,x.name+' / '+l.name]));
  const message=()=>'<p role="alert" data-message '+(notice?'':'hidden')+'>'+esc(notice)+'</p>';
+ let invokingButton;
  function wire(node){
    for(const el of node.querySelectorAll('*'))for(const attr of Array.from(el.attributes)){
      if(!attr.name.startsWith('data-td-'))continue;
      const [type,fn]=callbacks[+attr.value];el.removeAttribute(attr.name);
-     el.addEventListener(type,catchIt(e=>{if(type==='click')e.stopPropagation();return fn(e,el)}));
+     el.addEventListener(type,catchIt(e=>{
+       if(type!=='click')return fn(e,el);
+       e.stopPropagation();
+       invokingButton=el;
+       try{return fn(e,el)}finally{invokingButton=null}
+     }));
    }
    callbacks=[];
  }
@@ -89,7 +95,10 @@ const Todo=(()=>{
      const data=new FormData(e.target);
      await ok(Object.fromEntries(data),data,node);
    });
-   node.showModal();TodoFiles.render(node,user);return node;
+   node.showModal();TodoFiles.render(node,user);
+   const trigger=invokingButton||focus;
+   if(!ok&&!wide&&trigger?.matches('button'))MyLifeMotion.menu(node,trigger,title==='Search To Do');
+   return node;
  }
  function choose(title,html){return dialog(title,html)}
  function ask(title,fields,fn,save){return dialog(title,fields,async(v,f,node)=>{await fn(v,f,node);if(layers.at(-1)?.node===node)close()},save)}
@@ -251,9 +260,16 @@ const Todo=(()=>{
      group('Closed boards',d.t.boards.filter(x=>x.closed).map(x=>btn(x.name,()=>boardForm(x))).join(''))+'</div>';
  }
  function switcher(){choose('Switch boards',switchContent())}
- function deleteConfirm(title,detail,fn){
-   ask(title,small(detail+' This is permanent. Undo will be cleared.')+btn('Download backup',backup)+check('I understand this cannot be undone','yes'),async v=>{
-     must(v.yes,'Confirm deletion first.');await change('Permanent deletion',fn,'','',null,true);close(true);
+ function deleteConfirm(kind,detail,fn){
+   const title='Delete '+kind;
+   dialog(title,small(detail+' This is permanent. Undo will be cleared.')+btn('Download backup',backup)+check('I understand this cannot be undone','yes'),async v=>{
+     must(v.yes,'Confirm deletion first.');
+     if(kind==='board'||kind==='list'){
+       const layer=layers.at(-1);
+       if(!await MyLifeMotion.confirmRemoval(title+'?',detail+' This cannot be undone.'))return;
+       must(layers.at(-1)===layer&&layer.rev===signature(),'Tasks changed. Review the latest version.');
+     }
+     await change('Permanent deletion',fn,'','',null,true);close(true);
    },'Delete permanently');
  }
  function backup(){download('MyLife-before-change.json',JSON.stringify(state),'application/json')}
@@ -267,7 +283,7 @@ const Todo=(()=>{
    const fields=inp('Board name','name',x?.name,'text','required maxlength="100"')+area('Description','description',x?.description)+row(select('Board group','group',opts(d.t.groups),x?.group||b?.group),colorPick('color',x?.color))+
      inp('Collection','collection',x?.collection)+(!x?select('Start with','from',['Blank','Personal','University','Project',...boards().map(z=>[z.id,(z.template?'Template · ':'')+z.name])],source?.id||'Blank')+small('Board copies omit archived cards, comments, assignments and activity.') :
      row(inp('Position','pos',d.t.boards.indexOf(x)+1,'number','min="1"'),check('Star','star',x.star),check('Watch','watch',x.watch),check('Use as template','template',x.template))+
-     row(btn('Copy board',()=>boardForm(null,x)),btn(x.closed?'Reopen':'Close board',async()=>{if(confirm((x.closed?'Reopen':'Close')+' board with '+n+' cards?')){await change('Board visibility',u=>by(u.t.boards,x.id).closed=!x.closed);close(true)}}),x.closed?btn('Delete permanently',()=>deleteConfirm('Delete board',n+' cards, including archives.',u=>{
+     row(btn('Copy board',()=>boardForm(null,x)),btn(x.closed?'Reopen':'Close board',async()=>{if(confirm((x.closed?'Reopen':'Close')+' board with '+n+' cards?')){await change('Board visibility',u=>by(u.t.boards,x.id).closed=!x.closed);close(true)}}),x.closed?btn('Delete permanently',()=>deleteConfirm('board',n+' cards, including archives.',u=>{
        for(const a of [...u.cards])if(u.parent(a.id)?.id===x.id)u.remove(a.id);
        u.t.lists=u.t.lists.filter(l=>l.board!==x.id);u.t.boards=u.t.boards.filter(y=>y.id!==x.id);
      }),'danger'):''));
@@ -417,15 +433,19 @@ const Todo=(()=>{
  function editOne(id,patch,extra={},event='edit'){
    return change('Edit card',u=>{must(!('title' in patch)||patch.title.trim(),'Title required');Object.assign(u.get(id),patch);Object.assign(u.meta(id),extra);if(extra.me)u.meta(id).watch=true},id,event,k=>{must(d.parent(k)===d.parent(id),'Repeat within this board');return editOne(k,patch,extra,event)});
  }
- function archiveOne(id,flag=true){return change(flag?'Archive card':'Restore card',u=>u.meta(id).archived=flag,id,'',k=>archiveOne(k,flag))}
+ async function archiveOne(id,flag=true){
+   const collapse=flag&&MyLifeMotion.removal(root()?.querySelector('.face[data-card="'+CSS.escape(id)+'"]'));
+   await change(flag?'Archive card':'Restore card',u=>u.meta(id).archived=flag,id,'',k=>archiveOne(k,flag));
+   if(collapse)collapse();
+ }
  function archive(){
    const archived=d.cards.filter(a=>d.meta(a.id).archived&&(own(a.id)||d.meta(a.id).list==='inbox'));
    const html=inp('Find archived items','q','','search',hook((e,el)=>el.parentNode.parentNode.querySelectorAll('.tr').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(el.value.toLowerCase())),'input'))+
      btn('Archive completed',async()=>{const ids=boardRows(b).filter(a=>a.status==='Done').map(a=>a.id);if(confirm('Archive '+ids.length+' completed cards?')){await change('Archive completed',u=>ids.forEach(id=>u.meta(id).archived=true));close(true)}})+
-     lists(b,true).filter(l=>l.archived).map(l=>row(btn('Restore list · '+l.name,async()=>{await change('Restore list',u=>u.list(l.id).archived=false);close(true)}),btn('Delete',()=>deleteConfirm('Delete list',d.rows(l.id,true).length+' cards including archived items.',u=>{
+     lists(b,true).filter(l=>l.archived).map(l=>row(btn('Restore list · '+l.name,async()=>{await change('Restore list',u=>u.list(l.id).archived=false);close(true)}),btn('Delete',()=>deleteConfirm('list',d.rows(l.id,true).length+' cards including archived items.',u=>{
        for(const a of u.rows(l.id,true))u.remove(a.id);u.t.lists=u.t.lists.filter(x=>x.id!==l.id);
      })))).join('')+
-     archived.map(a=>row(btn('Restore · '+a.title,async()=>{if(d.list(d.meta(a.id).list)?.archived)return moveDialog([a.id]);await archiveOne(a.id,false);close(true)}),btn('Delete',()=>deleteConfirm('Delete card',a.title,u=>u.remove(a.id))))).join('');
+     archived.map(a=>row(btn('Restore · '+a.title,async()=>{if(d.list(d.meta(a.id).list)?.archived)return moveDialog([a.id]);await archiveOne(a.id,false);close(true)}),btn('Delete',()=>deleteConfirm('card',a.title,u=>u.remove(a.id))))).join('');
    choose('Archive',html);
  }
  function templates(lid=lists()[0]?.id){
@@ -816,12 +836,14 @@ const Todo=(()=>{
  function bindDrag(el){
    const target='[data-drop],[data-slot],[data-day],[data-track],[data-lane]';
    function clear(){el.querySelectorAll('.drop,.insert').forEach(x=>x.classList.remove('drop','insert'))}
+   const lower=()=>el.querySelectorAll('.ml-lift').forEach(n=>n.classList.remove('ml-lift'));
    el.ondragstart=e=>{
      const src=e.target.closest('[draggable=true]');if(!src||mobile){e.preventDefault();return}
      drag={id:src.closest('[data-card]')?.dataset.card,edge:src.dataset.edge,block:src.dataset.block,list:src.dataset.list,rev:version};
      e.dataTransfer.setData('text/plain','MyLife card');e.dataTransfer.effectAllowed='move';
+     if(src.matches('.face,[data-list]'))src.classList.add('ml-lift');
    };
-   el.ondragend=()=>{drag=null;clear()};
+   el.ondragend=()=>{drag=null;lower();clear()};
    el.ondragover=e=>{
      const to=e.target.closest(target);if(!drag||!to)return;e.preventDefault();clear();
      const card=e.target.closest('[data-card]');(card||to).classList.add(card?'insert':'drop');
@@ -832,7 +854,7 @@ const Todo=(()=>{
      }
    };
    el.ondrop=catchIt(async e=>{
-     const to=e.target.closest(target);if(!drag||!to)return;e.preventDefault();const {id,list,block:key,edge,rev}=drag;drag=null;clear();
+     const to=e.target.closest(target);if(!drag||!to)return;e.preventDefault();const {id,list,block:key,edge,rev}=drag;drag=null;lower();clear();
      must(rev===signature(),'Tasks changed. Try dragging again.');
      const v=to.dataset;
      if(list){const other=to.closest('[data-lane]')?.dataset.lane;if(other&&other!==list)await change('Reorder list',u=>reorder(u.t.lists,u.list(list),u.t.lists.indexOf(u.list(other))));return}

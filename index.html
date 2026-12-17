@@ -1233,6 +1233,69 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
 </style><link rel="stylesheet" href="todo.css">
+<style>
+/* Motion stays local. The underlying controls remain usable with motion disabled. */
+#theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
+.ml-track{display:inline-flex;width:34px;height:20px;padding:2px;background:#818b9d;vertical-align:middle;border-radius:20px;flex:none}
+.ml-track::before{content:"";width:16px;height:16px;border-radius:16px;background:white;box-shadow:0 1px 3px #0003}
+[aria-checked="true"] .ml-track,[aria-pressed="true"] .ml-track{background:var(--accent)}
+[aria-checked="true"] .ml-track::before,[aria-pressed="true"] .ml-track::before{transform:translateX(14px)}
+[data-toggle-completed] .ml-track{margin-right:7px}
+.ml-done{width:23px;height:23px;flex:none;margin-right:-4px;vertical-align:-.19em;color:var(--green);stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ml-done.below{color:var(--muted)}
+.ml-wait{position:relative}
+.ml-wait iframe{opacity:0}
+.ml-bones{position:absolute;inset:4px 0 auto;pointer-events:none;display:grid;gap:16px}
+.ml-bone{display:block;border-radius:9px;background:linear-gradient(105deg,var(--line) 25%,var(--panel) 48%,var(--line) 71%) 100% 50% / 220% 100%;height:16px;width:74%}
+.ml-bones .ml-bone:first-child{width:36%;height:27px}
+.ml-bones .ml-bone:last-child{width:100%;height:175px;border-radius:18px}
+.home-agenda-events .ml-bone{margin:8px 0}
+.ml-wheel{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ml-digit{position:relative;display:inline-block;vertical-align:bottom;overflow:hidden}
+.ml-digit::before{position:absolute;content:attr(data-old);inset:0;user-select:none;pointer-events:none}
+.ml-digit>span{display:block}
+dialog.ml-confirm{padding:24px;max-width:calc(100% - 28px);width:425px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 70px #08132c38}
+dialog.ml-confirm::backdrop{background:#07112785}
+.ml-confirm h2{margin:0;font-size:21px}
+.ml-confirm p{line-height:1.5;overflow-wrap:anywhere}
+.ml-confirm summary{list-style:none;cursor:pointer;font-size:13px;color:var(--muted);padding:10px 0}
+.ml-confirm summary::before{display:inline-block;content:'›';margin-right:8px;font-weight:700}
+.ml-confirm summary::-webkit-details-marker{display:none}
+.ml-confirm details[open] summary::before{transform:rotate(90deg)}
+.ml-confirm details{margin-top:10px}
+.ml-confirm .ml-hold{isolation:isolate;background:#ba2438!important;color:#fff!important;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:44px;min-width:165px}
+.ml-hold::before{content:"";position:absolute;inset:0;background:#730c21;z-index:-1;transform-origin:left;transform:scaleX(0);transition:transform .14s ease-out}
+.ml-hold.holding::before{transform:scaleX(1);transition:transform var(--hold-time) linear}
+@media(prefers-reduced-motion:no-preference){
+ .ml-track{transition:background .22s}
+ .ml-on .ml-track::before{animation:ml-squash .31s cubic-bezier(.24,.64,.3,1)}
+ .ml-off .ml-track::before{animation:ml-squash .31s cubic-bezier(.24,.64,.3,1) reverse}
+ @keyframes ml-squash{0%{transform:translateX(0)}45%{transform:translateX(7px) scale(1.5,.9)}80%{transform:translateX(14px) scale(.95,1.04)}100%{transform:translateX(14px)}}
+ .ml-draw circle,.ml-draw path{stroke-dasharray:1;animation:ml-stroke .34s ease-out both}
+ .ml-draw path{animation-delay:.26s;animation-duration:.22s}
+ @keyframes ml-stroke{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ .ml-bone{animation:ml-shimmer 1.35s ease-in-out infinite}
+ @keyframes ml-shimmer{to{background-position:-95% 50%}}
+ .ml-arrive{animation:ml-arrive .26s ease-out both}
+ @keyframes ml-arrive{from{opacity:.12;translate:0 4px}to{opacity:1;translate:0 0}}
+ .ml-digit>span,.ml-digit::before{animation:ml-in .34s cubic-bezier(.24,.76,.33,1) var(--delay) both}
+ .ml-digit::before{animation-name:ml-out}
+ @keyframes ml-in{from{transform:translateY(105%)}to{transform:none}}
+ @keyframes ml-out{to{transform:translateY(-105%)}}
+ .ml-wipe{position:fixed;inset:0;z-index:99990;pointer-events:none}
+ #tutorialSearch:focus,#eventSearchForm input[type=search]:focus,.td input[type=search]:focus{animation:ml-expand .25s ease-out}
+ @keyframes ml-expand{from{clip-path:inset(0 80% 0 0 round 18px)}to{clip-path:inset(0 round 8px)}}
+ .td .ml-lift{scale:1.025;rotate:-1.4deg;position:relative;z-index:2;box-shadow:0 14px 26px #07122436;transition:scale .15s,rotate .15s,box-shadow .15s}
+ .td .pile .insert{border-top-color:var(--accent);translate:0 7px;transition:translate .14s}
+}
+@media(prefers-reduced-motion:reduce){.ml-hold::before{display:none}}
+@media(forced-colors:active){.ml-track{outline:1px solid ButtonText}.ml-track::before{background:ButtonText}}
+
+@media(prefers-reduced-motion:no-preference){
+ .tx-filter-dropdown[open] .tx-filter-options{transform-origin:top left;animation:ml-menu .18s ease-out}
+ @keyframes ml-menu{from{transform:scale(.88,.68);opacity:0}to{transform:scale(1);opacity:1}}
+}
+</style>
 </head>
 <body>
 <style>
@@ -1454,9 +1517,9 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.6.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.6.1</span>
 </div>
-<button class="secondary" id="theme">◐ Theme</button>
+<button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
 <div id="cloudBar"><span id="cloudStatus" role="status">Connecting…</span><button class="secondary" id="cloudLogout">Sign out</button><button class="secondary" id="oldBackup" hidden>Export previous local data</button><button type="button" class="secondary" id="openDashboardTutorial" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7-1 10 2 3-3 6-3 10-2V5c-3-1-7-1-10 2v14"/></svg> Tutorial &amp; Help</button></div>
 <div id="content"></div>
@@ -1565,6 +1628,7 @@ function updateMobileNav(){
 }
 window.addEventListener('resize',updateMobileNav);
 function render(){
+  const finishMotion=MyLifeMotion.before();
   if(typeof Todo!=="undefined")Todo.beforeRender();
   if(cloudReady&&page==='Home'&&/^#todo-[a-z0-9-]+(?:~[a-z0-9-]+)?$/i.test(location.hash)&&typeof Todo!=='undefined')page='To Do';
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
@@ -1589,13 +1653,14 @@ function render(){
   bind();
   if(typeof Todo!=="undefined")Todo.mount();
   if($('transactionHistoryDialog')?.open){if(page==='Finances'&&cloudReady){if(!txHistoryEditing)renderTransactionHistory(true);}else closeTransactionHistory();}
+  finishMotion();
   const newWeek=document.querySelector('#content .cal-week-scroll');
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
 }
 $('theme').onclick=()=>{
   state.theme=state.theme==='dark'?'light':'dark';
   save();
-  render()
+  MyLifeMotion.theme($('theme'),MyLifeMotion.refreshTheme);
 };
 function card(title,body){
   return `<section class="card"><h2>${title}</h2>${body}</section>`
@@ -1875,7 +1940,7 @@ function homeAgendaHTML(upcoming){
  const year=homeDateHeader(from).replace(/^Date - /,'');
  return '<div class="home-agenda-meta"><span class="muted">'+esc(message)+'</span><span class="muted"> '+esc(year)+'</span></div>'+(!googleToken?'<button type="button" class="secondary" data-go="Calendar">Open Calendar</button>':'')+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
  const d=dateObj(day),month=d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),weekday=d.toLocaleDateString('en-US',{weekday:'long'});
- return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):'<div class="home-agenda-empty muted">'+esc(homeAgendaLoading?'Loading events…':!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
+ return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):homeAgendaLoading?'<span class="ml-bone" aria-hidden="true"></span>':'<div class="home-agenda-empty muted">'+esc(!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
  }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':'No calendar events in the next 7 days.')+'</div>');
 }
 async function refreshHomeAgenda(silent=false){
@@ -2034,7 +2099,7 @@ function renderTransactionHistory(keepScroll=false){
  d.innerHTML='<div class="tx-history-head"><h2 id="transactionHistoryTitle">Transaction history</h2><button type="button" class="secondary" data-history-close>✕ Close</button></div><div class="tx-history-tabs" role="group" aria-label="Transaction date view">'+tabs+'</div><div class="tx-history-filters">'+field('From date','historyFrom',txHistoryFrom,'date')+field('To date','historyTo',txHistoryTo,'date')+txHistoryCategoryHTML()+'<button type="button" class="secondary" data-history-clear>Clear filters</button></div><p class="filter-summary" role="status">'+rows.length+' matching entries · Scroll to view all</p>'+editor+'<div class="tx-history-scroll" tabindex="0" aria-label="Scrollable transaction list">'+transactionTable(rows)+'</div><small class="tx-history-footer">All '+rows.length+' matching entries on one page. Each recurring series is listed once, by its start date.</small>';
  const scroll=d.querySelector('.tx-history-scroll');scroll.scrollTop=top;scroll.scrollLeft=left;
  d.onchange=ev=>{const el=ev.target;if(el.name==='historyFrom')txHistoryFrom=el.value;else if(el.name==='historyTo')txHistoryTo=el.value;else if(el.name==='historyCategory')txHistoryCategory=el.value;else if(el.form?.id==='txHistoryEditForm'){if(el.name==='type')updateFinanceCategories(el.form);if(el.name==='category')updateFinanceDescription(el.form);return;}else return;renderTransactionHistory();};
- d.onclick=ev=>{
+ d.onclick=async ev=>{
   if(ev.target===d){const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)closeTransactionHistory();return;}
   const b=ev.target.closest('button');if(!b||!cloudReady)return;
   if(b.hasAttribute('data-history-close')){closeTransactionHistory();return;}
@@ -2047,9 +2112,14 @@ function renderTransactionHistory(keepScroll=false){
    txHistoryEditing={id,mode:b.dataset.edit?'edit':'delete',signature:JSON.stringify(row)};renderTransactionHistory(true);d.querySelector('.tx-history-editor button,.tx-history-editor input')?.focus();return;
   }
   if(b.hasAttribute('data-history-confirm-delete')&&txHistoryEditing?.mode==='delete'){
+   if(e?.repeat&&e.repeat!=='Once'){
+     if(!await MyLifeMotion.confirmRemoval('Delete recurring transaction?',e.title+' and every occurrence will be removed.'))return;
+     if(!d.open||!b.isConnected||txHistoryEditing?.mode!=='delete')return;
+   }
    const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
    if(!current||JSON.stringify(current)!==txHistoryEditing.signature){txHistoryEditing=null;renderTransactionHistory(true);notify('Transaction changed. Select it again.');return;}
-   state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();notify('Transaction deleted.');
+   const collapse=MyLifeMotion.entry('transactions',current.id,d);
+   state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();collapse();notify('Transaction deleted.');
   }
  };
  const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=ev=>{
@@ -2516,6 +2586,9 @@ function refreshExamOrder(now){
   const parent=original[0].node.parentNode,after=original[original.length-1].node.nextSibling;
   for(const {node} of rows)parent.insertBefore(node,after);
 }
+function courseCompleteMark(id,below){
+  return `<svg class="ml-done${below?' below':''}" data-course="${esc(id)}" viewBox="0 0 26 26" role="img" aria-label="Course complete"><circle cx="13" cy="13" r="11" pathLength="1" transform="rotate(-90 13 13)"/><path d="m7.7 13 3.5 3.6 7.1-7.3" pathLength="1"/></svg>`;
+}
 function passingCards(courses,assessments){
   return card('Final exam passing calculator',`<p class="muted">See your current average, required final exam grade or final course grade. Your passing target defaults to 50%. Set the exam weight in course settings (0% if none); do not add the exam as a regular assessment.</p>`+examOrderedCourses(courses).map(c=>{
     const m=passModel(c,assessments);
@@ -2533,7 +2606,7 @@ function passingCards(courses,assessments){
       const n=requiredExam(m);
       result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
     }
-    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title"><h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${maintainAverageMarkup(c,m)}${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
+    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title">${final?.complete?courseCompleteMark(c.id,final.points+1e-9<m.target):''}<h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${maintainAverageMarkup(c,m)}${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
   }).join(''))
 }
 function university(){
@@ -4278,11 +4351,19 @@ function sdTick(){if(!cloudReady)return;if(!document.hidden&&(sdMaster.owner!==g
 
 
 function workspace(){
-  return '<iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=ai-shortcut-1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.6.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
 window.dashboardWorkspace={
+  confirmRemoval(sender,title,message){
+    if(page!=='Workspace'||$('workspaceFrame')?.contentWindow!==sender)return false;
+    return MyLifeMotion.confirmRemoval(title,message);
+  },
+  removal(sender,row){
+    if(page==='Workspace'&&$('workspaceFrame')?.contentWindow===sender)return MyLifeMotion.removal(row);
+    return ()=>{};
+  },
   openAIShortcut(sender,e){if(page==='Workspace'&&$('workspaceFrame')?.contentWindow===sender)aiShortcut(e);},
   read(sender){
     if(!cloudReady||page!=='Workspace'||$('workspaceFrame')?.contentWindow!==sender)return null;
@@ -4354,7 +4435,7 @@ function download(name,body,type){
   a.click();
   setTimeout(()=>URL.revokeObjectURL(u),1000)
 }
-function showDelete(key,id){
+async function showDelete(key,id){
   const item=state[key]?.find(a=>String(a.id)===id);
   if(!item){
     notify('Entry not found');
@@ -4367,6 +4448,21 @@ function showDelete(key,id){
   if(key==='courses'&&state.university.some(a=>a.courseId===id)){
     notify('Delete assessments in this course before deleting it.');
     return
+  }
+  const remove=()=>{
+    if(!cloudReady||!state[key].includes(item))return;
+    const collapse=MyLifeMotion.entry(key,id);
+    if(key==='work'&&state.todo){Promise.resolve(Todo.deleteTask(id)).then(collapse);return;}
+    state[key]=state[key].filter(a=>String(a.id)!==id);
+    edit=null;
+    save();
+    render();
+    collapse();
+    notify(storageOK?'Entry deleted':'Deleted for this session only — export a backup.')
+  };
+  if(key==='transactions'&&item.repeat&&item.repeat!=='Once'){
+    if(await MyLifeMotion.confirmRemoval('Delete recurring transaction?',item.title+' and every occurrence will be removed.'))remove();
+    return;
   }
   const overlay=document.createElement('div');
   overlay.className='delete-overlay';
@@ -4381,15 +4477,7 @@ function showDelete(key,id){
   };
   document.addEventListener('keydown',onKey);
   overlay.querySelector('[data-no]').onclick=close;
-  overlay.querySelector('[data-yes]').onclick=()=>{
-    if(key==='work'&&state.todo){close();Todo.deleteTask(id);return;}
-    state[key]=state[key].filter(a=>String(a.id)!==id);
-    edit=null;
-    close();
-    save();
-    render();
-    notify(storageOK?'Entry deleted':'Deleted for this session only — export a backup.')
-  };
+  overlay.querySelector('[data-yes]').onclick=()=>{close();remove()};
   overlay.querySelector('[data-no]').focus()
 }
 function bind(){
@@ -4397,6 +4485,12 @@ function bind(){
   root.querySelectorAll('[data-sync-once]').forEach(b=>b.onclick=()=>syncOnce(b));
   const directions=root.querySelector('#directionsOnce');
   if(directions)directions.onsubmit=e=>{e.preventDefault();const f=new FormData(directions),q=new URLSearchParams({api:'1',travelmode:'driving',destination:f.get('destination').trim()});if(f.get('origin').trim())q.set('origin',f.get('origin').trim());window.open('https://www.google.com/maps/dir/?'+q,'_blank','noopener,noreferrer');};
+  const frame=$('workspaceFrame');
+  if(frame)frame.addEventListener('load',()=>{
+    frame.previousElementSibling?.remove();
+    frame.parentElement?.classList.remove('ml-wait');
+    frame.classList.add('ml-arrive');
+  },{once:true});
   sdSwitchBind(root);
   if(sdAllowed())sdBind(root);
   root.querySelectorAll('form[data-final-exam-form]').forEach(f=>{
@@ -4574,6 +4668,7 @@ function bind(){
         if(key==='university'&&sum(state.university.filter(x=>x.courseId===a.courseId&&x.id!==edit?.id).map(x=>x.weight))+a.weight+Number(state.courses.find(c=>c.id===a.courseId)?.finalWeight??0)>100.00001)throw Error('Assessment weights plus final exam weight cannot exceed 100%. Enter the final exam separately in course settings.');
         if(key==='vehicle'&&(a.mileage!==null&&(!Number.isInteger(a.mileage)||a.mileage<0)||a.amount<0))throw Error('Enter a whole nonnegative mileage and valid cost.');
         if(key==='links'&&!safeURL(a.url))throw Error('Enter an HTTP or HTTPS website URL.');
+        const newTransaction=key==='transactions'&&edit?.key!==key;
         if(edit?.key===key){
           a.id=edit.id;
           state[key]=state[key].map(x=>x.id===a.id?a:x)
@@ -4597,6 +4692,7 @@ function bind(){
         if(key==='work')workFormOpen=false;
         save();
         render();
+        if(newTransaction)MyLifeMotion.newAmount(a.id);
         notify(key==='transactions'?transactionSavedMessage(a):storageOK?'Saved successfully':'Added for this session only — export a backup.')
       } catch(err){
         error.textContent=err.message;
@@ -4633,9 +4729,11 @@ function bind(){
       state.opening=o;
       state.budget=b;
       state.monthlySpendingBudget=monthlyBudget;
+      const changed=state.theme!==f.get('theme');
       state.theme=f.get('theme');
       save();
-      render();
+      if(changed)MyLifeMotion.theme(e.submitter||$('settingsForm'),()=>{if(cloudReady)render()});
+      else render();
       notify('Preferences saved')
     } catch(err){
       notify(err.message)
@@ -4646,8 +4744,8 @@ function bind(){
     const keys=['date','type','title','category','amount','repeat','end',...(state.accountOpening?['account']:[])],quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
     download('finance.csv',[keys.join(','),...state.transactions.map(a=>keys.map(k=>quote(a[k])).join(','))].join('\r\n'),'text/csv')
   };
-  if($('reset'))$('reset').onclick=()=>{
-    if(confirm('Permanently delete all dashboard data from your cloud account and synced devices?')){
+  if($('reset'))$('reset').onclick=async()=>{
+    if(await MyLifeMotion.confirmRemoval('Delete all dashboard data?','This permanently deletes your dashboard data from your cloud account and synced devices. Export a backup first if you want to keep a copy.')){
       state=defaults();
       save();
       go('Home')
@@ -4694,6 +4792,261 @@ window.addEventListener('focus',refreshSpendingBudgetDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSpendingBudgetDate();});
 setInterval(updateFinalExamCountdowns,1000);
 setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if(cloudReady && page==='Calendar')clockLine();},15000);
+</script>
+<script>
+/* Display helpers only. No timers run while the dashboard is idle. */
+const MyLifeMotion=(()=>{
+  const enabled=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible=el=>el?.isConnected&&el.getClientRects().length;
+  const ease='cubic-bezier(.22,.72,.2,1)';
+  const track='<span class="ml-track" aria-hidden="true"></span>';
+  function switchKnob(button,on,previous){
+    if(!button)return;
+    if(!button.querySelector('.ml-track'))button.insertAdjacentHTML('afterbegin',track);
+    button.classList.remove('ml-on','ml-off');
+    if(previous!==undefined&&previous!==on)button.classList.add(on?'ml-on':'ml-off');
+  }
+  // A short, local color wipe. Never snapshot the page, clone private data, or reload a frame.
+  let wipe;
+  function theme(origin,update){
+    wipe?.finish();
+    if(!enabled()||!origin?.animate||!visible(origin)){update();return}
+    const r=origin.getBoundingClientRect();
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)));
+    const layer=document.createElement('div');
+    layer.className='ml-wipe';
+    layer.setAttribute('aria-hidden','true');
+    layer.style.background=state.theme==='dark'?'#101624':'#f4f6fa';
+    document.body.append(layer);
+    const circle=n=>'circle('+n+'px at '+x+'px '+y+'px)';
+    const effect=layer.animate([
+      {clipPath:circle(0),opacity:.7},
+      {clipPath:circle(radius),opacity:.95}
+    ],{duration:300,easing:'cubic-bezier(.37,.14,.35,1)',fill:'forwards'});
+    const finish=()=>{
+      if(wipe?.layer!==layer)return;
+      wipe=null;effect.cancel();
+      update();
+      const fade=layer.animate([{opacity:.95},{opacity:0}],{duration:190,easing:'ease-out'});
+      fade.onfinish=fade.oncancel=()=>layer.remove();
+    };
+    wipe={layer,finish};
+    effect.onfinish=effect.oncancel=finish;
+  }
+  function refreshTheme(){
+    if(!cloudReady)return;
+    const dark=state.theme==='dark',button=$('theme');
+    document.body.classList.toggle('dark',dark);
+    button.setAttribute('aria-checked',String(dark));
+    switchKnob(button,dark,!dark);
+    const appearance=$('settingsForm')?.elements.theme;
+    if(appearance)appearance.value=state.theme;
+    $('workspaceFrame')?.contentDocument?.body?.classList.toggle('dark',dark);
+  }
+  // Anchor the menu at the invoking control, including triggers outside the dialog.
+  function menu(node,button,search=false){
+    if(!enabled()||!node.animate||!visible(button))return;
+    const a=button.getBoundingClientRect(),b=node.getBoundingClientRect();
+    const x=a.left+a.width/2-b.left,y=a.top+a.height/2-b.top;
+    const origin=x+'px '+y+'px';
+    node.animate([
+      {transformOrigin:origin,transform:search?'scale(.14,.08)':'scale(.28)',opacity:0},
+      {transformOrigin:origin,transform:search?'scale(.96,.54)':'scale(.94)',opacity:1,offset:.68},
+      {transformOrigin:origin,transform:'scale(1)',opacity:1}
+    ],{duration:search?300:215,easing:ease});
+  }
+
+  // Digits keep their final text for selection, accessibility, and rapid edits.
+  function roll(el,from){
+    const value=el.textContent;
+    if(!from||from===value||!visible(el)||!el.animate)return;
+    const old=from.replace(/\D/g,''),digits=value.replace(/\D/g,'');
+    if(!digits||old===digits)return;
+    const wheel=document.createElement('span');
+    wheel.className='ml-wheel';wheel.setAttribute('role','img');wheel.setAttribute('aria-label',value);
+    let i=0;
+    for(const char of value){
+      if(!/\d/.test(char)){wheel.append(char);continue}
+      const prev=old[old.length-digits.length+i++]||'0';
+      if(prev===char){wheel.append(char);continue}
+      const slot=document.createElement('span'),digit=document.createElement('span');
+      slot.className='ml-digit';slot.dataset.old=prev;
+      slot.style.setProperty('--delay',Math.min(i*18,144)+'ms');
+      digit.textContent=char;slot.append(digit);wheel.append(slot);
+    }
+    el.replaceChildren(wheel);
+    const finish=()=>{if(wheel.parentNode===el)el.textContent=value};
+    const animations=wheel.getAnimations?.({subtree:true})||[];
+    if(animations.length)Promise.allSettled(animations.map(a=>a.finished)).then(finish);
+    else finish();
+  }
+  function newAmount(id){
+    if(!enabled())return;
+    const row=$('txRecentRows')?.querySelector('[data-edit="'+CSS.escape('transactions:'+id)+'"]')?.closest('tr');
+    const field=row?.cells[3]?.querySelector('span');
+    if(field&&!field.querySelector('.ml-wheel'))roll(field,'0');
+  }
+  function amounts(){
+    const result=new Map();
+    function add(key,el){
+      if(el)result.set(key,{el,value:(el.querySelector('.ml-wheel')||el).textContent});
+    }
+    document.querySelectorAll('#financeSummary .metric').forEach(el=>{
+      const key=(el.previousElementSibling?.textContent||'').replace(/Mastercard (credit|owed)/,'Mastercard');
+      add('total:'+key,el);
+    });
+    for(const id of ['txRecentRows','transactionHistoryDialog']){
+      const panel=$(id);
+      if(!panel||panel.open===false)continue;
+      panel.querySelectorAll('tr [data-edit]').forEach(b=>{
+        const row=b.closest('tr');
+        const rect=row.getBoundingClientRect();
+        if(rect.bottom>=0&&rect.top<innerHeight)
+          add(id+b.dataset.edit,row.cells[3]?.querySelector('span'));
+      });
+    }
+    return result;
+  }
+  // Read the old DOM only within the current render. Do not persist balances or grades.
+  function before(){
+    const same=$('content').dataset.page===page;
+    const oldSwitch=page==='To Do'&&document.querySelector('[data-toggle-completed]');
+    const hidden=oldSwitch?oldSwitch.getAttribute('aria-pressed')==='true':undefined;
+    const ready=same&&page==='Home'&&document.querySelector('.home-agenda .ml-bone');
+    const finance=same&&page==='Finances'&&enabled()?amounts():null;
+    const complete=new Set([...document.querySelectorAll('.ml-done')].map(el=>el.dataset.course));
+    return ()=>{
+      const button=$('theme'),dark=document.body.classList.contains('dark');
+      const old=button.getAttribute('aria-checked');
+      button.setAttribute('aria-checked',String(dark));
+      switchKnob(button,dark,old===null?undefined:old==='true');
+      if(page==='To Do')switchKnob(document.querySelector('[data-toggle-completed]'),!!state.hideCompletedTasks,hidden);
+      if(ready&&!homeAgendaLoading)document.querySelector('.home-agenda')?.classList.add('ml-arrive');
+      document.querySelectorAll('.ml-done').forEach(el=>{
+        if(!complete.has(el.dataset.course))el.classList.add('ml-draw');
+      });
+      if(finance?.size)for(const [key,entry] of amounts())roll(entry.el,finance.get(key)?.value);
+    };
+  }
+  // Snapshot only the departing row. Move its surviving siblings from their old positions.
+  function removal(row){
+    const skip=()=>{};
+    if(!enabled()||!visible(row)||!row.animate)return skip;
+    const doc=row.ownerDocument,box=row.getBoundingClientRect(),parent=row.closest('dialog,#content')||doc.body;
+    if(box.bottom<0||box.top>doc.defaultView.innerHeight)return skip;
+    const list=row.parentElement;
+    const next=row.nextElementSibling;
+    const note=row.dataset.noteIndex;
+    const key=next?.querySelector('[data-delete]')?.dataset.delete,card=next?.dataset.card;
+    const height=next?next.getBoundingClientRect().top-box.top:box.height;
+    const cells=row.cells&&Array.from(row.cells,c=>c.getBoundingClientRect().width);
+    return ()=>{
+      if(row.isConnected||!parent.isConnected||!enabled())return;
+      let following;
+      if(note!=null)following=list.querySelector('[data-note-index="'+note+'"]');
+      else if(card)following=parent.querySelector('.face[data-card="'+CSS.escape(card)+'"]');
+      else if(key)following=parent.querySelector('[data-delete="'+CSS.escape(key)+'"]')?.closest('tr,.task-card');
+      while(following&&following.getBoundingClientRect().top<doc.defaultView.innerHeight){
+        following.animate([{translate:'0 '+height+'px'},{translate:'0 0'}],
+          {duration:235,delay:55,fill:'backwards',easing:ease});
+        following=following.nextElementSibling;
+      }
+      // Detached content is inert, unaddressable by application selectors, and short-lived.
+      if(row.querySelector('img,iframe,video'))return;
+      for(const node of [row,...row.querySelectorAll('*')]){
+        node.removeAttribute('id');
+        for(const k in node.dataset)delete node.dataset[k];
+      }
+      row.inert=true;row.setAttribute('aria-hidden','true');
+      if(cells)cells.forEach((w,i)=>row.cells[i].style.width=w+'px');
+      Object.assign(row.style,{position:'fixed',left:box.left+'px',top:box.top+'px',width:box.width+'px',
+        maxHeight:box.height+'px',margin:'0',display:cells?'table':'block',tableLayout:'fixed',
+        background:'var(--panel)',overflow:'hidden',pointerEvents:'none',zIndex:5,transformOrigin:'center top'});
+      parent.append(row);
+      const effect=row.animate([{opacity:.95},{opacity:0,transform:'translateX(12px) scale(.97,.32)'}],{duration:160,easing:'ease-in'});
+      effect.onfinish=effect.oncancel=()=>row.remove();
+    };
+  }
+  function entry(key,id,root=$('content')){
+    const button=root.querySelector('[data-delete="'+CSS.escape(key+':'+id)+'"]');
+    return removal(button?.closest('tr,.task-card'));
+  }
+
+  // Require an uninterrupted hold and release, or a deliberate typed confirmation.
+  function confirmRemoval(title,detail){
+    if(!cloudReady||!cloudSave||document.querySelector('.ml-confirm'))return Promise.resolve(false);
+    const current=state,owner=googleOwner,saver=cloudSave;
+    return new Promise(resolve=>{
+      const dialog=document.createElement('dialog');
+      dialog.className='ml-confirm';
+      dialog.setAttribute('aria-labelledby','ml-title');
+      dialog.setAttribute('aria-describedby','ml-detail ml-instruction');
+      dialog.innerHTML=`<h2 id="ml-title"></h2><p id="ml-detail"></p>
+        <p id="ml-instruction" class="muted" role="status">Hold for one second, then release. Let go early to cancel.</p>
+        <div class="actions"><button type="button" class="secondary" autofocus>Cancel</button>
+        <button type="button" class="ml-hold" aria-describedby="ml-instruction">Hold to delete</button></div>
+        <details><summary>Type to confirm instead</summary><label>Type DELETE
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button type="button" class="danger" disabled>Delete permanently</button></details>`;
+      dialog.querySelector('h2').textContent=title;
+      dialog.querySelector('p').textContent=detail;
+      const [cancel,hold,typed]=dialog.querySelectorAll('button'),input=dialog.querySelector('input');
+      const duration=1000;
+      let press,timer,closed=false;
+      hold.style.setProperty('--hold-time',duration+'ms');
+      function stop(){
+        clearTimeout(timer);press=null;
+        hold.classList.remove('holding');hold.textContent='Hold to delete';
+      }
+      function finish(ok){
+        if(closed)return;
+        closed=true;stop();observer.disconnect();
+        window.removeEventListener('blur',stop);
+        document.removeEventListener('visibilitychange',stop);
+        dialog.close();dialog.remove();
+        resolve(ok&&cloudReady&&current===state&&owner===googleOwner&&saver===cloudSave);
+      }
+      function begin(source){
+        if(press||closed)return;
+        press={source,start:performance.now()};
+        hold.classList.add('holding');hold.textContent='Keep holding…';
+        timer=setTimeout(()=>hold.textContent='Release to delete',duration);
+      }
+      function release(source){
+        if(press?.source!==source)return;
+        if(performance.now()-press.start>=duration)finish(true);
+        else stop();
+      }
+      const inside=e=>{
+        const b=hold.getBoundingClientRect();
+        return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;
+      };
+      hold.onpointerdown=e=>{
+        if(e.button!==0||!e.isPrimary)return;
+        hold.setPointerCapture(e.pointerId);begin(e.pointerId);
+      };
+      hold.onpointermove=e=>{if(press?.source===e.pointerId&&!inside(e))stop()};
+      hold.onpointerup=e=>{if(inside(e))release(e.pointerId);else stop()};
+      hold.onpointercancel=hold.onlostpointercapture=hold.onblur=stop;
+      hold.oncontextmenu=e=>e.preventDefault();
+      hold.onkeydown=e=>{
+        if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)begin(e.key)}
+      };
+      hold.onkeyup=e=>release(e.key);
+      input.oninput=()=>typed.disabled=input.value!=='DELETE';
+      typed.onclick=()=>{if(input.value==='DELETE')finish(true)};
+      cancel.onclick=dialog.oncancel=dialog.onclose=()=>finish(false);
+      const observer=new MutationObserver(()=>finish(false));
+      observer.observe($('content'),{childList:true});
+      window.addEventListener('blur',stop);
+      document.addEventListener('visibilitychange',stop);
+      document.body.append(dialog);dialog.showModal();
+    });
+  }
+
+  return {theme,refreshTheme,menu,before,removal,entry,confirmRemoval,newAmount};
+})();
 </script>
 <script src="todo-model.js"></script>
 <script src="todo-logic.js"></script>

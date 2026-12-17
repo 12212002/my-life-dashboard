@@ -24,7 +24,8 @@ v=wk('webkit_web_view_new',P)()
 fn('libgtk-3.so.0','gtk_container_add',None,P,P)(hash(w),v)
 w.show_all()
 meter='--requests' in sys.argv
-baseline=len(sys.argv)>4 and sys.argv[4]!='--requests'
+motion='--motion' in sys.argv
+baseline=len(sys.argv)>4 and not motion and sys.argv[4]!='--requests'
 html=Path(sys.argv[4] if baseline else 'index.html').read_text()
 source=html.split('<script type="module">')[1].split('const gate=')[1].split('</script>')[0]
 module=source.split('try{\n  const app=initializeApp')[0]
@@ -45,7 +46,14 @@ window.fetch=()=>{net++;throw Error('network')};
 window.confirm=()=>true;
 const storageMap=new Map();Object.defineProperty(window,"localStorage",{value:{getItem:k=>storageMap.get(k),setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}});const RealDate=Date;Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-16T17:00:00Z']))}static now(){return +new Date()}};
 </script>''')
-if meter:
+if motion:
+ # Use the actual same-origin Workspace content without allowing network access.
+ from html import escape
+ frame=escape(Path('workspace.html').read_text(),quote=True).replace('\\','\\\\').replace(chr(10),'&#10;')
+ html=re.sub('src="workspace.html[?][^"]+"',lambda _: 'srcdoc="'+frame+'"',html)
+ html=html.replace("img-src data: blob:","img-src data: blob:; frame-src 'self' about:")
+ html+='<script>const gate='+module+'</script><script>const mode="'+theme+'";\n'+Path('tests/motion-flow.js').read_text()+'</script></body></html>'
+elif meter:
  # Keep the actual sign-in handler and write queue, replacing only SDK calls.
  # CSP denies all external connections even if a future edit introduces one.
  assert 'await setDoc(ref,{state:data})' in source and 'onAuthStateChanged(auth' in source
@@ -62,7 +70,7 @@ def run():
  global last,ticks,passed
  ticks+=1
  title=(wk('webkit_web_view_get_title',S,P)(v) or b'').decode()
- if ticks>(6000 if meter else 170):
+ if ticks>(6000 if meter else 370 if motion else 170):
   print('Timed out',last);Gtk.main_quit();return False
  if title==last:return True
  last=title
@@ -92,6 +100,6 @@ def run():
    return False
   GLib.timeout_add(210,shot)
  return True
-GLib.timeout_add(35 if meter else 115,run)
+GLib.timeout_add(35 if meter else 50 if motion else 115,run)
 Gtk.main()
 sys.exit(0 if passed else 1)
