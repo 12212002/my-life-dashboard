@@ -291,3 +291,75 @@ test('card filters include payments from either source without counting them twi
   assert.equal(snapshot(run).balances.Mastercard,9000);
   assert.equal(totals(run).expense,23);
 });
+
+const correction=(account,cents,payment=false,extra={})=>({
+  id:'fix',account,cents,payment,date:'2026-06-15',note:'Reconcile',...extra
+});
+const display=run=>run('displayBalances(today())');
+test('a $50 posted Mastercard payment and a payment correction both lower cash and debt by $50',()=>{
+  for(const k of ['Chequing','Budget account']){
+    const original=load([buy(75)]),posted=load([buy(75),pay(50,{account:k})]);
+    const fixed=load([buy(75)],{balanceCorrections:[correction(k,-5000,true)]});
+    assert.equal(display(original).balances.Mastercard,17500);
+    for(const run of [posted,fixed]){
+      assert.equal(display(run).balances.Mastercard,12500);
+      assert.equal(display(run).balances[k],opening.balances[k]-5000);
+      assert.equal(display(run).cash,115000);
+      assert.deepEqual(totals(run),totals(original));
+      assert.deepEqual(budget(run),budget(original));
+    }
+    assert.deepEqual(fixed('buildCashForecast()'),original('buildCashForecast()'));
+    assert.deepEqual(snapshot(fixed),snapshot(original));
+    assert.equal(fixed('state.transactions.length'),1);
+    fixed("state.balanceCorrections=[]");
+    assert.deepEqual(display(fixed),display(original));
+  }
+});
+
+test('reverse a payment without changing the underlying entry, budget or forecast',()=>{
+  const run=load([pay(25),refund(5)]),base=display(run);
+  const fingerprint=()=>run('[state.accountOpening,state.transactions,buildCashForecast(),occurrences(today()),monthlyBreakdownHTML()]');
+  const original=fingerprint();
+  run("state.balanceCorrections=[{...correctionEntry('Chequing','reverse','25','',displayBalances(today()).balances),date:today(),id:'fix'}]");
+  assert.equal(display(run).balances.Mastercard,base.balances.Mastercard+2500);
+  assert.equal(display(run).cash,base.cash+2500);
+  assert.deepEqual(fingerprint(),original);
+});
+
+test('match a balance or apply signed changes to one account, including card credit and zero',()=>{
+  const run=load();
+  for(const [account,action,amount,expected] of [
+    ['Chequing','set','0',-100000],['Chequing','add','7.03',703],['Budget account','subtract','2,09',-209],
+    ['Mastercard','set','-8.16',-10816],['Mastercard','add','12',1200],['Mastercard','subtract','1',-100]
+  ]){
+    const row=run('correctionEntry(...'+JSON.stringify([account,action,amount,'Note'])+',displayBalances(today()).balances)');
+    assert.equal(row.cents,expected);
+    assert.equal(row.payment,false);
+    assert.deepEqual(run('changeBalances(displayBalances(today()).balances,'+JSON.stringify(row)+').balances'),{...opening.balances,[account]:opening.balances[account]+expected});
+  }
+  const credit=load([],{balanceCorrections:[correction('Mastercard',-10816)]});
+  assert.equal(display(credit).cash,120000);
+  assert.match(credit('financeSummary()'),/Mastercard credit/);
+});
+
+test('a correction survives backup, account rename and new purchases and is excluded before its date',()=>{
+  const run=load([buy(10)],{balanceCorrections:[correction('Chequing',-1010,true)]});
+  run("state=JSON.parse(JSON.stringify(state));validateFinanceBackup(state);state.financeAccountNames={Chequing:'Daily','Budget account':'Bills'}");
+  assert.equal(run("displayBalances('2026-06-14').balances.Mastercard"),11000);
+  assert.equal(display(run).balances.Mastercard,9990);
+  run("state.transactions.push({...state.transactions[0],id:'next',amount:15})");
+  assert.equal(display(run).balances.Mastercard,11490);
+  assert.equal(display(run).balances.Chequing,98990);
+  run('state.balanceCorrections[0].included=true');
+  assert.equal(display(run).balances.Mastercard,12500);
+  assert.equal(display(run).balances.Chequing,100000);
+});
+
+test('reject invalid amounts, ambiguous corrections and malformed backups',()=>{
+  const run=load();
+  for(const args of [['Chequing','set','1000'],['Mastercard','pay','5'],['Unassigned','add','3'],['Chequing','add','-3'],['Chequing','reverse','0'],['Chequing','subtract','0.001'],['Chequing','other','2']])
+    assert.throws(()=>run('correctionEntry(...'+JSON.stringify(args)+',"",displayBalances(today()).balances)'));
+  for(const invalid of [{account:'Unknown'},{payment:true,account:'Mastercard'},{date:'no'},{cents:1.1},{cents:0},{cents:Number.MAX_SAFE_INTEGER},{note:'a'.repeat(81)}])
+    assert.throws(()=>run('validateFinanceBackup({...state,balanceCorrections:['+JSON.stringify({...correction('Chequing',303),...invalid})+']})'));
+  assert.throws(()=>run('validateCorrections(['+JSON.stringify(correction('Chequing',10))+'].concat('+JSON.stringify(correction('Chequing',20))+'),state.accountOpening)'));
+});

@@ -1471,17 +1471,45 @@ body.dark #content[data-page="Finances"]{--bank-quiet:#b6c4db;--bank-link:#a5b8f
 #bankEditor [data-bank-close],#bankNames [data-bank-close]{padding:9px;border-radius:50%}
 #bankEditor [hidden],#bankNames [hidden],.bank-hint:empty{display:none!important}
 #bankEditor .actions>button{flex:1}
-#bankEditor select,#bankFilters select,#transactionHistoryDialog select,#bankReports select{
+#correctionDialog select,#bankEditor select,#bankFilters select,#transactionHistoryDialog select,#bankReports select{
  appearance:none;-webkit-appearance:none;background-color:var(--panel);color:var(--text);
  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
  background-position:right 13px center,right 8px center;background-size:5px 5px;background-repeat:no-repeat;
  padding-right:25px!important;text-overflow:ellipsis}
-body.dark :is(#bankEditor,#bankFilters,#transactionHistoryDialog,#bankReports){color-scheme:dark}
+body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDialog,#bankReports){color-scheme:dark}
 .bank-setup>summary,.bank-month details>summary,#bankReports>summary{list-style:none}
 :is(.bank-setup,.bank-month details,#bankReports)>summary::-webkit-details-marker{display:none}
 :is(.bank-setup,.bank-month details,#bankReports)>summary::before{content:'';display:inline-block;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);width:6px;height:6px;margin:0 8px 1px 1px}
 :is(.bank-setup,.bank-month details,#bankReports)[open]>summary::before{transform:rotate(45deg);margin-bottom:3px}
 #bankNames{width:min(435px,calc(100vw - 24px))}
+#correctionDialog{padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);width:min(490px,calc(100vw - 24px));max-height:90dvh;box-shadow:0 25px 70px #09193733}
+#correctionDialog::backdrop{background:#0c1e3866;backdrop-filter:blur(5px)}
+#correctionDialog p,#correctionDialog small{color:var(--bank-quiet);line-height:1.45;font-size:13px}
+#correctionDialog small{display:block;font-weight:400;font-size:12px;margin-top:4px}
+#correctionDialog label{margin:12px 0 0;min-width:0}
+#correctionDialog [hidden],#correctionDialog :is(small,[data-preview],[data-correction-list]):empty{display:none!important}
+#correctionDialog input,#correctionDialog select{font-size:16px;min-width:0;max-width:100%;padding:10px}
+#correctionDialog button{min-height:40px}
+#correctionDialog [data-correction-close]{border-radius:50%;padding:9px}
+#correctionDialog [data-preview]{margin-top:16px;border-radius:14px;background:var(--bank-tint);padding:14px;font-size:14px}
+#correctionDialog [data-preview] .bank-row{margin-top:8px;flex-wrap:wrap;gap:3px 12px}
+#correctionDialog [data-correction-list]{margin-top:20px;border-top:1px solid var(--line)}
+#correctionDialog [data-correction-list] .bank-row{font-size:14px;gap:10px;padding:6px 0}
+#correctionDialog .bank-row>span{margin-right:auto}
+#correctionDialog .bank-row>span,#correctionDialog [data-preview]{overflow-wrap:anywhere}
+#correctionDialog h3{font-size:15px;margin:16px 0 4px}
+#correctionDialog [role=alert]{margin-top:12px;font-size:14px}
+#correctionForm>.bank-row{margin-top:16px}
+#correctionForm button[type=submit]{flex:1;background:#385bde;color:white;border-radius:12px;min-height:44px}
+.correction-modes,.correction-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.correction-modes{padding:4px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.correction-modes button{background:transparent;color:var(--bank-quiet);font-size:14px;padding:6px;border-radius:10px}
+.correction-modes button[aria-pressed=true]{background:var(--panel);color:var(--bank-link);box-shadow:0 1px 4px #0c1e3817}
+@media(max-width:440px){
+ #correctionDialog{padding:16px}
+ .correction-fields{grid-template-columns:minmax(0,1fr);gap:0}
+ .bank-caption .bank-setup{flex-basis:100%}
+}
 #bankNames label{margin:15px 0;overflow-wrap:anywhere}
 #bankNames .bank-row{flex-wrap:wrap}
 #bankNameForm .bank-row{margin:20px 0 0}
@@ -1775,7 +1803,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.8.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.8.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2084,6 +2112,166 @@ function parseOpening(values){
   }
   return opening;
 }
+// Only current account displays use corrections. Forecast and reports use the original ledger.
+function validateCorrections(rows,opening){
+ if(rows==null)return;
+ if(!opening||!Array.isArray(rows))throw Error('Corrections require starting balances.');
+ const ids=new Set();
+ let balances=opening.balances;
+ for(const r of rows){
+   if(!r||typeof r.id!=='string'||!r.id||ids.has(r.id)||!financeDateValid(r.date)||
+      !financeAccounts.includes(r.account)||typeof r.payment!=='boolean'||(r.payment&&r.account==='Mastercard')||
+      !Number.isSafeInteger(r.cents)||!r.cents||typeof r.note!=='string'||r.note.length>80||
+      (r.included!==undefined&&typeof r.included!=='boolean'))throw Error('Invalid balance correction.');
+   if(!r.included)balances=changeBalances(balances,r).balances;
+   ids.add(r.id);
+ }
+}
+function activeCorrections(day){
+ return (state.balanceCorrections||[]).filter(r=>!r.included&&r.date<=day&&r.date>=state.accountOpening.cutoff);
+}
+function changeBalances(before,r,sign=1){
+ const balances={...before},delta=sign*r.cents;
+ // Paying the card reduces both the cash used and the amount owed.
+ balances[r.account]+=delta;
+ if(r.payment)balances.Mastercard+=delta;
+ const cash=balances.Chequing+balances['Budget account'];
+ if(![...financeAccounts.map(k=>balances[k]),cash].every(Number.isSafeInteger))throw Error('This amount is too large.');
+ return {balances,cash};
+}
+function displayBalances(day){
+ const base=trackedBalances(day);
+ if(!base)return null;
+ const rows=activeCorrections(day);
+ let {balances,cash}=base;
+ for(const r of rows)({balances,cash}=changeBalances(balances,r));
+ return {balances,cash,missing:base.missing,correctionCount:rows.length};
+}
+function correctionEntry(account,action,amount,note,balances){
+ const payment=action==='pay'||action==='reverse';
+ if(!financeAccounts.includes(account)||payment&&!cashAccounts.includes(account))throw Error('Choose an account.');
+ if(!['set','add','subtract','pay','reverse'].includes(action))throw Error('Choose a correction.');
+ const value=Math.round(parseAmount(amount)*100);
+ if(!Number.isSafeInteger(value))throw Error('This amount is too large.');
+ if(action!=='set'&&value<=0)throw Error('Enter a positive amount.');
+ const cents=action==='set'?value-balances[account]:action==='subtract'||action==='pay'?-value:value;
+ if(!Number.isSafeInteger(cents))throw Error('This amount is too large.');
+ if(!cents)throw Error('This already matches your balance.');
+ return {account,payment,cents,note:note.trim()};
+}
+function correctionText(account,cents){
+ if(account!=='Mastercard')return money(cents/100);
+ return money(Math.abs(cents)/100)+(cents<0?' credit':' owed');
+}
+function correctionTitle(r){
+ if(r.payment)return (r.cents<0?'Card payment from ':'Payment reversal to ')+financeLabel(r.account);
+ return r.account==='Mastercard'?'Mastercard balance':financeLabel(r.account);
+}
+function correctionDialog(){
+ return `<dialog id="correctionDialog" aria-labelledby="correctionTitle">
+   <div class="bank-row"><h2 id="correctionTitle">Correct balance</h2><button type="button" class="secondary" aria-label="Close" data-correction-close>${bankIcon('close')}</button></div>
+   <p>Only the displayed balances change. Your forecast, spending and transactions stay the same.</p>
+   <form id="correctionForm" novalidate>
+     <div data-fields>
+       <div class="correction-modes" role="group" aria-label="Correction type">
+         <button type="button" data-mode="single" aria-pressed="true">One account</button>
+         <button type="button" data-mode="payment" aria-pressed="false">Card payment</button>
+       </div>
+       <label><span id="correctionAccountLabel">Account</span><select name="account" required></select></label>
+       <div class="correction-fields">
+         <label>Action<select name="action"></select></label>
+         <label>Amount (CAD)<input name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off"></label>
+       </div>
+       <small id="correctionHint"></small>
+       <label>Note (optional)<input name="note" maxlength="80" placeholder="Reason for the difference" autocomplete="off"></label>
+     </div>
+     <div data-preview role="status"></div>
+     <div class="red" role="alert" hidden></div>
+     <div class="bank-row"><button type="button" class="secondary" data-back hidden>Back</button><button type="submit">Save correction</button></div>
+   </form>
+   <section data-correction-list></section>
+ </dialog>`;
+}
+function openCorrection(review=false){
+ const d=$('correctionDialog'),f=$('correctionForm'),q=s=>d.querySelector(s);
+ const {account,action,amount,note}=f.elements,preview=q('[data-preview]'),alert=q('[role=alert]');
+ const list=q('[data-correction-list]'),submit=q('[type=submit]'),back=q('[data-back]'),close=q('[data-correction-close]');
+ const owner=googleOwner,saver=cloudSave,date=today(),before=displayBalances(date),rows=activeCorrections(date);
+ let undo=null,pending=false;
+ function entry(){return undo||correctionEntry(account.value,action.value,amount.value,note.value,before.balances);}
+ function update(){
+   alert.hidden=true;preview.textContent='';
+   const isCard=account.value==='Mastercard';
+   $('correctionHint').textContent=action.value==='pay'?'Lowers both cash and the amount owed. No money moves at your bank.':
+     action.value==='reverse'?'Restores cash and increases the amount owed. The original payment stays in history.':
+     isCard?(action.value==='set'?'Enter the amount owed. Use a negative number for a credit.':'Adding increases the amount owed. Subtracting reduces it.'):'';
+   if(!undo&&!account.value)return;
+   let row,next;
+   try{row=entry();next=changeBalances(before.balances,row,undo?-1:1);}
+   catch(err){
+     if(amount.value.trim()){alert.textContent=err.message;alert.hidden=false;}
+   }
+   const keys=[row?.account||account.value];
+   if(undo?undo.payment:['pay','reverse'].includes(action.value))keys.push('Mastercard');
+   const heading=undo?'Undo '+correctionTitle(undo)+' · '+money(Math.abs(undo.cents)/100):next?'Balance preview':'Current balance';
+   preview.innerHTML='<strong>'+esc(heading)+'</strong>'+keys.map(k=>`<div class="bank-row"><span>${esc(financeLabel(k))}</span><b>${correctionText(k,before.balances[k])}${next?' → '+correctionText(k,next.balances[k]):''}</b></div>`).join('');
+ }
+ function mode(payment){
+   f.reset();
+   d.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='payment')===payment)));
+   $('correctionAccountLabel').textContent=payment?'Chequing account':'Account';
+   account.innerHTML='<option value="" disabled selected>Choose account</option>'+(payment?cashAccounts:financeAccounts).map(k=>`<option value="${k}">${esc(financeLabel(k))} · ${correctionText(k,before.balances[k])}</option>`).join('');
+   action.innerHTML=payment?'<option value="pay">Add payment</option><option value="reverse">Reverse payment</option>':
+     '<option value="set">Set balance</option><option value="add">Add</option><option value="subtract">Subtract</option>';
+   update();
+ }
+ function setUndo(row){
+   undo=row;
+   q('[data-fields]').hidden=list.hidden=!!undo;
+   back.hidden=!undo;
+   $('correctionTitle').textContent=undo?'Undo correction':'Correct balance';
+   submit.textContent=undo?'Confirm undo':'Save correction';
+   update();d.scrollTop=0;
+ }
+ list.innerHTML=rows.length?'<h3>Corrections</h3>'+[...rows].reverse().map(r=>`<div class="bank-row"><span>${esc(correctionTitle(r))}<small>${bankDate(r.date,true)}${r.note?' · '+esc(r.note):''}</small></span><b>${r.cents<0?'−':'+'}${money(Math.abs(r.cents)/100)}</b><button class="bank-link" type="button" data-undo="${esc(r.id)}">Undo</button></div>`).join(''):'';
+ list.onclick=e=>{const row=rows.find(r=>r.id===e.target.closest('button')?.dataset.undo);if(row){setUndo(row);back.focus();}};
+ back.onclick=()=>setUndo(null);
+ close.onclick=()=>d.close();
+ d.oncancel=e=>{if(pending)e.preventDefault();};
+ d.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+   if(b.getAttribute('aria-pressed')!=='true')mode(b.dataset.mode==='payment');
+ });
+ f.oninput=f.onchange=update;
+ f.onsubmit=async e=>{
+   e.preventDefault();
+   if(pending||!d.isConnected||!cloudReady||!saver||owner!==googleOwner||saver!==cloudSave)return;
+   try{
+     if(today()!==date||JSON.stringify(displayBalances(date))!==JSON.stringify(before))throw Error('Your balances changed. Reopen the correction to review them.');
+     const row=entry(),previous=state.balanceCorrections;
+     const next=undo?previous.filter(r=>r.id!==row.id):[...(previous||[]),{...row,date,id:uid()}];
+     validateCorrections(next,state.accountOpening);
+     changeBalances(before.balances,row,undo?-1:1);
+     const data={...state,balanceCorrections:next};
+     if(!undo)TodoModel.checkSize(data);
+     pending=true;f.inert=list.inert=submit.disabled=close.disabled=true;
+     state.balanceCorrections=next;
+     try{await saver(JSON.parse(JSON.stringify(data)),true);}
+     catch{
+       if(state.balanceCorrections===next){
+         if(previous===undefined)delete state.balanceCorrections;
+         else state.balanceCorrections=previous;
+       }
+       throw Error('Could not save this correction. Please try again.');
+     }
+     if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;
+     d.close();render();notify(undo?'Correction undone.':'Balance corrected.');
+   }catch(err){alert.textContent=err.message;alert.hidden=false;}
+   finally{pending=false;f.inert=list.inert=submit.disabled=close.disabled=false;}
+ };
+ mode(false);setUndo(null);d.showModal();d.scrollTop=0;
+ if(review)list.querySelector('button')?.focus();
+}
+
 function netBalanceLabel(accounts){
   return accounts?'Cash after Mastercard'+(accounts.missing?' (incomplete)':''):'Estimated balance';
 }
@@ -2172,7 +2360,7 @@ function accountPanel(b){
  const fields=field('Balance date','cutoff',opening?.cutoff||today(),'date','required max="'+today()+'"')+
     financeAccounts.map(k=>number(k==='Mastercard'?'Mastercard amount owed':esc(financeLabel(k)),k,opening?opening.balances[k]/100:'')).join('');
  const setup=`<details class="bank-setup"><summary>${opening?'Adjust starting balances':'Set up manual account tracking'}</summary>
-  <p>Use the three balances from your banking app for the same date. For today, include everything already recorded. For a past date, use end-of-day balances. Enter a negative amount for a card credit. Your history stays intact.</p>
+  <p>${opening?'Changing starting balances recalculates your forecast. To fix tracking alone, choose Correct balance. ':''}Use the three balances from your banking app for the same date. For today, include everything already recorded. For a past date, use end-of-day balances. Enter a negative amount for a card credit. Your history stays intact.</p>
   ${form('accountOpening',fields).replace('Add entry',opening?'Update opening balances':'Use verified balances')}</details>`;
  if(!b)return `<section class="card bank-start"><button type="button" class="bank-link" data-bank-rename>Rename accounts</button><div class="muted">Balance as of today</div><div class="metric">${money(balance(today()))}</div>
   <p>Enter starting balances to track two chequing accounts and your Mastercard separately.</p>${setup}</section>${nameEditor(b)}`;
@@ -2188,7 +2376,10 @@ function accountPanel(b){
    <div class="bank-card-label">${owed<0?'Mastercard credit':'Amount owed'}</div>
    <div class="metric bank-total">${money(Math.abs(owed)/100)}</div>
    <button type="button" data-add-tx="Card repayment">${bankIcon('swap')}Record payment</button></section>
-   </div>${warning}<div class="bank-caption"><span>Card purchases affect cash only when you record a payment.</span><button type="button" data-bank-rename class="bank-link">Rename accounts</button>${setup}</div>${nameEditor(b)}`;
+   </div>${warning}<div class="bank-caption">
+    <span>${b.correctionCount?'<button type="button" class="bank-link" data-correct-balance="review">Review corrections ('+b.correctionCount+')</button>':'Card purchases affect cash only when you record a payment.'}</span>
+    <button type="button" data-correct-balance class="bank-link">Correct balance</button>
+    <button type="button" data-bank-rename class="bank-link">Rename accounts</button>${setup}</div>${nameEditor(b)}${correctionDialog()}`;
 }
 function accountChoices(type,value){
  const names=accountOptions(type),refund=type==='Card refund',repayment=type==='Card repayment';
@@ -2232,6 +2423,7 @@ function transactionRecord(fields,previous){
 function validateFinanceBackup(data){
   if(data.financeAccountNames!=null)bankNames(data.financeAccountNames);
   if(data.accountOpening!=null)checkOpening(data.accountOpening);
+  validateCorrections(data.balanceCorrections,data.accountOpening);
   for(const a of data.transactions){
     if(!financeDateValid(a.date)||a.end&&(!financeDateValid(a.end)||a.end<a.date)||
        !Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||
@@ -2359,7 +2551,7 @@ async function syncOnce(button){
 }
 function home(){
   const t=totals(today().slice(0,7),today());
-  const upcoming=homeUpcoming(),accounts=trackedBalances(today());
+  const upcoming=homeUpcoming(),accounts=displayBalances(today());
   return manualSyncCard()+`<div class="grid">${metric(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance',money(accounts?accounts.cash/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
@@ -2539,7 +2731,7 @@ function renderTransactionHistory(keepScroll=false){
 function refreshTransactionRegisterDate(){
  if(!cloudReady||page!=='Finances')return;
  const panel=$('txRecentRows'),day=today();
- if(panel&&panel.dataset.asOf!==day&&!$('bankNames')?.open){
+ if(panel&&panel.dataset.asOf!==day&&!$('bankNames')?.open&&!$('correctionDialog')?.open){
    // Leave an in-progress transaction or opening-balance correction intact.
    const summary=$('financeSummary'),form=summary.querySelector('details');
    summary.innerHTML=financeSummary();
@@ -2700,7 +2892,7 @@ function bindBankTracking(root){
  reports.ontoggle=()=>{if(reports.isConnected)financeReportsOpen=reports.open;};
 }
 function financeSummary(){
- return accountPanel(trackedBalances(today()));
+ return accountPanel(displayBalances(today()));
 }
 function bankMonth(){
  const day=today(),actual=totals(day.slice(0,7),day);
@@ -4911,7 +5103,7 @@ function aiQuickAnswer(query,previous){
  const finance=(...args)=>answer('Finances',...args),school=(...args)=>answer('University',...args),tasks=(...args)=>answer('To Do',...args);
  const namedCash=cashAccounts.find(k=>['','my ','show ','show my ','what is my ','whats my '].some(prefix=>q===prefix+clean(financeLabel(k))+' balance'));
  if(namedCash||/^(?:(?:show|check)(?: me)? |what(?:s| is| are) )?(?:my )?(?:(?:chequing|checking|master ?card|credit card|account|bank|cash|current)(?: and (?:master ?card|chequing))? )?balances?(?: today)?$|^how much (?:do i owe on (?:my )?(?:master ?card|credit card)|do i have in (?:my )?(?:chequing|checking))$/.test(q)){
-   const t=trackedBalances(today);
+   const t=displayBalances(today);
    if(!t)return finance('Your separate balances aren’t set up for today yet.',[],'Enter starting balances in Finances to track chequing and Mastercard.',['Show my spending']);
    const b=t.balances,amt=n=>money(n/100);
    const card=b.Mastercard<0?'You have a '+amt(-b.Mastercard)+' Mastercard credit.':b.Mastercard===0?'Your Mastercard balance is zero.':'You owe '+amt(b.Mastercard)+' on your Mastercard.';
@@ -5221,6 +5413,7 @@ function bind(){
       month=today().slice(0,7);financeReportsOpen=true;render();
       $('bankReports').querySelector('summary').focus();$('bankReports').scrollIntoView({block:'start'});return;
     }
+    if(b.hasAttribute('data-correct-balance')){openCorrection(b.dataset.correctBalance==='review');return;}
     if(b.hasAttribute('data-bank-rename')){editBankNames();return;}
     if(b.hasAttribute('data-bank-filter')){
       txFiltersOpen=!txFiltersOpen;$('bankFilters').hidden=!txFiltersOpen;
@@ -5329,7 +5522,10 @@ function bind(){
         }
         if(key==='accountOpening'){
           const opening=parseOpening(a);
-          if(state.accountOpening&&!confirm('Replace the opening balances and date? This recalculates account totals and keeps all transactions.'))return;
+          const absorbed=state.balanceCorrections?.filter(r=>!r.included&&r.date<=opening.cutoff);
+          const warning=absorbed?.length?' Corrections through '+opening.cutoff+' will be treated as included in these balances.':'';
+          if(state.accountOpening&&!confirm('Replace the opening balances and date? This recalculates balances and forecasts and keeps all transactions.'+warning))return;
+          if(absorbed?.length)state.balanceCorrections=state.balanceCorrections.map(r=>absorbed.includes(r)?{...r,included:true}:r);
           state.accountOpening=opening;
           save();render();return;
         }
@@ -6108,7 +6304,7 @@ async function aiReadDashboard(plans){
    const period=from==='1900-01-01'?'All time through '+end:from+' to '+end;
    lines.push(period+(p.includeFuture===true?' (includes scheduled transactions)':'')+(category&&category!=='All'?' · '+category:'')+(q?' · Search: '+q:''));
    if(metric==='balance'){
-    const b=trackedBalances(end);
+    const b=displayBalances(end);
     if(b){
       const card=b.balances.Mastercard;
       lines.push(cashAccounts.map(k=>financeLabel(k)+' '+cash(b.balances[k]/100)).join(' · ')+

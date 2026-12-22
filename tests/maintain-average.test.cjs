@@ -79,6 +79,7 @@ function check(html,id,value,estimate=false){
  // Allow only the assistant module version and local balance display adapters.
  const moduleOf=s=>s.slice(s.indexOf('<script type="module">'));
  const expected=moduleOf(base).replace('./mylife-ai.js?v=1.4.17','./mylife-ai.js?v=1.8.0')
+   .replace('const b=trackedBalances(end);','const b=displayBalances(end);')
    .replace("lines.push('Chequing '+cash(b.balances.Chequing/100)+' · Budget account '+cash(b.balances['Budget account']/100)+","lines.push(cashAccounts.map(k=>financeLabel(k)+' '+cash(b.balances[k]/100)).join(' · ')+")
    .replace("' · Cash after Mastercard '+cash(b.net/100)","' · Total cash '+cash(b.cash/100)")
    .replace('read:aiReadDashboard,actionHistory:',"read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:");

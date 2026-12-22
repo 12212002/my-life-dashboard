@@ -84,7 +84,7 @@ def run():
  global last,ticks,passed
  ticks+=1
  title=(wk('webkit_web_view_get_title',S,P)(v) or b'').decode()
- if ticks>(6000 if meter else 370 if motion else 170):
+ if ticks>(6000 if meter else 370 if motion or bank else 170):
   print('Timed out',last);Gtk.main_quit();return False
  if title==last:return True
  last=title
