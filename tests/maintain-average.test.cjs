@@ -76,9 +76,11 @@ function check(html,id,value,estimate=false){
  console.log('PASS: real grade save handler hides at 0% and restores after clearing (mock cloud saves)');
  updated.run("semesterId='other'");assert.equal((updated.html().match(section)||[]).length,0);
  console.log('PASS: other semesters do not show unrelated course results');
- // Allow only the assistant module version and its two local UI adapters.
+ // Allow only the assistant module version and local balance display adapters.
  const moduleOf=s=>s.slice(s.indexOf('<script type="module">'));
- const expected=moduleOf(base).replace('./mylife-ai.js?v=1.4.17','./mylife-ai.js?v=1.7.0')
+ const expected=moduleOf(base).replace('./mylife-ai.js?v=1.4.17','./mylife-ai.js?v=1.8.0')
+   .replace("lines.push('Chequing '+cash(b.balances.Chequing/100)+' · Budget account '+cash(b.balances['Budget account']/100)+","lines.push(cashAccounts.map(k=>financeLabel(k)+' '+cash(b.balances[k]/100)).join(' · ')+")
+   .replace("' · Cash after Mastercard '+cash(b.net/100)","' · Total cash '+cash(b.cash/100)")
    .replace('read:aiReadDashboard,actionHistory:',"read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:");
  assert.equal(moduleOf(source),expected);
  console.log('PASS: Firebase module identical except versioned assistant and local adapters; no live cloud used');

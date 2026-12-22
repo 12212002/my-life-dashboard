@@ -36,6 +36,7 @@ def run(browser, width):
         assert actual == [c*100, b*100, owed*100, net*100, expense, missing], actual
 
     def enter(kind, account, amount, date="2026-06-10", repeat="Once"):
+        page.locator('[data-add-tx="Expense"]').click()
         tx.locator('[name=type]').select_option(kind)
         tx.locator('[name=account]').select_option(account)
         tx.locator('[name=amount]').fill(str(amount))
@@ -58,10 +59,12 @@ def run(browser, width):
     assert page.get_by_text("Account totals and the forecast starting balance are incomplete.", exact=False).is_visible()
     enter("Expense", "Chequing", 4, "2026-06-18", "Weekly")
     check(90, 32, 19, 103, 38, 1)
+    page.locator('[data-bank-view="forecast"]').click()
     assert page.evaluate("buildCashForecast().rows[0].Average.balance") == 95
     assert page.evaluate("buildCashForecast().rows[0].Average.income") == 0
+    page.locator('[data-bank-view="tracking"]').click()
     page.get_by_role("button", name="View full history").click()
-    assert page.locator("#transactionHistoryDialog").get_by_text("Card repayment · Chequing").is_visible()
+    assert page.locator("#transactionHistoryDialog").get_by_text("Card repayment · Savings").is_visible()
     assert page.evaluate("saved.transactions[0].account === undefined")
     page.close()
     print(f"Passed Finances entry, balances, register and projection at {width}px")

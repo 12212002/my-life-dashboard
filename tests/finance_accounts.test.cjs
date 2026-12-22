@@ -220,14 +220,14 @@ test('mixed ledger of 1,000 entries reconciles to the cent with no record change
   assert.equal(report.income,income/100);
   assert.deepEqual(run('state.transactions'),records);
 });
-test('the local assistant reads the same net and rejects incompatible account edits',async()=>{
+test('the local assistant reads cash separately from the card and rejects incompatible account edits',async()=>{
   const run=load([buy(75,{title:'Shop'}),pay(50,{title:'Pay'}),refund(15,{title:'Return'})]);
   run(html.slice(html.indexOf('function aiIsFinalExam('),html.indexOf('function aiContextValidate(')));
   run("cloudReady=true;accessOwner=true;state.aiConsent=true");
   const result=await run("aiReadDashboard([{domain:'finance',metric:'balance'}])");
-  assert.match(result,/Chequing \$950\.00/);
+  assert.match(result,/Savings \$950\.00/);
   assert.match(result,/Mastercard owed \$110\.00/);
-  assert.match(result,/Cash after Mastercard \$1,040\.00/);
+  assert.match(result,/Total cash \$1,150\.00/);
   assert.throws(()=>run("aiValidate({kind:'edit',section:'transactions',target:{title:'Shop'},changes:{type:'Income',category:'Paycheck'}})"),/valid payment/);
 });
 
@@ -254,4 +254,40 @@ test('resaving today’s balances includes entries already present, and past dat
   assert.equal(snapshot(run).balances.Chequing,95000);
   assert.equal(snapshot(run).balances.Mastercard,5000);
   assert.equal(run("Object.hasOwn(parseOpening({cutoff:'2026-06-14',Chequing:'950','Budget account':'200',Mastercard:'50'}),'cutoffIncludedIds')"),false);
+});
+
+test('renaming chequing accounts preserves ledger keys, backups, forecasts and cash',()=>{
+  const run=load([buy(19.01),pay(10),refund(3.25)]);
+  const before=run('[state.accountOpening,state.transactions,trackedBalances(today()),buildCashForecast()]');
+  assert.deepEqual(run('cashAccounts.map(financeLabel)'),['Savings','Budget account']);
+  run("state.financeAccountNames=bankNames({Chequing:'  Travel   fund ', 'Budget account':'Bills'})");
+  run('state=JSON.parse(JSON.stringify(state));validateFinanceBackup(state)');
+  assert.deepEqual(run('cashAccounts.map(financeLabel)'),['Travel fund','Bills']);
+  assert.deepEqual(run('[state.accountOpening,state.transactions,trackedBalances(today()),buildCashForecast()]'),before);
+  assert.match(run('accountChoices("Card repayment","Chequing")'),/value="Chequing" selected>Travel fund/);
+  assert.match(run('financeSummary()'),/\$1,190\.00/);
+  assert.doesNotMatch(run('financeSummary()'),/Cash after Mastercard/);
+});
+
+test('invalid aliases are rejected and labels are plain text throughout tracking',()=>{
+  const run=load([pay(50)]);
+  for(const name of ['  ','X'.repeat(37),'masterCard','unassigned',' BuDget  account ','All']){
+    assert.throws(()=>run('bankNames({Chequing:'+JSON.stringify(name)+',"Budget account":"Budget account"})'));
+  }
+  run('state.financeAccountNames={Chequing:"<img src=x>", "Budget account":"R&D"}');
+  for(const expr of ['financeSummary()','transactionRows()','transactionTable(state.transactions)','accountChoices("Expense","")']){
+    assert.match(run(expr),/&lt;img src=x&gt;/);
+    assert.doesNotMatch(run(expr),/<img src=x>/);
+  }
+  run('state.financeAccountNames={Chequing:"Mastercard"}');
+  assert.deepEqual(run('cashAccounts.map(financeLabel)'),['Savings','Budget account']);
+  assert.throws(()=>run('validateFinanceBackup(state)'));
+});
+
+test('card filters include payments from either source without counting them twice',()=>{
+  const run=load([buy(25),pay(10),pay(20,{account:'Budget account'}),refund(5),entry('Expense',null,3)]);
+  assert.deepEqual(run("['All','Mastercard','Budget account','Chequing','Unassigned'].map(k=>bankRows(state.transactions,k).length)"),[5,4,1,1,1]);
+  assert.equal(snapshot(run).cash,117000);
+  assert.equal(snapshot(run).balances.Mastercard,9000);
+  assert.equal(totals(run).expense,23);
 });

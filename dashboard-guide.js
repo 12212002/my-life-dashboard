@@ -4,7 +4,7 @@ export const tutorialTopics = [
     [
       [
         "Overview and navigation",
-        "Estimated balance is opening balance plus dated income minus expenses through today. This month net is income minus expenses through today. Open tasks counts all not Done. Upcoming items counts agenda events.",
+        "Total cash adds both chequing accounts. Mastercard stays separate. Before account setup, the estimated balance uses your opening balance and dated entries. This month shows income less spending to date.",
         "Open Home. Review the four summary cards. Click a section tile to navigate.",
         "metrics"
       ],
@@ -101,9 +101,9 @@ export const tutorialTopics = [
     "Finances",
     [
       [
-        "Balance and transactions",
-        "Balance is opening balance plus dated income minus expenses through today. Month-to-date totals exclude future entries. Month-end forecast is Average-case estimate, not bank data. CAD.",
-        "Choose Expense or Income, positive Amount, Date, Category, optional Description, Repeat, optional End date; save. Set opening balance in Settings.",
+        "Cash, Mastercard and transactions",
+        "Tracking shows Savings and Budget account together as total cash. A Mastercard purchase increases the amount owed. Recording a payment reduces the selected account and the card balance together. A card refund reduces spending and the card balance. All amounts are in CAD.",
+        "Enter your starting balances from your bank once. Choose Rename accounts to change either chequing label without moving money or changing past entries. Choose Add transaction to record activity or Record payment for a transfer to Mastercard. MyLife only records what you enter.",
         "transaction"
       ],
       [
@@ -115,37 +115,37 @@ export const tutorialTopics = [
       [
         "Recurring payments and register",
         "Once, Weekly, Biweekly, Monthly, Yearly. Dates automatically affect balance; future entries affect forecast. Editing/deleting a series affects all occurrences. Register date filters apply to series start dates.",
-        "Set first payment Date and Repeat; optional End date. To change future payments end old series and create a new one. Filter register by From/To and Category; Clear filters.",
+        "Set a first date, repeat interval and optional end date. To change future payments, end the old series and create another. Use Filter to narrow entries by account, date or category. View full history includes future entries.",
         "repeat"
       ],
       [
         "Spending Budget",
         "Monthly budget set in Settings. Daily = monthly ÷ days in month; yearly = monthly × 12. Only variable expenses already due count; fixed expenses excluded. Zero budget means not set.",
-        "Save Monthly spending budget in Settings. In Finances choose Day/Month/Year; arrows navigate periods, Current resets. Read spent, percentage, remaining/over budget.",
+        "Save your monthly spending budget in Settings. Open Tracking, then Spending budget under This month. Choose Day, Month or Year and use the arrows to review other periods.",
         "budget"
       ],
       [
         "Selected month and Upcoming payments",
-        "Select month controls planned month summaries. Upcoming payments lists scheduled expenses after today in chosen month. Deducted automatically on dates, not confirmed bank payments.",
-        "Choose month in Select month. Review remaining payment dates, descriptions, amounts and repeat. Update series if schedule changes.",
+        "Coming up previews the next payments this month. Monthly details shows scheduled expenses and Mastercard payments separately for the selected month.",
+        "Open Monthly schedule or expand Monthly details. Choose a month to review payment dates and amounts. Edit the series in View full history if the schedule changes.",
         "payments"
       ],
       [
         "Monthly breakdown",
         "Expands transaction occurrences into daily grid, totals and category breakdown. Future scheduled items may appear.",
-        "Choose breakdown month, category filter and a day to inspect transactions; clear day selection to return to whole month.",
+        "Expand Monthly details. Choose a breakdown month, category and day to inspect transactions. Clear the day selection to see the whole month.",
         "breakdown"
       ],
       [
         "Budget recommendation",
         "Separate from Spending Budget. Essentials: Food, Car Payments, Car Insurance, Gas; discretionary: other expenses. Savings target = planned income × savings percentage. Allowed discretionary = max(0, income − essentials − savings target).",
-        "Set Savings target (%) in Settings. Select month. Compare Recommended and Planned amounts. No income makes recommendation uninformative.",
+        "Set your savings target in Settings. Open Monthly details and choose a month to compare recommended and planned amounts.",
         "recommend"
       ],
       [
         "Financial projections: chart and horizons",
-        "Starts at actual balance today. Adds scheduled future income and estimated paychecks, subtracts scheduled expenses and extra variable estimate. Actual line and Best green, Average blue, Worst red. Dashed divider is today. No inflation/investment returns; hypothetical, not transactions or guarantees.",
-        "Choose 3M/6M/1Y/2Y/5Y/10Y in Financial projections. Compare end balances and graph. Explore projected month shows estimated/scheduled paychecks and expenses. Switch scenario in Monthly projection breakdown to inspect income, expenses, ending balance. Negative worst case triggers warning.",
+        "Forecast starts with total cash less Mastercard debt when accounts are set up. It includes scheduled entries, estimated paychecks and variable expenses. Higher Income is green, Expected Forecast is blue and Lower Income is red. The dashed line marks today.",
+        "Open Forecast and choose 3M, 6M, 1Y, 2Y, 5Y or 10Y. Compare end balances and the graph. Explore projected month shows paychecks and expenses. Switch scenarios in Monthly projection breakdown to inspect income, expenses and ending balances.",
         "forecast"
       ],
       [

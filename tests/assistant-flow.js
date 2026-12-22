@@ -66,7 +66,7 @@
  await send("Compare it");check("170.48");check("Nov");
  await send("Spending this month");
  await send("What about last month?");check("No expenses");
- await send("Show my balances");check("1,392.00");check("142.48");check("1,469.52");fits();
+ await send("Show my balances");check("1,392.00");check("142.48");check("1,612.00");fits();
  await send("Show my budget");check("241.52");
  await send("Upcoming payments");check("140.00");check("100.00");
  step("Across tabs, privacy and local follow-ups");
@@ -151,7 +151,7 @@
  replies.push({mode:"propose",message:"I’ve drafted **Prepare slides** for tomorrow.",entries:[task]});
  await send("Add a task to prepare slides tomorrow");
  ok(calls.length===1&&appChecks===1&&calls[0].includes("thoughtful personal assistant")&&calls[0].includes("Current MyLife tab: Home"),"model guidance");
- ok(!/Parking options|unique-private-test|invisible-secret|142\.48|1,469\.52|Search workspace for parking/.test(calls[0]),"dashboard data leaked");
+ ok(!/Parking options|unique-private-test|invisible-secret|142\.48|1,612\.00|Search workspace for parking/.test(calls[0]),"dashboard data leaked");
  ok(result.querySelector(".mylife-ai-markdown strong")&&controls().length&&ai("SaveSelected")&&!saves,"draft not rendered "+ai("Status").textContent+" "+[!!result.querySelector(".mylife-ai-markdown strong"),controls().length,!!ai("SaveSelected"),saves]+" "+result.textContent.slice(-250));
  fits();await shot("draft");
  const names=JSON.stringify(state.work);
