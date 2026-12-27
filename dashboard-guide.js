@@ -9,6 +9,12 @@ export const tutorialTopics = [
         "metrics"
       ],
       [
+        "Add button",
+        "The + button is on every page. It adds spending, a task, an event or a grade without leaving the page you are on. Income, refunds, card payments and repeating entries use the full form in Finances.",
+        "Press the + button. Choose Spending, Task, Event or Grade. Fill in the details and save. Events go to the Google calendar you pick, or to MyLife only.",
+        "transaction"
+      ],
+      [
         "Coming up",
         "Seven days including today and empty dates; local events and visible Google calendars, not university assessments or a separate task list.",
         "Connect Google Calendar in Calendar if desired. Tick visible calendars. Return to Home to review dates and event times.",

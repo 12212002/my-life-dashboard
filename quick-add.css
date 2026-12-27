@@ -1,0 +1,41 @@
+/* One add button for spending, tasks, events and grades. */
+#quickAdd{position:fixed;z-index:210;right:94px;bottom:calc(22px + env(safe-area-inset-bottom,0px));display:none;align-items:center;gap:8px;min-height:50px;padding:0 20px 0 15px;border-radius:17px;background:#385bde;color:#fff;font-weight:650;box-shadow:0 7px 20px #0b1b3f45}
+body.authenticated #quickAdd{display:flex}
+#quickAdd:hover{background:#274bc9}
+#quickAdd svg{width:22px;height:22px}
+#mylifeAiOpen[hidden]~#quickAdd{right:18px}
+#mylifeAiOpen[aria-expanded="true"]~#quickAdd{visibility:hidden}
+/* Keep the saved message clear of the floating buttons. */
+#toast{bottom:calc(94px + env(safe-area-inset-bottom,0px));z-index:230}
+#quickAddDialog{padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);width:min(460px,calc(100vw - 24px));max-height:90dvh;overflow:auto;box-shadow:0 25px 70px #09193733}
+body.dark #quickAddDialog{color-scheme:dark}
+#quickAddDialog::backdrop{background:#0c1e3866}
+#quickAddDialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#quickAddDialog h2{font-size:20px;margin:0}
+#quickAddDialog [hidden]{display:none!important}
+#quickAddDialog [data-qa-close]{width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+#quickAddDialog form{display:grid;gap:16px;margin:18px 0 0}
+#quickAddDialog label,.qa-label{display:block;font-size:14px;font-weight:600;color:var(--text);margin:0}
+#quickAddDialog :is(input,select){display:block;width:100%;min-width:0;min-height:46px;margin:6px 0 0;font-size:16px;font-weight:400;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px 12px}
+#quickAddDialog input.qa-big{font-size:28px;font-weight:700;min-height:62px}
+.qa-chips{display:flex;flex-wrap:wrap;gap:8px}
+.qa-label+.qa-chips{margin-top:7px}
+.qa-chips button{min-height:44px;padding:8px 13px;border-radius:12px;background:var(--bg);color:var(--text);border:1px solid var(--line);font-size:15px}
+.qa-chips button[aria-pressed="true"]{background:#385bde;border-color:#385bde;color:#fff}
+.qa-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qa-pair>*{min-width:0}
+#quickAddDialog p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+#quickAddDialog p.qa-error{color:var(--red);font-weight:600}
+#quickAddDialog .qa-save{min-height:50px;border-radius:13px;background:#385bde;color:#fff;font-size:16px}
+#quickAddDialog .qa-save:disabled{opacity:.65}
+#quickAddDialog .qa-more{justify-self:center;min-height:44px;background:transparent;color:var(--accent);font-size:14px}
+@media(max-width:760px){
+ /* Sits above the AI button, clear of the To Do view switcher. */
+ #quickAdd,#mylifeAiOpen[hidden]~#quickAdd{right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:54px;height:54px;padding:0;justify-content:center;border-radius:18px}
+ #mylifeAiOpen[hidden]~#quickAdd{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ #quickAdd span{display:none}
+ #toast{right:84px;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ body.authenticated #content:not([data-page="To Do"]):not([data-page="Workspace"]){padding-bottom:130px}
+ #quickAddDialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+}
+@media print{#quickAdd{display:none!important}}

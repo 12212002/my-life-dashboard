@@ -1020,7 +1020,12 @@ const Todo=(()=>{
  }
  // The existing auth gate removes #content on revoke and logout.
  new MutationObserver(()=>{if(user&&(!cloudReady||googleOwner!==user))reset()}).observe($('content'),{childList:true});
- return {clear:reset,beforeRender,mount,shell,complete,classicSave,
+ // Rejects on failure so the caller can keep its form open.
+ async function quickSave(a){
+   if(!allowed()||!root())init();
+   await change('Added task',u=>u.add(a.title,u.fallback(a.status),undefined,a),'','create');
+ }
+ return {clear:reset,beforeRender,mount,shell,complete,classicSave,quickSave,
    changeStatus:(id,s)=>external(()=>change('Change status',u=>u.status(id,s),id,s==='Done'?'complete':'move')),
    deleteTask:id=>external(()=>change('Delete task',u=>u.remove(id),'','',null,true))};
 })();

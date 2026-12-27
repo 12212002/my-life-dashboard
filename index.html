@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css">
+</style><link rel="stylesheet" href="todo.css"><link rel="stylesheet" href="quick-add.css">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1803,7 +1803,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.8.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.9.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1828,6 +1828,8 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
  <p id="aiEligibilityStatus" role="status"></p><button type="button" id="aiEligibilityYes" disabled>Enable AI and continue</button><button type="button" id="aiEligibilityNo" class="secondary">Continue without AI</button>
 </dialog>
 <button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" aria-label="Toggle MyLife AI" aria-controls="mylifeAiDialog" aria-expanded="false" title="MyLife AI" hidden><svg viewBox="0 0 64 68" aria-hidden="true"><defs><linearGradient id="mylifeLauncherGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path class="mylife-ai-launcher-outline" d="M32 3A28 28 0 0 1 50 52L53 63L39 58A28 28 0 1 1 32 3Z" stroke-width="1.5" stroke-linejoin="round"/><path fill="url(#mylifeLauncherGradient)" d="M32 13C34 24 39 29 50 31C39 33 34 38 32 49C30 38 25 33 14 31C25 29 30 24 32 13Z"/></svg></button>
+<button type="button" id="quickAdd" aria-haspopup="dialog" aria-controls="quickAddDialog" aria-label="Add something"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
+<dialog id="quickAddDialog" aria-labelledby="quickAddTitle"></dialog>
 <dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle" aria-modal="false">
   <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2></div>
     <button type="button" id="mylifeAiNew" title="New chat" aria-label="New chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7 M10 12l9-9 3 3-9 9-4 1z"/></svg></button><button type="button" id="mylifeAiMenu" title="Usage, privacy and history" aria-label="Usage, privacy and history" aria-expanded="false" aria-controls="mylifeAiInfo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.5"/></svg></button><button type="button" id="mylifeAiClose" title="Minimize chat" aria-label="Minimize chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
@@ -5919,6 +5921,7 @@ const MyLifeMotion=(()=>{
 <script src="todo-logic.js"></script>
 <script src="todo-files.js"></script>
 <script src="todo.js"></script>
+<script src="quick-add.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -6562,7 +6565,7 @@ function lock(msg,restoring=false){
   closeTransactionHistory();txHistoryFrom=txHistoryTo='';txHistoryCategory='All';$('transactionHistoryDialog')?.replaceChildren();
   $('openDashboardTutorial').hidden=true;
   $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();aiLocalPreferences=[];
-  mylifeAI?.close();
+  mylifeAI?.close();QuickAdd.close();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
   accessOwner=false;accessAdmin=false;accessAiAllowed=false;accessAdminLoad=null;accessFilter='active';accessRoleFilter='all';accessAIFilter='all';$('accessRequestPanel').hidden=true;

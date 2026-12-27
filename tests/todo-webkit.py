@@ -35,8 +35,8 @@ html=html.split('<script src="https://accounts.google.com')[0]
 logo=Path('mylife-sidebar.svg')
 if not logo.exists():logo=Path('../visual/mylife-sidebar.svg')
 html=html.replace('./mylife-sidebar.svg?v=4','data:image/svg+xml;base64,'+base64.b64encode(logo.read_bytes()).decode())
-html=re.sub(r'<link [^>]*href="todo.css">',lambda m:'<style>'+Path('todo.css').read_text()+'</style>',html)
-html=re.sub(r'<script src="(todo[^"]*\.js)"></script>',lambda m:'<script>'+Path(m[1]).read_text()+'</script>',html)
+html=re.sub(r'<link rel="stylesheet" href="((?:todo|quick-add)\.css)">',lambda m:'<style>'+Path(m[1]).read_text()+'</style>',html)
+html=re.sub(r'<script src="((?:todo|quick-add)[^"]*\.js)"></script>',lambda m:'<script>'+Path(m[1]).read_text()+'</script>',html)
 html=html.replace('<head>','''<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
 <script>
 let errors=[],saves=0,net=0,intervals=new Set(),baseTimer=window.setInterval,baseClear=window.clearInterval;
