@@ -62,7 +62,7 @@ const QuickAdd=(()=>{
  }
  function draw(title=''){
   const noForm=kind==='Grade'&&!openGrades().courses.length;
-  box().innerHTML='<header><h2 id="quickAddTitle">Add</h2><button type="button" class="secondary" data-qa-close aria-label="Close">×</button></header>'+
+  box().innerHTML='<header><h2 id="quickAddTitle">Add</h2><button type="button" class="secondary" data-qa-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>'+
    chips('data-qa-kind',kinds.map(k=>[k,k]),kind)+
    '<form novalidate>'+fields[kind]()+'<p class="qa-error" role="alert" hidden></p>'+(noForm?'':'<button type="submit" class="qa-save">Save '+kind.toLowerCase()+'</button>')+
    (kind==='Spending'?'<button type="button" class="qa-more" data-qa-full>Income, refund or repeating? Use the full form</button>':'')+'</form>';

@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css"><link rel="stylesheet" href="quick-add.css">
+</style><link rel="stylesheet" href="todo.css"><link rel="stylesheet" href="quick-add.css"><link rel="stylesheet" href="motion.css">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1881,7 +1881,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.13.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.14.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2832,7 +2832,7 @@ function renderTransactionHistory(keepScroll=false){
    const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
    if(!current||JSON.stringify(current)!==txHistoryEditing.signature){txHistoryEditing=null;renderTransactionHistory(true);notify('Transaction changed. Select it again.');return;}
    const collapse=MyLifeMotion.entry('transactions',current.id,d);
-   state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();collapse();notify('Transaction deleted.');
+   const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed('transactions',current);state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();collapse();offerUndo('Transaction deleted.');
   }
  };
  const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=ev=>{
@@ -5757,13 +5757,14 @@ async function showDelete(key,id){
   const remove=()=>{
     if(!cloudReady||!state[key].includes(item))return;
     const collapse=MyLifeMotion.entry(key,id);
-    if(key==='work'&&state.todo){Promise.resolve(Todo.deleteTask(id)).then(collapse);return;}
+    if(key==='work'&&state.todo){Promise.resolve(Todo.deleteTask(id)).then(()=>{collapse();if(typeof MyLifeMoves!=='undefined'&&!state.work.some(a=>String(a.id)===id))MyLifeMoves.offer('Task deleted.',async()=>{await Todo.undoDelete();MyLifeMoves.arrive(key,id);notify('Restored.');});});return;}
+    const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed(key,item);
     state[key]=state[key].filter(a=>String(a.id)!==id);
     edit=null;
     save();
     render();
     collapse();
-    notify(storageOK?'Entry deleted':'Deleted for this session only — export a backup.')
+    offerUndo(storageOK?'Entry deleted.':'Deleted for this session only — export a backup.')
   };
   if(key==='transactions'&&item.repeat&&item.repeat!=='Once'){
     if(await MyLifeMotion.confirmRemoval('Delete recurring transaction?',item.title+' and every occurrence will be removed.'))remove();
@@ -6136,7 +6137,7 @@ setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if
 /* Display helpers only. No timers run while the dashboard is idle. */
 const MyLifeMotion=(()=>{
   const enabled=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const visible=el=>el?.isConnected&&el.getClientRects().length;
+  const visible=el=>el?.isConnected&&el.getClientRects().length&&(!el.checkVisibility||el.checkVisibility());
   const ease='cubic-bezier(.22,.72,.2,1)';
   const track='<span class="ml-track" aria-hidden="true"></span>';
   function switchKnob(button,on,previous){
@@ -6231,9 +6232,11 @@ const MyLifeMotion=(()=>{
     function add(key,el){
       if(el)result.set(key,{el,value:(el.querySelector('.ml-wheel')||el).textContent});
     }
-    document.querySelectorAll('#financeSummary .metric').forEach(el=>{
+    const seen={};
+    document.querySelectorAll('#content .metric,#content .spending-budget-amount strong').forEach(el=>{
+      if(el.firstElementChild&&!el.querySelector(':scope>.ml-wheel'))return;
       const key=(el.previousElementSibling?.textContent||'').replace(/Mastercard (credit|owed)/,'Mastercard');
-      add('total:'+key,el);
+      seen[key]=(seen[key]||0)+1;add('total:'+key+seen[key],el);
     });
     for(const id of ['txRecentRows','transactionHistoryDialog']){
       const panel=$(id);
@@ -6253,7 +6256,7 @@ const MyLifeMotion=(()=>{
     const oldSwitch=page==='To Do'&&document.querySelector('[data-toggle-completed]');
     const hidden=oldSwitch?oldSwitch.getAttribute('aria-pressed')==='true':undefined;
     const ready=same&&page==='Home'&&document.querySelector('.home-agenda .ml-bone');
-    const finance=same&&page==='Finances'&&enabled()?amounts():null;
+    const finance=same&&enabled()?amounts():null;
     const complete=new Set([...document.querySelectorAll('.ml-done')].map(el=>el.dataset.course));
     return ()=>{
       const button=$('theme'),dark=document.body.classList.contains('dark');
@@ -6392,6 +6395,7 @@ const MyLifeMotion=(()=>{
 <script src="todo-files.js"></script>
 <script src="todo.js"></script>
 <script src="quick-add.js"></script>
+<script src="motion.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";

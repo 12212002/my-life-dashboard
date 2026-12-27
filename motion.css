@@ -1,0 +1,29 @@
+/* Small movements that explain what changed. All of it is off when the device asks for reduced motion. */
+#toast button,.ml-undo button{margin-left:12px;padding:6px 14px;min-height:36px;border-radius:999px;background:#fff;color:#1b2b4b;font-weight:700;font-size:14px;border:0}
+.ml-undo{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:12px;background:#1c2b49;color:#fff;font-size:14px}
+#quickAddDialog [data-qa-close] svg{width:20px;height:20px;display:block;margin:auto;rotate:45deg}
+/* Icon buttons open up to show their name under a mouse or keyboard focus. */
+@media(hover:hover){
+ #content #txRecentRows .bank-actions button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:31px;padding:0 7px}
+ #content #txRecentRows .bank-actions button::after{content:attr(title);max-width:0;overflow:hidden;opacity:0;font-size:13px;font-weight:600}
+ #content #txRecentRows .bank-actions button:is(:hover,:focus-visible)::after{max-width:60px;opacity:1;margin-left:6px}
+}
+/* Dragging a task opens a space where it will land. The space belongs to the card, so it cannot flicker. */
+.td .pile .face.insert{border-top-width:1px;border-top-color:var(--line);translate:none;margin-top:calc(var(--gap,52px) + 6px)}
+.td .pile .face.insert::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:calc(var(--gap,52px) + 6px);border:2px dashed var(--accent);border-radius:9px;box-sizing:border-box;opacity:.55}
+@media(prefers-reduced-motion:no-preference){
+ :where(button,summary,a.button){transition:scale .28s cubic-bezier(.3,1.9,.5,1)}
+ button:not(.ml-hold):not(:disabled):active{scale:.95;transition-duration:.08s}
+ #quickAdd svg{transition:rotate .28s cubic-bezier(.3,1.5,.5,1)}
+ body:has(#quickAddDialog[open]) #quickAdd svg{rotate:45deg}
+ #quickAddDialog[open] [data-qa-close] svg{transition:rotate .32s cubic-bezier(.3,1.5,.5,1)}
+ @starting-style{#quickAddDialog[open] [data-qa-close] svg{rotate:0deg}}
+ #content #txRecentRows .bank-actions button::after{transition:max-width .22s ease-out,opacity .18s,margin .22s}
+ .td .pile .face{transition:margin-top .18s ease-out}
+ /* Folding cards open and close smoothly, and can be reversed halfway. */
+ @supports(interpolate-size:allow-keywords){
+  #content details:not(.tx-filter-dropdown){interpolate-size:allow-keywords}
+  #content details:not(.tx-filter-dropdown)::details-content{height:0;overflow:clip;transition:height .26s cubic-bezier(.22,.72,.2,1),overflow .26s allow-discrete,content-visibility .26s allow-discrete}
+  #content details:not(.tx-filter-dropdown)[open]::details-content{height:auto;overflow:visible}
+ }
+}

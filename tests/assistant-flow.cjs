@@ -15,8 +15,8 @@ function build(mode){
  const source=html.split('<script type="module">')[1].split('const gate=')[1].split('</script>')[0];
  const gate=source.split('try{\n  const app=initializeApp')[0],adapter=source.split('mylifeAI=installMyLifeAI(app,')[1].split(');\n')[0];
  html=html.split('<script src="https://accounts.google.com')[0]
-  .replace(/<link rel="stylesheet" href="((?:todo|quick-add)\.css)">/g,(_,f)=>'<style>'+read(f)+'</style>')
-  .replace(/<script src="((?:todo|quick-add)[^"?]*\.js)[^"]*"><\/script>/g,(_,f)=>'<script>'+read(f)+'</script>')
+  .replace(/<link rel="stylesheet" href="((?:todo|quick-add|motion)\.css)">/g,(_,f)=>'<style>'+read(f)+'</style>')
+  .replace(/<script src="((?:todo|quick-add|motion)[^"?]*\.js)[^"]*"><\/script>/g,(_,f)=>'<script>'+read(f)+'</script>')
   .replace('<head>',()=>'<head>'+setup);
  const ai=read('mylife-ai.js').replace(/^import [^\n]+$/gm,'').replace('export function installMyLifeAI','function installMyLifeAI');
  const guide=read('dashboard-guide.js').replaceAll('export const ','const ');
