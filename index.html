@@ -1816,7 +1816,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.10.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.10.2</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2559,14 +2559,15 @@ let departStatus='unknown';
 function departNotice(){
  if(!accessOwner)return '';
  let title='Smart Depart is inactive',message='',tone='',action='';
- if(departStatus==='disconnected'||(!googlePersistent&&!calendarPreference()?.enabled)){
+ const verified=sdMaster.owner===googleOwner&&sdMaster.connected===true;
+ if(departStatus==='disconnected'||(!verified&&!googlePersistent&&!calendarPreference()?.enabled)){
    message='Google Calendar is disconnected. Connect it for automatic trip planning.';
    if(page!=='Calendar')action='<button type="button" data-go="Calendar">Open Calendar</button>';
  }else if(departStatus==='stopped'){
    message='Automatic trip planning is switched off. Manual directions are available.';
- }else if(!googlePersistent||departStatus==='unknown'||Date.now()>=googleExpiry){
+ }else if(departStatus==='unknown'||(!verified&&(!googlePersistent||Date.now()>=googleExpiry))){
    title='Smart Depart status unverified';tone='info';
-   message='Sync Google Calendar to check your connection.';
+   message='Open Smart Depart and select Check status to verify automatic trip planning.';
  }else if(departStatus==='watching'){
    title='Smart Depart is connected';tone='ready';
    message='Monitoring was on at the last connection check. Traffic checks are planned 90 and 10 minutes before departure.';
@@ -3446,7 +3447,9 @@ function acceptCalendarToken(data){
   if(typeof data.accessToken!=='string'||!data.accessToken||!Number.isFinite(Number(data.expiresIn))||Number(data.expiresIn)<=60)throw Error('Invalid calendar token response.');
   googleToken=data.accessToken;googleExpiry=Date.now()+Number(data.expiresIn)*1000-15000;googlePersistent=true;
   googleForget();rememberCalendar(true);
-  updateDepartNotice(['watching','waiting','unknown'].includes(data.smartDepart)?data.smartDepart:'paused');
+  const status=data.smartDepart==='unknown'&&sdMaster.owner===googleOwner&&sdMaster.connected
+   ?(sdMaster.requested?sdMaster.smartDepart:'stopped'):data.smartDepart;
+  updateDepartNotice(['watching','waiting','unknown','stopped'].includes(status)?status:'paused');
 }
 async function googleRenew(force=false){
   if(!googlePersistent||!CALENDAR_BACKEND_ENABLED)throw Error('Reconnect Google Calendar for persistent authorization.');
@@ -4410,17 +4413,25 @@ function sdSwitchHTML(){
  const state=sdMaster.owner===googleOwner?sdMaster:{};
  const known=typeof state.requested==='boolean';
  const pending=(state.pending||[]).map(k=>({timer:'planning timer',queue:'task queue',watches:'Calendar notifications'})[k]).filter(Boolean);
- const label=!known?'Check status to verify the server':state.requested?(state.enabled?'Monitoring on':'Monitoring paused'):state.ready===false?'Off · Server locked':'Off';
- const start=known&&!state.requested&&state.connected&&state.ready&&!pending.length;
- return card('Smart Depart kill switch',
-  '<strong role="status" data-master-label>'+esc(label)+'</strong>'+
-  '<p class="muted">Stop automatic Calendar checks, traffic lookups and departure alerts on all devices. Manual Calendar sync stays available.</p>'+
-  '<div class="actions"><button type="button" class="depart-stop" data-depart-stop>Stop Smart Depart</button>'+
-  '<button type="button" class="secondary" data-master-check>Check status</button>'+
-  (start?'<button type="button" data-depart-start>Start Smart Depart</button>':'')+'</div>'+
-  (pending.length?'<p role="alert">New work is blocked. Could not verify shutdown of '+esc(pending.join(', '))+'. Press Stop again to retry cleanup.</p>':'')+
+ const on=known&&state.requested;
+ const canStart=known&&!on&&state.connected&&state.ready&&state.protocol==='owner-switch-v1'&&!pending.length;
+ const label=!known?'Status not checked':on?(state.enabled?'On':'On · Monitoring paused'):'Off';
+ const help=!known?'Check status once to use the switch. You can always press Stop.':
+   on?'Switch off to stop automatic Calendar checks, traffic lookups and departure alerts on all devices.':
+   pending.length?'New automatic work is blocked.':state.busy?'The switch is updating. Check again shortly.':
+   state.connected===false?'Connect Google Calendar first, then check status again.':
+   canStart?'Automatic checks are off on all devices. Turning this on will ask for confirmation.':
+   state.ready===false?'Server safety controls are off. Automatic checks are blocked.':'Check status again to verify setup.';
+ return card('Smart Depart',
+  '<div class="sd-master-row"><strong role="status" data-master-label>'+label+'</strong>'+
+  '<button type="button" role="switch" class="sd-ios" aria-label="Automatic Smart Depart on all devices" aria-checked="'+!!on+'" '+
+  (on?'data-depart-toggle-off':canStart?'data-depart-start':'disabled')+'><span aria-hidden="true" class="sd-track"></span></button></div>'+
+  '<p class="muted">'+help+'</p>'+
+  '<div class="actions"><button type="button" class="secondary" data-master-check>Check status</button>'+
+  '<button type="button" class="depart-stop" data-depart-stop>'+(pending.length?'Retry stop':'Stop Smart Depart')+'</button></div>'+
+  (pending.length?'<p role="alert">Could not verify shutdown of '+esc(pending.join(', '))+'. Retry to finish cleanup.</p>':'')+
   (state.error?'<p role="alert">'+esc(state.error)+'</p>':'')+
-  '<p class="muted">Requests already running may finish.</p>');
+  '<p class="muted">Manual sync stays available. Requests already running may finish.</p>');
 }
 function paintDepartSwitch(){
  const panel=document.querySelector('[data-depart-switch]');
@@ -4428,12 +4439,14 @@ function paintDepartSwitch(){
 }
 async function sdSwitch(value){
  if(!cloudReady||!accessOwner||!googleOwner)return;
+ if(value===true&&(sdMaster.owner!==googleOwner||sdMaster.requested!==false||
+   sdMaster.protocol!=='owner-switch-v1'||!sdMaster.ready||!sdMaster.connected||sdMaster.pending?.length))return;
  const owner=googleOwner,serial=++sdSwitchSerial,writing=typeof value==='boolean';
  const label=document.querySelector('[data-master-label]');
  if(label)label.textContent=value===false?'Stopping…':value===true?'Starting…':'Checking…';
  try{
   const state=await calendarBackend(writing?'setSmartDepartMaster':'getSmartDepartMaster',
-   writing?{enabled:value,...(value?{version:sdMaster.version}:{})}:{});
+   writing?{enabled:value,...(value?{version:sdMaster.version,confirmStart:sdMaster.protocol}:{})}:{});
   if(serial!==sdSwitchSerial||owner!==googleOwner||!accessOwner)return;
   if(typeof state.requested!=='boolean'||typeof state.enabled!=='boolean'||!state.version||
     (writing&&state.requested!==value))throw Error('Unexpected switch response.');
@@ -4442,7 +4455,7 @@ async function sdSwitch(value){
   if(writing)try{localStorage.setItem('mylife.master.changed',JSON.stringify({owner,stopped:!value,at:Date.now()}));}catch{}
  }catch(e){
   if(serial!==sdSwitchSerial||owner!==googleOwner)return;
-  sdMaster={owner,error:(value===false?'Shutdown unconfirmed. Retry Stop. ':'Could not verify status. ')+String(e.message||e).slice(0,150)};
+  sdMaster={owner,error:(value===false?'Shutdown unconfirmed. Retry Stop. ':value===true?'Check status before trying again. ':'Could not verify status. ')+String(e.message||e).slice(0,150)};
   if(departStatus!=='disconnected')updateDepartNotice('unknown');
  }
  paintDepartSwitch();
@@ -4452,13 +4465,21 @@ window.addEventListener('storage',e=>{
  let data;try{data=JSON.parse(e.newValue);}catch{return;}
  if(!data||data.owner!==googleOwner)return;
  ++sdSwitchSerial;sdMaster={owner:null};paintDepartSwitch();
- if(departStatus!=='disconnected')updateDepartNotice(data.stopped?'paused':'unknown');
+ if(departStatus!=='disconnected')updateDepartNotice(data.stopped?'stopped':'unknown');
 });
 function sdSwitchBind(root){
  const stop=root.querySelector('[data-depart-stop]'),check=root.querySelector('[data-master-check]'),start=root.querySelector('[data-depart-start]'),usage=root.querySelector('[data-master-usage]');
- if(check)check.onclick=()=>{check.disabled=true;return sdSwitch();};
- if(stop)stop.onclick=()=>{stop.disabled=true;if(check)check.disabled=true;if(start)start.disabled=true;return sdSwitch(false);};
- if(start)start.onclick=()=>{if(confirm('Start automatic Smart Depart requests on all devices?')){start.disabled=true;check.disabled=true;return sdSwitch(true);}};
+ const toggleOff=root.querySelector('[data-depart-toggle-off]');
+ if(check)check.onclick=()=>{check.disabled=true;if(start)start.disabled=true;return sdSwitch();};
+ if(stop)stop.onclick=()=>{
+   stop.disabled=true;if(check)check.disabled=true;if(start)start.disabled=true;if(toggleOff)toggleOff.disabled=true;
+   return sdSwitch(false);
+ };
+ if(toggleOff)toggleOff.onclick=()=>stop.click();
+ if(start)start.onclick=()=>{
+   if(!confirm('Turn on Smart Depart for all devices? This starts automatic Calendar and traffic requests using your saved settings.'))return;
+   start.disabled=true;check.disabled=true;return sdSwitch(true);
+ };
  if(usage)usage.onclick=async()=>{
    const out=root.querySelector('[data-master-result]');usage.disabled=true;
    try{const u=await sdRefreshUsage();out.textContent=Number.isSafeInteger(u.firestore?.reads)?'Backend today (Pacific): '+u.firestore.reads.toLocaleString()+' reads, '+u.firestore.writes.toLocaleString()+' writes, '+u.firestore.deletes.toLocaleString()+' deletes. '+u.firestore.message:'Firestore reads unavailable. Check Cloud Monitoring access and recent data.';}

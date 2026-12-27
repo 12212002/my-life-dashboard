@@ -39,8 +39,31 @@
  ok(actions.length===1&&actions[0].data.enabled===false,"stop sent once");
  ok(q("[data-master-label]").textContent==="Off","stop confirmed");
  q("[data-master-check]").click();await wait(100);
- ok(q("[data-master-label]").textContent.includes("Server locked")&&!q("[data-depart-start]"),"deployment lock");
- ok(actions.length===2,"no status polling");check("is inactive");fit();await shot("locked");
+ ok(q("[data-master-label]").textContent==="Off"&&!q("[data-depart-start]"),"server safety stop");
+ ok(actions.length===2,"no status polling");check("is inactive");fit();
+ const toggle=()=>q("[data-depart-switch] [role=switch]");
+ let active=false,version="v1";
+ calendarBackend=async(action,data)=>{
+   actions.push({action,data});
+   if(action==="setSmartDepartMaster"){
+     if(data.enabled)ok(data.confirmStart==="owner-switch-v1"&&data.version===version,"fresh confirmation");
+     active=data.enabled;version+="x";
+   }
+   return {requested:active,enabled:active,version,ready:true,connected:true,pending:[],protocol:"owner-switch-v1",smartDepart:active?"watching":"stopped"};
+ };
+ q("[data-master-check]").click();await wait(100);
+ ok(toggle().getAttribute("aria-checked")==="false"&&!toggle().disabled,"available and off");
+ ok(actions.length===3,"only one manual read");fit();await shot("off");
+ window.confirm=()=>false;toggle().click();await wait(70);ok(!active&&actions.length===3,"cancel start");
+ window.confirm=()=>true;toggle().click();await wait(100);
+ ok(toggle().getAttribute("aria-checked")==="true"&&active&&actions.length===4,"one explicit start");
+ check("90 and 10 minutes before departure");fit();await shot("on");
+ toggle().click();await wait(100);
+ ok(!active&&actions.length===5&&toggle().getAttribute("aria-checked")==="false","one click shutdown");
+ check("is inactive");await wait(350);ok(actions.length===5,"off stays idle");
+ calendarBackend=async()=>({requested:false,enabled:false,version:"x",connected:false,ready:true,protocol:"owner-switch-v1"});
+ q("[data-master-check]").click();await wait(90);
+ ok(toggle().disabled&&!q("[data-depart-start]"),"disconnected switch");check("disconnected");
  calendarBackend=async()=>({requested:false,enabled:false,version:"x",pending:["timer","queue"]});
  q("[data-depart-stop]").click();await wait(80);
  ok(q("[data-depart-switch]").textContent.includes("task queue"),"unverified cleanup shown");
