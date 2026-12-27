@@ -391,4 +391,25 @@ window.onload=loadSavedData;
 
 
 document.addEventListener('keydown',e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key.toLowerCase()==='i'){try{window.parent.dashboardWorkspace?.openAIShortcut(window,e);}catch{}}},true);
+</script><script>
+// The page highlight slides to the tab you pick, and its tools come in from that side. Nothing is saved here.
+document.addEventListener('click',e=>{
+ const tab=e.target.closest?.('.tab-button[data-tab]'),old=tabsEl.querySelector('.tab-button.active');
+ if(!tab||!old||tab===old||editing||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const from=(old.querySelector('.tab-pill')||old).getBoundingClientRect(),list=()=>[...tabsEl.querySelectorAll('.tab-button')],was=list().indexOf(old),id=tab.dataset.tab;
+ requestAnimationFrame(()=>{
+  const now=tabsEl.querySelector('.tab-button.active');if(now?.dataset.tab!==id)return;
+  const to=now.getBoundingClientRect(),style=getComputedStyle(now),pill=document.createElement('span'),keep=now.getAttribute('style');
+  pill.className='tab-pill';pill.setAttribute('aria-hidden','true');
+  pill.style.cssText='position:absolute;inset:0;z-index:-1;transform-origin:0 0;pointer-events:none;border-radius:'+style.borderRadius+';background:'+style.backgroundColor;
+  Object.assign(now.style,{position:'relative',isolation:'isolate',zIndex:'1'});now.style.setProperty('background','transparent','important');now.prepend(pill);
+  const timing={duration:260,easing:'cubic-bezier(.22,.72,.2,1)'};
+  const a=pill.animate([{transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+from.width/to.width+','+from.height/to.height+')'},{transform:'none'}],timing);
+  a.onfinish=a.oncancel=()=>{pill.remove();if(keep===null)now.removeAttribute('style');else now.setAttribute('style',keep)};
+  const area=board();if(!area)return;
+  area.parentElement.style.overflowX='clip';
+  const b=area.animate([{transform:'translateX('+(list().indexOf(now)>was?36:-36)+'px)',opacity:.25},{transform:'none',opacity:1}],timing);
+  b.onfinish=b.oncancel=()=>{if(area.parentElement)area.parentElement.style.overflowX=''};
+ });
+},true);
 </script></body></html>

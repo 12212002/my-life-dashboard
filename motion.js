@@ -14,9 +14,11 @@ const MyLifeMoves=(()=>{
   ['#quickAddDialog>.qa-chips',()=>all('#quickAddDialog form')],
   // Filtering moves the cards themselves, so only the highlight slides here.
   ['#td .sb-cats',()=>[]],
-  ['#td .sb-tabs',()=>all('#td .sb-grid')]
+  ['#content .row:has(>[data-cal-view])',()=>all('#content .cal-scroll>*')],
+  ['#td .sb-tabs',()=>all('#td .sb-grid')],
+  ['#correctionDialog .correction-modes',g=>all('#correctionForm [data-fields]>*').filter(x=>x!==g)]
  ];
- const chosen=g=>g.querySelector(':scope>.active,:scope>[aria-pressed="true"]');
+ const chosen=g=>g.querySelector(':scope>.active,:scope>[aria-pressed="true"],:scope>[data-cal-view]:not(.secondary)');
  const place=(el,g)=>{const a=el.getBoundingClientRect(),b=g.getBoundingClientRect();return {x:a.left-b.left+g.scrollLeft,y:a.top-b.top+g.scrollTop,w:a.width,h:a.height};};
  function tabs(){
   return groups.map(([q])=>{
@@ -73,14 +75,38 @@ const MyLifeMoves=(()=>{
   budgetShift:()=>all('#spendingBudgetCard>:not(.spending-budget-head)'),
   breakdownShift:()=>all('#monthlyBreakdownCard>:not(.breakdown-head)')
  };
+ // Entries that stay on screen travel to their new place when a list is filtered, and new ones fade in.
+ const rowKey=x=>x.querySelector('[data-delete]').dataset.delete;
+ const entries=()=>all('#content :is(tr,.task-card):has([data-delete])').filter(shown);
+ function filtering(){
+  const was=new Map(entries().map(x=>[rowKey(x),x.getBoundingClientRect()])),where=page;
+  return ()=>{
+   if(page!==where)return;
+   for(const x of entries()){
+    const a=was.get(rowKey(x)),b=x.getBoundingClientRect();if(b.top>innerHeight)continue;
+    if(!a)x.animate([{opacity:0},{opacity:1}],{duration:240,easing:ease,id:'ml-row'});
+    else if(Math.abs(a.top-b.top)>1)x.animate([{translate:'0 '+(a.top-b.top)+'px'},{translate:'0 0'}],{duration:280,easing:ease,id:'ml-row'});
+   }
+  };
+ }
+ document.addEventListener('change',e=>{
+  if(!cloudReady||!on()||!e.target.matches?.('#content select,#content input[type=date]')||e.target.closest('form[data-form],#td'))return;
+  const settle=filtering();requestAnimationFrame(()=>cloudReady&&settle());
+ },true);
  document.addEventListener('click',e=>{
   const b=e.target.closest?.('button,a,[data-go]');if(!b||!cloudReady||!on())return;
   const old=tabs(),open=new Set(all('dialog[open]')),from=(b.closest('tr')||b).getBoundingClientRect();
   const step=Object.keys(stepped).find(k=>['1','-1'].includes(b.dataset[k])),dir=Number(b.dataset[step]);
+  // The task calendar, timeline and planner have their own arrows, and Today can go either way.
+  const plan=b.closest('#td')&&['Previous','Next'].includes(b.title)?b.title==='Next'?1:-1:0,day=b.dataset.cal==='today'?calAnchor:'';
+  const settle=b.matches('[data-tx-filter],[data-clear-tx],[data-clear-work],[data-clear-links]')?filtering():null;
   requestAnimationFrame(()=>{
    if(!cloudReady)return;
    moveTabs(old);
    if(step)slide(stepped[step](),dir);
+   if(plan)slide(all('#td :is(.days,.timeline,.plan)'),plan);
+   if(day&&calAnchor!==day)slide(stepped.cal(),calAnchor>day?1:-1);
+   settle?.();
    for(const d of all('dialog[open]'))if(!open.has(d))grow(d,from);
   });
  },true);

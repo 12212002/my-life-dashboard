@@ -1881,7 +1881,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.15.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.16.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -5481,7 +5481,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.6.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.16.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6238,6 +6238,7 @@ const MyLifeMotion=(()=>{
       const key=(el.previousElementSibling?.textContent||'').replace(/Mastercard (credit|owed)/,'Mastercard');
       seen[key]=(seen[key]||0)+1;add('total:'+key+seen[key],el);
     });
+    document.querySelectorAll('#content [data-edit^="courses:"]').forEach(b=>[...b.closest('tr')?.cells||[]].slice(1,4).forEach((el,i)=>add('course:'+i+b.dataset.edit,el)));
     for(const id of ['txRecentRows','transactionHistoryDialog']){
       const panel=$(id);
       if(!panel||panel.open===false)continue;
@@ -6387,7 +6388,8 @@ const MyLifeMotion=(()=>{
     });
   }
 
-  return {theme,refreshTheme,menu,before,removal,entry,confirmRemoval,newAmount};
+  const count=(el,from)=>{if(enabled())roll(el,from)};
+  return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
 <script src="todo-model.js"></script>

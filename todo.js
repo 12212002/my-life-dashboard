@@ -147,7 +147,12 @@ const Todo=(()=>{
  }
  function complete(id,button){
    button.disabled=true;
-   return external(()=>change('Completed task',u=>u.status(id,'Done'),id,'complete'));
+   const from=state.work.find(a=>String(a.id)===String(id))?.status||'To do';
+   return external(async()=>{
+     await change('Completed task',u=>u.status(id,'Done'),id,'complete');
+     const now=state.work.find(a=>String(a.id)===String(id));
+     if(now?.status==='Done'&&typeof MyLifeMoves!=='undefined')MyLifeMoves.offer('Task completed.',async()=>{await external(()=>change('Moved task',u=>u.status(id,from),id,'move'));notify('Task reopened.')});
+   });
  }
  function classicSave(a,id){
    return external(async()=>{
@@ -216,6 +221,7 @@ const Todo=(()=>{
    capture();callbacks=[];
    const focus=document.activeElement?.closest('[data-card]')?.dataset.card;
    el.classList.toggle('classic',p.view==='Classic');el.classList.toggle('simple',p.view==='Simple');
+   const counts=()=>new Map([...el.querySelectorAll('[data-count]')].map(x=>[x.dataset.count,x])),was=new Map([...counts()].map(([k,x])=>[k,x.getAttribute('data-n')]));
    const settle=typeof MyLifeMoves==='undefined'?()=>{}:MyLifeMoves.cards(el);TodoFiles.cleanup();el.innerHTML=layout();wire(el);TodoFiles.render(el,user);
    el.querySelectorAll('[data-scroll]').forEach(x=>{const a=scroll[x.dataset.scroll];if(a){x.scrollLeft=a[0];x.scrollTop=a[1]}});
    el.querySelectorAll('.composer textarea').forEach(x=>{x.value=scroll['draft-'+x.name]||'';if(x.value)x.parentNode.hidden=false});
@@ -223,6 +229,7 @@ const Todo=(()=>{
    const grid=el.querySelector('.plan');
    if(grid&&!scroll.planner)grid.scrollTop=7*88;
    bindDrag(el);remember();settle();
+   for(const [k,x] of counts())MyLifeMotion.count(x,was.get(k));
  }
  function view(v){
    const full=v==='Classic'||p.view==='Classic';p.view=v;p.panels=['Board'];p.saved='';selected=[];remember();
@@ -291,10 +298,10 @@ const Todo=(()=>{
    const week=shiftDay(d.day,6),group=a=>!a.date?'Later':a.date<d.day?'Overdue':a.date===d.day?'Today':a.date<=week?'This week':'Later';
    const grouped=['Overdue','Today','This week','Later'].map(g=>{const x=todo.filter(a=>group(a)===g);return x.length?'<h3 class="sb-group">'+g+'</h3>'+x.map(simpleCard).join(''):''}).join('');
    const empty=s=>'<p class="sb-empty">'+s+'</p>',add=s=>btn('+ Add a task',()=>taskForm('',s),'sb-add','Add a task to '+stageName[s]);
-   const lane=(s,n,body,extra='')=>`<section class="sb-lane${now===s?' sb-now':''}" data-simple="${s}" aria-label="${stageName[s]}"><h2><span>${stageName[s]}</span><span>${n}</span>${extra}</h2>${body}</section>`;
+   const lane=(s,n,body,extra='')=>`<section class="sb-lane${now===s?' sb-now':''}" data-simple="${s}" aria-label="${stageName[s]}"><h2><span>${stageName[s]}</span><span data-count="${s}" data-n="${n}">${n}</span>${extra}</h2>${body}</section>`;
    const open=p.doneOpen||mobile,limit=p.doneAll?done.length:10;
    const doneLane=open?lane('Done',done.length,(done.slice(0,limit).map(simpleCard).join('')||empty('Nothing finished yet.'))+(done.length>limit?btn('Show '+(done.length-limit)+' more',()=>{p.doneAll=true;paint()},'sb-add'):''),mobile?'':btn('Hide',()=>{p.doneOpen=p.doneAll=false;paint()},'sb-hide','Hide finished tasks')):
-     `<div class="sb-strip" data-simple="Done">${btn('<span class="sb-tick" aria-hidden="true">✓</span><strong>Done</strong><span>'+done.length+'</span>',()=>{p.doneOpen=true;paint()},'','Show '+done.length+' finished tasks',true)}</div>`;
+     `<div class="sb-strip" data-simple="Done">${btn('<span class="sb-tick" aria-hidden="true">✓</span><strong>Done</strong><span data-count="Done" data-n="'+done.length+'">'+done.length+'</span>',()=>{p.doneOpen=true;paint()},'','Show '+done.length+' finished tasks',true)}</div>`;
    const pick=(items,value,set,label,cls)=>`<div class="sb-seg ${cls}" role="group" aria-label="${label}">${items.map(([k,n])=>`<button type="button" aria-pressed="${k===value}"${hook(()=>{set(k);paint()})}>${n}</button>`).join('')}</div>`;
    const count=alerts().length;
    return `<div class="sb-top">${pick([['All','All'],['School','School'],['Work','Work'],['Personal','Personal']],p.cat||'All',k=>p.cat=k,'Show tasks from','sb-cats')}<span class="sb-bell"${count?'':' hidden'}>${btn('Reminders <span data-bell>'+(count||'')+'</span>',notifications,'','Reminders',true)}</span>${btn('•••',moreMenu,'sb-more','More tools')}</div>${message()}
@@ -941,7 +948,7 @@ const Todo=(()=>{
      drag={id:src.closest('[data-card]')?.dataset.card,edge:src.dataset.edge,block:src.dataset.block,list:src.dataset.list,rev:version};
      e.dataTransfer.setData('text/plain','MyLife card');e.dataTransfer.effectAllowed='move';
      if(src.matches('.face,.sb-card,[data-list]'))src.classList.add('ml-lift');
-     el.style.setProperty('--gap',(src.matches('.face')?src.offsetHeight:52)+'px');
+     el.style.setProperty('--gap',(src.matches('.face,.sb-card')?src.offsetHeight:52)+'px');
    };
    el.ondragend=()=>{drag=null;lower();clear()};
    el.ondragover=e=>{
