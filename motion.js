@@ -11,7 +11,10 @@ const MyLifeMoves=(()=>{
   ['#transactionHistoryDialog .tx-history-tabs',()=>all('#transactionHistoryDialog .tx-history-scroll>*')],
   ['#content .spending-period',()=>all('#spendingBudgetCard>:not(.spending-budget-head)')],
   ['#content .bank-nav>div',g=>all('#content>*').filter(x=>!x.contains(g))],
-  ['#quickAddDialog>.qa-chips',()=>all('#quickAddDialog form')]
+  ['#quickAddDialog>.qa-chips',()=>all('#quickAddDialog form')],
+  // Filtering moves the cards themselves, so only the highlight slides here.
+  ['#td .sb-cats',()=>[]],
+  ['#td .sb-tabs',()=>all('#td .sb-grid')]
  ];
  const chosen=g=>g.querySelector(':scope>.active,:scope>[aria-pressed="true"]');
  const place=(el,g)=>{const a=el.getBoundingClientRect(),b=g.getBoundingClientRect();return {x:a.left-b.left+g.scrollLeft,y:a.top-b.top+g.scrollTop,w:a.width,h:a.height};};
@@ -32,8 +35,13 @@ const MyLifeMoves=(()=>{
  }
  function moveTabs(old){
   groups.forEach(([q,content],n)=>{
-   const g=document.querySelector(q),b=g&&chosen(g),from=old[n];if(!from||!shown(b)||b.textContent===from.label)return;
-   const to=place(b,g),style=getComputedStyle(b),pill=document.createElement('span');
+   const g=document.querySelector(q),b=g&&chosen(g),from=old[n];if(!from||!shown(b)||b.textContent===from.label||g.matches('.sb-tabs')&&[...g.children].indexOf(b)===from.i)return;
+   movePill(b,from,place(b,g));
+   slide(content(g),[...g.children].indexOf(b)>from.i?1:-1);
+  });
+ }
+ function movePill(b,from,to){
+   const style=getComputedStyle(b),pill=document.createElement('span');
    b.querySelector(':scope>.ml-pill')?.remove();
    pill.className='ml-pill';pill.setAttribute('aria-hidden','true');
    Object.assign(pill.style,{position:'absolute',inset:'0',zIndex:'-1',background:style.backgroundColor,borderRadius:style.borderRadius,transformOrigin:'0 0',pointerEvents:'none'});
@@ -42,9 +50,16 @@ const MyLifeMoves=(()=>{
    b.prepend(pill);
    const a=pill.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+from.w/to.w+','+from.h/to.h+')'},{transform:'none'}],{duration:260,easing:ease});
    a.onfinish=a.oncancel=()=>{pill.remove();[b.style.position,b.style.isolation,b.style.background,b.style.zIndex]=keep;};
-   slide(content(g),[...g.children].indexOf(b)>from.i?1:-1);
-  });
  }
+ // Choices in the task form slide the same way.
+ const picked=new WeakMap();
+ document.addEventListener('change',e=>{
+  const g=e.target.closest?.('.sb-pick>div');if(!g)return;
+  const inputs=all('input',g),was=picked.get(g)??inputs.findIndex(x=>x.defaultChecked),now=inputs.indexOf(e.target);picked.set(g,now);
+  if(!on()||was<0||was===now)return;
+  const old=inputs[was].nextElementSibling,b=e.target.nextElementSibling;
+  movePill(b,place(old.querySelector(':scope>.ml-pill')||old,g),place(b,g));
+ });
  // A dialog grows out of the row or button that opened it.
  function grow(dialog,from){
   if(dialog.id==='mylifeAiDialog'||!shown(dialog)||!from.width||dialog.getAnimations().length)return;
@@ -72,10 +87,12 @@ const MyLifeMoves=(()=>{
  // Task cards travel to their new place after sorting, filtering or dropping.
  function cards(root){
   if(!root||!on())return ()=>{};
-  const was=new Map(all('.pile>.face[data-card],.sb-lane>.sb-card[data-card]',root).map(x=>[x.dataset.card,x.getBoundingClientRect()]));
+  const was=new Map(all('.pile>.face[data-card],.sb-lane>.sb-card[data-card]',root).filter(shown).map(x=>[x.dataset.card,x.getBoundingClientRect()]));
   return ()=>{
    for(const x of was.size?all('.pile>.face[data-card],.sb-lane>.sb-card[data-card]',root):[]){
-    const a=was.get(x.dataset.card),b=x.getBoundingClientRect();if(!a||b.top>innerHeight&&a.top>innerHeight)continue;
+    const a=was.get(x.dataset.card),b=x.getBoundingClientRect();
+    if(!a&&shown(x)&&x.matches('.sb-card'))x.animate([{opacity:0,scale:.97},{opacity:1,scale:1}],{duration:220,easing:ease});
+    if(!a||!shown(x)||b.top>innerHeight&&a.top>innerHeight)continue;
     const dx=a.left-b.left,dy=a.top-b.top;
     if(Math.abs(dx)+Math.abs(dy)>1)x.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:280,easing:ease});
    }
