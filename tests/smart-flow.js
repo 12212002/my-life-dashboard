@@ -10,13 +10,14 @@
  googleOwner="fixture";cloudReady=true;accessOwner=true;cloudSave=async()=>{saves++};state.theme=mode;state.aiConsent=true;
  document.body.classList.add("authenticated");$("authGate").hidden=true;
  $("authGate").classList.remove("restoring-session");$("cloudStatus").textContent="Offline preview";
- await wait(100);go("Smart Depart");await wait(550);fit();
+ await wait(100);const settingsTab=()=>q("[data-depart-tab=Settings]").click();
+ calendarBackend=async()=>({state:"off",trips:[]});go("Smart Depart");settingsTab();await wait(550);fit();
  check("Smart Depart is inactive");check("Google Calendar is disconnected");
  ok(banner().getAttribute("role")==="status"&&banner().querySelector("svg"),"warning icon");
  ok(q("#directionsOnce"),"manual directions");await shot("warning");
  banner().querySelector("button").click();await wait(450);ok(page==="Calendar","Open calendar");check("is inactive");fit();
  go("Home");await wait(450);check("is inactive");fit();
- rememberCalendar(true);go("Smart Depart");await wait(450);check("status unverified");
+ rememberCalendar(true);go("Smart Depart");settingsTab();await wait(450);check("status unverified");
  const accept=smartDepart=>acceptCalendarToken({accessToken:"fake",expiresIn:3600,smartDepart});
  accept();check("paused");fit();await shot("paused");
  accept("waiting");check("is connecting");

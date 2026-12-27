@@ -12,12 +12,12 @@ async function run(browser,name,width,height,theme){
  await page.evaluate(theme=>{
   googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];window.toasts=[];
   window.server={enabled:false,origin:'1 Main St',bufferMinutes:10,notificationsEnabled:false,calendarIds:['me@example.com','gone'],calendarOutput:{enabled:false,calendarId:'out'}};
-  calendarBackend=async(action,data)=>{calls.push({action,...data});if(window.fail)throw Error(window.fail);
+  calendarBackend=async(action,data)=>{if(action==='getSmartDepartTrips')return {state:'off',trips:[]};calls.push({action,...data});if(window.fail)throw Error(window.fail);
    if(action==='getSmartDepartSettings')return structuredClone(server);
    if(action==='saveSmartDepartSettings'){Object.assign(server,data.settings);return {saved:true,scheduled:window.live?2:0};}
    return {sent:true};};
   googleCalendars=[{id:'me@example.com',summary:'My calendar',primary:true},{id:'w',summary:'Work <b>'},{id:'out',summary:'Departures'},{id:'x',summary:'Smart Depart'}];
-  document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();go('Smart Depart');
+  document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();go('Smart Depart');sdTab='Settings';render();calls.length=0;
  },theme);
  await page.waitForTimeout(600);
  const get=(f,a)=>page.evaluate(f,a),box=page.locator('.depart-setup'),save=()=>box.locator('[type=submit]').click(),status=()=>box.locator('[data-depart-setup-status]').innerText();
