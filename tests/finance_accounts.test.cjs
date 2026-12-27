@@ -225,9 +225,9 @@ test('the local assistant reads cash separately from the card and rejects incomp
   run(html.slice(html.indexOf('function aiIsFinalExam('),html.indexOf('function aiContextValidate(')));
   run("cloudReady=true;accessOwner=true;state.aiConsent=true");
   const result=await run("aiReadDashboard([{domain:'finance',metric:'balance'}])");
-  assert.match(result,/Savings \$950\.00/);
-  assert.match(result,/Mastercard owed \$110\.00/);
-  assert.match(result,/Total cash \$1,150\.00/);
+  assert.match(result,/Savings \| \$950\.00/);
+  assert.match(result,/Mastercard owed \| \$110\.00/);
+  assert.match(result,/Total cash\*\* \| \*\*\$1,150\.00/);
   assert.throws(()=>run("aiValidate({kind:'edit',section:'transactions',target:{title:'Shop'},changes:{type:'Income',category:'Paycheck'}})"),/valid payment/);
 });
 

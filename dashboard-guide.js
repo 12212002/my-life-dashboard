@@ -296,7 +296,7 @@ export const tutorialTopics = [
       ],
       [
         "Help questions and action requests",
-        "Use the suggestions for quick answers from saved dashboard information. Try Plan my day, Show my balances or Show checklists. Ask for a draft to create or update supported records and Workspace tools. Deleting a single task or calendar event requires separate approval. The assistant cannot change access, security or code.",
+        "Text it the way you would text a friend, with slang, typos or several requests at once, such as “spent 12 on lunch n remind me to call mom tmrw”. Use the suggestions for quick answers from saved dashboard information. Try Plan my day, Show my balances or Show checklists. Ask for a draft to create or update supported records and Workspace tools. Deleting a single task or calendar event requires separate approval. The assistant cannot change access, security or code.",
         "Ask a follow-up such as “What about last month?” after checking spending. Use Copy to copy a reply. To block new messages and files from going to Gemini, open the three dots and select Only answer on this device.",
         "aihelp"
       ],

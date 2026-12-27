@@ -1803,7 +1803,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.9.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.10.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1834,7 +1834,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
   <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2></div>
     <button type="button" id="mylifeAiNew" title="New chat" aria-label="New chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7 M10 12l9-9 3 3-9 9-4 1z"/></svg></button><button type="button" id="mylifeAiMenu" title="Usage, privacy and history" aria-label="Usage, privacy and history" aria-expanded="false" aria-controls="mylifeAiInfo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.5"/></svg></button><button type="button" id="mylifeAiClose" title="Minimize chat" aria-label="Minimize chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
   <div class="mylife-ai-scroll" id="mylifeAiScroll">
-    <div id="mylifeAiWelcome"><h3>How can I help?</h3><p>Ask about your day, check a balance or draft a change. You decide what gets saved.</p><div id="mylifeAiSuggestions"></div><span class="ai-helper">These shortcuts run on your device</span></div>
+    <div id="mylifeAiWelcome"><h3>How can I help?</h3><p>Text me like you’d text a friend. Ask about your day, money or school, or tell me what to add. You decide what gets saved.</p><div id="mylifeAiSuggestions"></div><span class="ai-helper">These shortcuts run on your device</span></div>
     <section class="mylife-ai-info" id="mylifeAiInfo" hidden>
     <h3>Chat options</h3>
     <label><input type="checkbox" id="mylifeAiLocal">Only answer on this device</label>
@@ -1848,7 +1848,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
     <div id="mylifeAiAttachments" aria-live="polite"></div>
     <p id="mylifeAiStatus" role="status" aria-live="polite"></p>
     <div class="ai-compose"><input id="mylifeAiFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" hidden><button type="button" id="mylifeAiChoose" title="Attach files" aria-label="Attach files" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 11.5l-8.6 8.6a6 6 0 0 1-8.5-8.5L12 2.5a4 4 0 0 1 5.7 5.7L8.5 17.4a2 2 0 1 1-2.8-2.8L14 6.3"/></svg></button>
-      <label class="mylife-ai-visually-hidden" for="mylifeAiPrompt">Ask MyLife AI</label><textarea id="mylifeAiPrompt" rows="1" maxlength="8000" placeholder="Ask MyLife AI…"></textarea>
+      <label class="mylife-ai-visually-hidden" for="mylifeAiPrompt">Ask MyLife AI</label><textarea id="mylifeAiPrompt" rows="1" maxlength="8000" placeholder="Text MyLife AI…"></textarea>
       <button type="submit" id="mylifeAiAnalyze" title="Send message" aria-label="Send message" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></div>
     <div class="mylife-ai-footer">Gemini may process messages and files. Leave out private details.</div>
     </form>
@@ -5339,7 +5339,7 @@ function bind(){
   });
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=4');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=4.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -6237,41 +6237,78 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
 /* v1.2.2: read-only dashboard queries. No model-generated code is executed. */
 
 /* MyLife 1.3.0: deterministic read-only analysis, no new external services. */
+// Dashboard answers are Markdown. Record text is escaped so a title can never become formatting.
+function aiMdText(v){const s=String(v??'').replace(/\s+/g,' ').trim();return /^https?:\/\/[^\s|]+$/i.test(s)?s:s.replace(/[\\`*_\[\]#~|]/g,'\\$&');}
+function aiMdDay(d,now){
+ if(!d)return 'No date';
+ if(d===now)return 'Today';
+ const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(now+'T12:00:00Z'))/86400000);
+ if(n===1)return 'Tomorrow';if(n===-1)return 'Yesterday';
+ return new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',...(d.slice(0,4)!==now.slice(0,4)?{year:'numeric'}:{})});
+}
+function aiMdMonth(m){return new Date(m+'-01T12:00:00Z').toLocaleDateString('en-CA',{timeZone:'UTC',month:'long',year:'numeric'});}
+function aiMdRange(from,to,now){
+ if(from==='1900-01-01')return to===now?'All time':'Through '+aiMdDay(to,now);
+ if(from===to)return aiMdDay(from,now);
+ const m=from.slice(0,7),last=new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5)),0,12)).toISOString().slice(0,10);
+ if(from===m+'-01'&&to===last)return aiMdMonth(m);
+ if(from===m+'-01'&&to===now&&m===now.slice(0,7))return 'This month so far';
+ if(from===now.slice(0,4)+'-01-01'&&to===now)return 'This year so far';
+ if(from.endsWith('-01-01')&&to===from.slice(0,4)+'-12-31')return from.slice(0,4);
+ return aiMdDay(from,now)+' to '+aiMdDay(to,now);
+}
+// Cells must already be escaped.
+function aiMdTable(head,rows){return ['| '+head.join(' | ')+' |','|'+head.map((_,i)=>i?' ---: ':' --- ').join('|')+'|',...rows.map(r=>'| '+r.join(' | ')+' |')].join('\n');}
+function aiMdSection(title,...blocks){return ['### '+title,...blocks.filter(Boolean)].join('\n\n');}
+function aiCount(n,one,many=one+'s'){return n+' '+(n===1?one:many);}
+
 function aiAdvancedQuery(p,d){
  const {state:s,now,semesterId,occurrences,balance,forecast,passModel,shiftDay,money}=d;
- const norm=x=>String(x??'').toLowerCase().trim(),sum=a=>a.reduce((n,x)=>n+Number(x),0),pct=n=>n.toFixed(2)+'%',cash=n=>money(n);
+ const norm=x=>String(x??'').toLowerCase().trim(),sum=a=>a.reduce((n,x)=>n+Number(x),0),pct=n=>n.toFixed(2)+'%',cash=n=>money(n),T=aiMdText;
  const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
  const number=(x,min,max)=>{if(typeof x!=='number'||!Number.isFinite(x)||x<min||x>max)throw Error('Specify a valid scenario amount.');return x;};
  const from=p.from||'1900-01-01',to=p.to||now;
  if(!validDate(from)||!validDate(to)||from>to)throw Error('Invalid date range.');
  const courses=s.courses.filter(c=>(p.activeOnly===false||p.semester||c.semesterId===semesterId)&&(!p.course||norm(c.title).includes(norm(p.course)))&&(!p.semester||s.semesters.some(t=>t.id===c.semesterId&&norm(t.title).includes(norm(p.semester)))));
- const label=from==='1900-01-01'?'All time through '+to:from+' to '+to;
+ const label=aiMdRange(from,to,now);
  if(p.metric==='top_expenses'||p.metric==='spending_categories'){
   const rows=occurrences(to<now?to:now).filter(t=>t.type==='Expense'&&(p.metric!=='top_expenses'||t.amount>0)&&t.date>=from&&(!p.category||t.category===p.category)),limit=Math.min(30,Math.max(1,Number.isInteger(p.limit)?p.limit:5));
-  if(p.metric==='top_expenses')return label+'\n'+(rows.length?rows.sort((a,b)=>b.amount-a.amount).slice(0,limit).map((r,i)=>(i+1)+'. '+r.title+' — '+cash(r.amount)+' · '+r.date).join('\n'):'No recorded expenses.');
+  const about=(p.category?' · '+T(p.category):'')+' · '+label;
+  if(p.metric==='top_expenses')return aiMdSection('Biggest expenses'+about,rows.length?rows.sort((a,b)=>b.amount-a.amount).slice(0,limit).map((r,i)=>(i+1)+'. **'+cash(r.amount)+'** '+T(r.title)+' · '+aiMdDay(r.date,now)).join('\n'):'No recorded expenses.');
   const groups=new Map();for(const r of rows)groups.set(r.category,(groups.get(r.category)||0)+Number(r.amount));
-  return label+'\n'+([...groups].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+': '+cash(v)).join('\n')||'No recorded expenses.');
+  const list=[...groups].sort((a,b)=>b[1]-a[1]),total=sum(list.map(x=>x[1])),share=list.every(x=>x[1]>=0)&&total>0;
+  return aiMdSection('Spending by category'+about,...(list.length?['You spent **'+cash(total)+'** in total. **'+T(list[0][0])+'** is the biggest at '+cash(list[0][1])+'.',
+   aiMdTable(['Category','Spent',...(share?['Share']:[])],list.map(([k,v])=>[T(k),cash(v),...(share?[Math.round(v/total*100)+'%']:[])]))]:['No recorded expenses.']));
  }
  if(p.metric==='afford'||p.metric==='payment_scenario'||p.metric==='savings_goal'){
   const amount=number(p.amount,0,1e9),f=forecast(),base=Number(balance(now)),scenario=['Best','Average','Worst'].includes(p.scenario)?p.scenario:'Average';
-  if(p.metric==='savings_goal'){const hit=base>=amount?'Already reached based on estimated balance.':f.rows.find(r=>r[scenario].balance>=amount);return 'Savings goal: '+cash(amount)+'\n'+(typeof hit==='string'?hit:hit?'Projected to reach goal by '+hit.m+' under the '+scenario.toLowerCase()+' scenario.':'Not reached within the configured forecast horizon.')+'\nProjection uses existing paycheck and spending assumptions, not a guarantee.';}
+  if(p.metric==='savings_goal'){const hit=f.rows.find(r=>r[scenario].balance>=amount);return aiMdSection('Savings goal · '+cash(amount),
+   base>=amount?'You’re already there, based on your estimated balance of **'+cash(base)+'**.':hit?'On track to reach it by **'+aiMdMonth(hit.m)+'** in the '+scenario.toLowerCase()+' scenario.':'You don’t reach it within the forecast in the '+scenario.toLowerCase()+' scenario.',
+   base<amount?'- Balance now: **'+cash(base)+'**\n- Still to go: **'+cash(amount-base)+'**':'','_Uses your current paycheck and spending assumptions. It isn’t a guarantee._');}
   if(p.metric==='afford'){
    const end=p.to||shiftDay(now,30);if(end<now||!validDate(end)||(Date.parse(end)-Date.parse(now))/86400000>366)throw Error('Choose a date within the next year.');
    const schedule=occurrences(end).filter(r=>r.date>now),byDay=new Map();for(const r of schedule)byDay.set(r.date,(byDay.get(r.date)||0)+(r.type==='Income'?Number(r.amount):-Number(r.amount)));
-   let running=base-amount,min=running;for(const [,v] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){running+=v;min=Math.min(min,running);}
-   return 'Purchase scenario: '+cash(amount)+'\nEstimated balance immediately after purchase: '+cash(base-amount)+'\nLowest projected scheduled balance through '+end+': '+cash(min)+'\n'+(min<0?'This could leave you short of funds.':'Recorded scheduled cash flow stays nonnegative.')+'\nOnly recorded scheduled transactions included; unrecorded expenses and estimated future paychecks excluded. No purchase made.';
+   let running=base-amount,min=running,low=now;for(const [day,v] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){running+=v;if(running<min){min=running;low=day;}}
+   return aiMdSection('Can you afford '+cash(amount)+'?',min<0?'**Probably not right now.** This could leave you short of funds.':'**Yes, on paper.** Your balance stays above zero with everything that’s scheduled.',
+    aiMdTable(['','Amount'],[['Balance now',cash(base)],['After buying it',cash(base-amount)],['Lowest point ('+aiMdDay(low,now)+')',cash(min)]]),
+    '_Counts only transactions scheduled through '+aiMdDay(end,now)+'. Everyday spending and expected paychecks that aren’t scheduled are left out._');
   }
   const months=number(p.months??6,1,120);if(!Number.isInteger(months))throw Error('Use a whole number of months.');
-  const rows=f.rows.slice(0,months);return 'Additional monthly expense scenario: '+cash(amount)+'\n'+rows.map((r,i)=>r.m+': '+cash(r[scenario].balance-amount*(i+1))).join('\n')+'\nAssumes the additional payment begins this month; existing forecast unchanged.';
+  const rows=f.rows.slice(0,months);return aiMdSection('Adding '+cash(amount)+' a month',aiMdTable(['Month','Balance'],rows.map((r,i)=>[aiMdMonth(r.m),cash(r[scenario].balance-amount*(i+1))])),'_'+scenario+' scenario, starting this month. Your forecast isn’t changed._');
  }
  if(['grade_scenario','semester_average','priorities','study_plan'].includes(p.metric)){
   if(!courses.length)return 'No matching courses in the selected semester.';
   const models=courses.map(c=>({c,m:passModel(c,s.university)}));
-  if(p.metric==='grade_scenario'){const grade=number(p.grade,0,100);return models.map(({c,m})=>{if(!m.valid||m.f<=0)return c.title+': no valid final exam weight.';if(m.remaining>0.00001&&m.average===null)return c.title+': insufficient graded work to estimate.';const result=m.p+m.f*grade/100+Math.max(0,m.remaining)*(m.average??0)/100;return c.title+': '+pct(result)+' estimated overall with '+pct(grade)+' on the final'+(m.remaining>0.00001?' (remaining coursework assumed at current average)':'')+'.';}).join('\n')+'\nSimulation only; no grades changed.';}
-  if(p.metric==='semester_average'){const vals=models.filter(({m})=>m.valid&&m.average!==null);return vals.length?'Unweighted mean of '+vals.length+' course graded-work averages: '+pct(sum(vals.map(x=>x.m.average))/vals.length)+'. Not an official credit-weighted GPA.':'No graded coursework available.';}
+  if(p.metric==='grade_scenario'){const grade=number(p.grade,0,100);return aiMdSection('If you get '+pct(grade)+' on the final',models.map(({c,m})=>{const name='- **'+T(c.title)+':** ';if(!m.valid||m.f<=0)return name+'no valid final exam weight.';if(m.remaining>0.00001&&m.average===null)return name+'not enough graded work to estimate.';const result=m.p+m.f*grade/100+Math.max(0,m.remaining)*(m.average??0)/100;return name+'about **'+pct(result)+'** overall'+(m.remaining>0.00001?', if the rest of your coursework matches your average':'')+'.';}).join('\n'),'_Just a what-if. No grades changed._');}
+  if(p.metric==='semester_average'){const vals=models.filter(({m})=>m.valid&&m.average!==null);return vals.length?aiMdSection('Semester average','Your average is **'+pct(sum(vals.map(x=>x.m.average))/vals.length)+'** across '+aiCount(vals.length,'course')+'.',
+   aiMdTable(['Course','Average'],vals.sort((a,b)=>b.m.average-a.m.average).map(({c,m})=>[T(c.title),pct(m.average)])),'_Graded coursework only, with every course counted equally. It isn’t an official GPA._'):'No graded coursework available.';}
   const deadlines=s.university.filter(r=>courses.some(c=>c.id===r.courseId)&&r.grade==null&&r.date&&r.date>=now&&r.date<= (p.to||shiftDay(now,14))).sort((a,b)=>a.date.localeCompare(b.date)||b.weight-a.weight);
+  const exams=courses.filter(c=>c.finalExamDateTime&&c.finalGrade==null&&c.finalExamDateTime.slice(0,10)>=now&&c.finalExamDateTime.slice(0,10)<=(p.to||shiftDay(now,14))).map(c=>({date:c.finalExamDateTime.slice(0,10),course:c.title,title:'Final exam',weight:c.finalWeight}));
+  const due=[...deadlines,...exams].sort((a,b)=>a.date.localeCompare(b.date)||b.weight-a.weight);
   const risks=models.filter(({m})=>m.valid&&m.average!==null).sort((a,b)=>(a.m.average-a.m.target)-(b.m.average-b.m.target));
-  return (p.metric==='study_plan'?'Suggested study priorities (not booked; check calendar availability before scheduling):':'Academic priorities:')+'\n'+(deadlines.slice(0,12).map(r=>r.date+' · '+r.course+' / '+r.title+' · '+r.weight+'% weight').join('\n')||'No upcoming ungraded dated assessments found.')+'\nCourse averages relative to passing target:\n'+(risks.map(({c,m})=>c.title+': '+pct(m.average)+' (target '+pct(m.target)+')').join('\n')||'No graded coursework.')+'\nUngraded does not necessarily mean incomplete.';
+  return aiMdSection(p.metric==='study_plan'?'What to study first':'School priorities',due.length?due.slice(0,12).map((r,i)=>(i+1)+'. **'+T(r.course)+'** · '+T(r.title)+'\n   - '+aiMdDay(r.date,now)+', worth '+r.weight+'%').join('\n'):'No upcoming ungraded assessments with dates.',
+   risks.length?'**Where you stand, closest to the line first**\n\n'+aiMdTable(['Course','Average','Target'],risks.map(({c,m})=>[T(c.title),pct(m.average),pct(m.target)])):'No graded coursework yet.',
+   p.metric==='study_plan'?'_Nothing is booked. Check your calendar before you set study times._':'');
  }
  throw Error('Unsupported advanced query.');
 }
@@ -6282,80 +6319,144 @@ async function aiReadDashboard(plans){
  const dateOK=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
  const norm=x=>String(x??'').toLowerCase().trim(),str=x=>typeof x==='string'?x.slice(0,200):'',pct=x=>Number.isFinite(x)?x.toFixed(2)+'%':'Not available',cash=x=>money(Number(x)||0);
  const matches=(r,q,keys)=>!q||keys.some(k=>norm(r[k]).includes(norm(q)));
- const out=[];
+ const T=aiMdText,day=d=>aiMdDay(d,now),MAX=25;
+ const bullets=(rows,format)=>rows.slice(0,MAX).map(r=>'- '+format(r)).join('\n')+(rows.length>MAX?'\n\n_Showing '+MAX+' of '+rows.length+'. Ask about a shorter period or a keyword to see the rest._':'');
+ const out=[],sums=[],compact=plans.length>1;
  for(const p of plans){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Invalid query plan.');
-  const domain=p.domain,metric=p.metric||'list',q=str(p.search),category=str(p.category),status=str(p.status);
+  const domain=p.domain,metric=p.metric||'list',status=str(p.status);let q=str(p.search),category=str(p.category);
   const advancedMetrics={finance:['top_expenses','spending_categories','afford','payment_scenario','savings_goal'],university:['grade_scenario','semester_average','priorities','study_plan']};
-  if(domain==='agenda'&&metric==='briefing'){out.push(aiDailyInsights().join('\n'));continue;}
+  if(domain==='agenda'&&metric==='briefing'){
+   const open=snapshot.work.filter(t=>t.status!=='Done'&&t.date&&t.date<=now).sort((a,b)=>a.date.localeCompare(b.date));
+   out.push(aiMdSection('Your day at a glance',aiDailyInsights().map(x=>'- '+T(x.replaceAll('(s)','s'))).join('\n'),open.length?'**Start with these**\n\n'+open.slice(0,5).map((t,i)=>(i+1)+'. '+T(t.title)+' · '+(t.date<now?'overdue since '+day(t.date):'due today')).join('\n'):''));continue;
+  }
   if(advancedMetrics[domain]?.includes(metric)){out.push(aiAdvancedQuery(p,{state:snapshot,now,semesterId,occurrences,balance,forecast:buildCashForecast,passModel,shiftDay,money}));continue;}
   const allowed={finance:['list','sum','average','count','balance','budget','forecast','paycheck_average'],university:['list','count','courses','course_count','semesters','semester_count','grades','passing'],tasks:['list','count'],calendar:['list','count'],agenda:['list','count'],vehicle:['list','count','sum','latest'],workspace:['list','count'],settings:['list']};
   if(!allowed[domain]?.includes(metric))throw Error('Unsupported query operation. Please rephrase.');
   if(domain==='finance'&&p.type&&!['Income','Expense'].includes(p.type))throw Error('Invalid transaction type.');
-  if(domain==='finance'&&category&&!['All','All Income','Fixed Expenses','Variable Expenses',...financeCategories('Income'),...financeCategories('Expense')].includes(category))throw Error('Unknown transaction category: '+category);
+  if(domain==='finance'&&category&&!['All','All Income','Fixed Expenses','Variable Expenses',...financeCategories('Income'),...financeCategories('Expense')].includes(category)){
+   // A near miss such as "groceries" becomes a visible keyword search, not a failed reply.
+   if(q)throw Error('Unknown transaction category: '+category);
+   q=category;category='';
+  }
   if(status&&!['All','To do','In progress','Waiting','Done'].includes(status))throw Error('Unknown task status.');
   if(p.groupBy&&!['month','category'].includes(p.groupBy))throw Error('Unsupported grouping.');
-  if(!['finance','university','tasks','calendar','agenda','vehicle','workspace','settings'].includes(domain))throw Error('Unsupported dashboard area.');
   if((p.from&&!dateOK(p.from))||(p.to&&!dateOK(p.to)))throw Error('Invalid query date.');
-  const from=p.from||(['agenda','calendar'].includes(domain)?now:'1900-01-01'),to=p.to||now;
+  const from=p.from||(['agenda','calendar'].includes(domain)?now:'1900-01-01'),to=p.to||(from>now?from:now);
   if(from>to)throw Error('Date range is reversed.');
-  const within=d=>d&&d>=from&&d<=to,lines=[];
-  const list=(rows,format)=>{lines.push(rows.length+' matching '+(rows.length===1?'record':'records')+'.');if(metric==='count')return;for(const r of rows.slice(0,60))lines.push('• '+format(r));if(rows.length>60)lines.push('Showing first 60; narrow the query for more details.');};
+  const within=d=>d&&d>=from&&d<=to;
   if(domain==='finance'){
    const type=['Income','Expense'].includes(p.type)?p.type:'',end=p.includeFuture===true?to:(to<now?to:now);
-   let rows=occurrences(end).filter(t=>within(t.date)&&(!type||t.type===type)&&(!category||transactionCategoryMatches(t,category))&&matches(t,q,['title','category']));
-   const period=from==='1900-01-01'?'All time through '+end:from+' to '+end;
-   lines.push(period+(p.includeFuture===true?' (includes scheduled transactions)':'')+(category&&category!=='All'?' · '+category:'')+(q?' · Search: '+q:''));
+   const rows=occurrences(end).filter(t=>within(t.date)&&(!type||t.type===type)&&(!category||transactionCategoryMatches(t,category))&&matches(t,q,['title','category']));
+   const about=(category&&category!=='All'?' · '+T(category):'')+(q?' · “'+T(q)+'”':'')+' · '+(from>end?aiMdRange(from,to,now):aiMdRange(from,end,now)),future=p.includeFuture===true?'_Includes scheduled transactions._':'';
    if(metric==='balance'){
     const b=displayBalances(end);
     if(b){
-      const card=b.balances.Mastercard;
-      lines.push(cashAccounts.map(k=>financeLabel(k)+' '+cash(b.balances[k]/100)).join(' · ')+
-        (card<0?' · Mastercard credit ':' · Mastercard owed ')+cash(Math.abs(card)/100)+
-        ' · Total cash '+cash(b.cash/100)+(b.missing?' (incomplete, '+b.missing+' unassigned)':''));
-    }
-    else lines.push('Estimated balance: '+cash(balance(end)));
+     const card=b.balances.Mastercard;
+     out.push(aiMdSection('Your balances','You have **'+cash(b.cash/100)+'** in cash.',aiMdTable(['Account','Balance'],[...cashAccounts.map(k=>[T(financeLabel(k)),cash(b.balances[k]/100)]),[card<0?'Mastercard credit':'Mastercard owed',cash(Math.abs(card)/100)],['**Total cash**','**'+cash(b.cash/100)+'**']]),b.missing?'_'+aiCount(b.missing,'transaction')+' without an account, so totals may be incomplete._':''));
+    }else out.push(aiMdSection('Your balance','Your estimated balance is **'+cash(balance(end))+'**.'));
    }
-   else if(metric==='budget'){const b=spendingBudgetValues(snapshot.monthlySpendingBudget,now,'Month',occurrences(now));lines.push(!b.configured?'No monthly budget configured.':'Monthly variable spending: '+cash(b.spent)+' of '+cash(b.limit)+'. Remaining: '+cash(b.remaining)+'. Estimated month-end spending at current daily pace: '+cash(b.spent/Number(now.slice(-2))*b.days)+'. Fixed expenses excluded; projection is an estimate.');}
-   else if(metric==='forecast'){const f=buildCashForecast(),r=f.rows.find(x=>x.m===to.slice(0,7));lines.push(r?'Projected month-end balance ('+r.m+'): best '+cash(r.Best.balance)+', average '+cash(r.Average.balance)+', worst '+cash(r.Worst.balance)+'. Based on '+f.n+' observed paychecks and configured assumptions.':'Requested month outside forecast horizon.');}
-   else if(metric==='paycheck_average'){rows=snapshot.transactions.filter(t=>t.type==='Income'&&t.category==='Paycheck'&&t.repeat==='Once'&&within(t.date)&&t.date<=now);lines.push(rows.length?'Average recorded paycheck: '+cash(sum(rows.map(t=>Number(t.amount)))/rows.length)+' across '+rows.length+' one-time paycheck(s).':'No recorded one-time paychecks in range.');}
-   else if(metric==='list')list(rows.sort((a,b)=>b.date.localeCompare(a.date)),r=>r.date+' · '+r.title+' · '+r.type+' · '+r.category+' · '+cash(r.amount));
+   else if(metric==='budget'){
+    const b=spendingBudgetValues(snapshot.monthlySpendingBudget,now,'Month',occurrences(now)),dayNo=Number(now.slice(-2)),left=b.days-dayNo+1;
+    out.push(!b.configured?aiMdSection('Your budget','No monthly budget is set yet. Add one in Settings.'):aiMdSection('Your budget this month',b.remaining<0?'You’re **'+cash(-b.remaining)+' over** budget.':'You have **'+cash(b.remaining)+' left**, or about '+cash(b.remaining/left)+' a day for the next '+aiCount(left,'day')+'.',
+     aiMdTable(['','Amount'],[['Budget',cash(b.limit)],['Spent so far',cash(b.spent)+' ('+Math.round(b.percent)+'%)'],['On pace to spend',cash(b.spent/dayNo*b.days)]]),'_Fixed costs like subscriptions and car payments aren’t counted. The pace is an estimate._'));
+   }
+   else if(metric==='forecast'){const f=buildCashForecast(),r=f.rows.find(x=>x.m===to.slice(0,7));out.push(r?aiMdSection('Forecast · end of '+aiMdMonth(r.m),'Your projected balance is **'+cash(r.Average.balance)+'** in the average scenario.',aiMdTable(['Scenario','Balance'],[['Best',cash(r.Best.balance)],['Average',cash(r.Average.balance)],['Worst',cash(r.Worst.balance)]]),'_Based on '+aiCount(f.n,'recorded paycheck')+' and your forecast settings._'):aiMdSection('Forecast','That month is outside the forecast.'));}
+   else if(metric==='paycheck_average'){const pay=snapshot.transactions.filter(t=>t.type==='Income'&&t.category==='Paycheck'&&t.repeat==='Once'&&within(t.date)&&t.date<=now);out.push(aiMdSection('Average paycheck',pay.length?'Your average paycheck is **'+cash(sum(pay.map(t=>Number(t.amount)))/pay.length)+'** across '+aiCount(pay.length,'one-time paycheck')+'.':'No one-time paychecks recorded in that period.'));}
+   else if(metric==='list')out.push(aiMdSection((type==='Income'?'Income':type==='Expense'?'Expenses':'Transactions')+about,rows.length?aiCount(rows.length,'transaction')+'.':'Nothing recorded.',rows.length?bullets(rows.sort((a,b)=>b.date.localeCompare(a.date)),r=>'**'+cash(r.amount)+'** '+T(r.title)+' · '+T(r.category)+(type?'':' · '+T(r.type))+' · '+day(r.date)):'',future));
+   else if(metric==='count')out.push(aiMdSection('Transactions'+about,'**'+aiCount(rows.length,'matching transaction')+'**.',future));
+   else if(metric==='average')out.push(aiMdSection('Average'+about,rows.length?'The average '+(type==='Expense'?'expense':type==='Income'?'income transaction':'transaction')+' is **'+cash(sum(rows.map(r=>Number(r.amount)))/rows.length)+'** across '+aiCount(rows.length,'transaction')+'.':'No matching transactions to average.',future));
    else{
-    const summarize=rs=>{const inc=sum(rs.filter(r=>r.type==='Income').map(r=>Number(r.amount))),exp=sum(rs.filter(r=>r.type==='Expense').map(r=>Number(r.amount)));return type==='Expense'?'Spending: '+cash(exp):type==='Income'?'Income: '+cash(inc):'Income: '+cash(inc)+'; spending: '+cash(exp)+'; net: '+cash(inc-exp);};
-    if(metric==='count')lines.push(rows.length+' matching transactions.');
-    else if(metric==='average')lines.push(rows.length?'Average '+(type==='Expense'?'expense':type==='Income'?'income transaction':'transaction')+': '+cash(sum(rows.map(r=>Number(r.amount)))/rows.length)+' across '+rows.length+' transactions.':'No matching transactions to average.');
-    else lines.push(summarize(rows)+' across '+rows.length+' '+(type==='Expense'?'expense ':type==='Income'?'income ':'')+'transactions.');
-    if(['month','category'].includes(p.groupBy)){const groups=new Map();for(const r of rows){const k=p.groupBy==='month'?r.date.slice(0,7):r.category;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}for(const [k,v] of [...groups].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,120))lines.push(k+': '+summarize(v));}
+    const total=(rs,t)=>sum(rs.filter(r=>r.type===t).map(r=>Number(r.amount))),inc=total(rows,'Income'),exp=total(rows,'Expense'),mine=type==='Income'?inc:exp,blocks=[];
+    if(!rows.length)blocks.push(type==='Expense'?'No spending recorded.':type==='Income'?'No income recorded.':'Nothing recorded.');
+    else if(type)blocks.push((type==='Expense'?'You spent **':'You brought in **')+cash(mine)+'** across '+aiCount(rows.length,'transaction')+'.');
+    else blocks.push(inc-exp>=0?'You came out **'+cash(inc-exp)+' ahead**.':'You spent **'+cash(exp-inc)+' more** than you brought in.',aiMdTable(['','Amount'],[['Income',cash(inc)],['Spending',cash(exp)],['Net',cash(inc-exp)]]));
+    // One plain question gets the breakdown too; several at once stay short.
+    const by=p.groupBy||(!compact&&type==='Expense'&&(!category||['All','Fixed Expenses','Variable Expenses'].includes(category))&&!q?'category':'');
+    if(by&&rows.length){
+     const groups=new Map();for(const r of rows){const k=by==='month'?r.date.slice(0,7):r.category;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+     const name=k=>by==='month'?aiMdMonth(k):T(k),value=v=>total(v,type||'Expense'),list=[...groups].sort(by==='month'?(a,b)=>a[0].localeCompare(b[0]):(a,b)=>value(b[1])-value(a[1])).slice(0,120);
+     const share=type&&by==='category'&&mine>0&&list.every(([,v])=>value(v)>=0);
+     if(p.groupBy||list.length>1)blocks.push(type?aiMdTable([by==='month'?'Month':'Category',type==='Income'?'Income':'Spent',...(share?['Share']:[])],list.map(([k,v])=>[name(k),cash(value(v)),...(share?[Math.round(value(v)/mine*100)+'%']:[])]))
+      :aiMdTable([by==='month'?'Month':'Category','Income','Spending','Net'],list.map(([k,v])=>[name(k),cash(total(v,'Income')),cash(total(v,'Expense')),cash(total(v,'Income')-total(v,'Expense'))])));
+    }
+    const top=rows.filter(r=>r.amount>0).sort((a,b)=>b.amount-a.amount).slice(0,3);
+    if(!compact&&type==='Expense'&&top.length>1)blocks.push('**Biggest purchases**\n\n'+top.map(r=>'- '+cash(r.amount)+' '+T(r.title)+' · '+day(r.date)).join('\n'));
+    out.push(aiMdSection((type==='Expense'?'Spending':type==='Income'?'Income':'Money in and out')+about,...blocks,future));
+    if(type)sums.push({type,total:mine,name:(category&&category!=='All'?T(category)+', ':q?'“'+T(q)+'”, ':'')+aiMdRange(from,to,now).replace(/^This/,'this')});
    }
   }else if(domain==='university'){
    const sem=str(p.semester),course=str(p.course)||q;let courses=snapshot.courses.filter(c=>(!course||matches(c,course,['title']))&&(!sem||snapshot.semesters.some(s=>s.id===c.semesterId&&norm(s.title).includes(norm(sem))))&&(!p.activeOnly||c.semesterId===semesterId));
    if(course&&!sem&&courses.length>1){const a=courses.filter(c=>c.semesterId===semesterId);if(a.length===1)courses=a;}
-   const activeName=snapshot.semesters.find(s=>s.id===semesterId)?.title;
+   const activeName=snapshot.semesters.find(s=>s.id===semesterId)?.title,semOf=c=>snapshot.semesters.find(s=>s.id===c.semesterId)?.title||'',many=new Set(courses.map(c=>c.semesterId)).size>1;
    if(p.activeOnly&&!activeName){out.push('No active semester selected. Select one in University first.');continue;}
-   lines.push('University'+(p.activeOnly?' — '+activeName:sem?' — '+sem:''));
-   if(['courses','course_count'].includes(metric)){lines.push('You have '+courses.length+' '+(courses.length===1?'course':'courses')+(p.activeOnly?' in '+activeName:sem?' in the matching semester(s)':' in the selected records')+'.');for(const r of courses.slice(0,60))lines.push('• '+r.title);if(courses.length>60)lines.push('Showing first 60 courses.');}
-   else if(['semesters','semester_count'].includes(metric)){const semesters=snapshot.semesters.filter(s=>(!sem||norm(s.title).includes(norm(sem)))&&(!p.activeOnly||s.id===semesterId));lines.push('You have '+semesters.length+' '+(semesters.length===1?'semester':'semesters')+'.');for(const s of semesters.slice(0,60))lines.push('• '+s.title);}
-   else if(['grades','passing'].includes(metric)){if(!courses.length)lines.push('No matching courses.');for(const c of courses.slice(0,50)){const m=passModel(c,snapshot.university),f=finalCourseResult(c,m),sem=snapshot.semesters.find(s=>s.id===c.semesterId)?.title||'',req=m.valid&&m.f>0&&(m.average!==null||m.remaining<=0.00001)?requiredExam(m):null;lines.push(c.title+' ('+sem+'): '+(f?'course grade '+pct(f.estimate)+(f.complete?' (final)':' (provisional)'):'graded-work average '+pct(m.average))+', '+pct(m.w)+' coursework graded; target '+pct(m.target)+'. '+(!m.valid?'Invalid weights.':f?'Final exam recorded.':m.f===0?'No final exam configured.':req===null?'Insufficient graded work to estimate exam requirement.':'Required final exam grade '+pct(req)+(m.remaining>0.00001?' (estimated using current coursework average).':'.')));}}
-   else{const ids=new Set(courses.map(c=>c.id)),rows=snapshot.university.filter(r=>ids.has(r.courseId)&&((!p.from&&!p.to)||within(r.date))&&(!p.ungradedOnly||r.grade==null)&&matches(r,str(p.assessment),['title']));list(rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),r=>r.course+' · '+r.title+' · '+(r.date||'No due date')+' · '+(r.grade==null?'Ungraded':pct(r.grade))+' · weight '+pct(r.weight));}
+   const where=p.activeOnly?' · '+T(activeName):sem?' · '+T(sem):'',named=c=>T(c.title)+(many?' ('+T(semOf(c))+')':'');
+   if(['courses','course_count'].includes(metric))out.push(aiMdSection('Your courses'+where,'You have **'+aiCount(courses.length,'course')+'**.',bullets(courses,named)));
+   else if(['semesters','semester_count'].includes(metric)){const semesters=snapshot.semesters.filter(s=>(!sem||norm(s.title).includes(norm(sem)))&&(!p.activeOnly||s.id===semesterId));out.push(aiMdSection('Your semesters','You have **'+aiCount(semesters.length,'semester')+'**.',bullets(semesters,s=>T(s.title)+(s.id===semesterId?' (current)':''))));}
+   else if(['grades','passing'].includes(metric)){
+    if(!courses.length){out.push(aiMdSection('Your grades'+where,'No matching courses.'));continue;}
+    let assumed=false,targets=new Set();
+    const rows=courses.slice(0,50).map(c=>{const m=passModel(c,snapshot.university),f=finalCourseResult(c,m),req=m.valid&&m.f>0&&(m.average!==null||m.remaining<=0.00001)?requiredExam(m):null;
+     if(!m.valid)return [named(c),'Check weights','—'];
+     const need=f?'Final graded':m.f===0?'No final':req===null?'Need more marks':req>100?pct(req)+' (out of reach)':req<=0?'Already covered':pct(req);
+     if(!f&&m.f>0&&req!==null){targets.add(m.target);if(m.remaining>0.00001)assumed=true;}
+     return [named(c),f?pct(f.estimate)+(f.complete?' final':' so far'):m.average===null?'No marks yet':pct(m.average)+' ('+Math.round(m.w)+'% graded)',need];});
+    out.push(aiMdSection((metric==='passing'?'What you need on finals':'Your grades')+where,aiMdTable(['Course','Grade','Need on final'],rows),targets.size||assumed?'_'+(targets.size===1?'“Need on final” is the score to reach '+pct([...targets][0])+' overall. ':targets.size?'“Need on final” uses each course’s own target. ':'')+(assumed?'It assumes the rest of your coursework matches your average so far.':'')+'_':''));
+   }
+   else{
+    const ids=new Set(courses.map(c=>c.id)),rows=snapshot.university.filter(r=>ids.has(r.courseId)&&((!p.from&&!p.to)||within(r.date))&&(!p.ungradedOnly||r.grade==null)&&matches(r,str(p.assessment),['title'])).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    const graded=rows.filter(r=>r.grade!=null),open=rows.filter(r=>r.grade==null),blocks=['**'+aiCount(rows.length,'assessment')+'**'+(rows.length?': '+open.length+' ungraded, '+graded.length+' graded.':' found.')];
+    if(metric!=='count'){
+     if(open.length)blocks.push('**Not graded yet**\n\n'+bullets(open,r=>'**'+T(r.title)+'** · '+T(r.course)+' · '+(r.date?day(r.date):'No due date')+' · worth '+pct(r.weight)));
+     if(graded.length)blocks.push('**Graded**\n\n'+bullets(graded,r=>'**'+T(r.title)+'** · '+T(r.course)+' · '+pct(r.grade)+' · worth '+pct(r.weight)));
+    }
+    out.push(aiMdSection('Assessments'+where,...blocks));
+   }
   }else if(['tasks','agenda','calendar'].includes(domain)){
-   lines.push((domain==='agenda'?'Combined agenda':domain==='tasks'?'To Do':'Calendar')+' — '+from+' to '+to);
-   if(domain!=='calendar'){const tasks=snapshot.work.filter(r=>(status?status==='All'||r.status===status:r.status!=='Done')&&(!category||r.category===category)&&matches(r,q,['title','notes'])&&((!p.from&&!p.to&&domain==='tasks')||within(r.date)||(p.includeOverdue===true&&r.date&&r.date<from&&r.status!=='Done')||(p.includeUndated===true&&!r.date)));list(tasks.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),r=>'Task: '+r.title+' · '+(r.date||'No due date')+' · '+r.category+' · '+r.status+(r.date&&r.date<now&&r.status!=='Done'?' · Overdue':''));}
-   if(domain==='agenda')list(snapshot.university.filter(r=>within(r.date)&&matches(r,q,['title','course'])),r=>'Assessment: '+r.course+' · '+r.title+' · '+r.date+(r.grade==null?' · Ungraded':''));
+   const items=[],notes=[];
+   if(domain!=='calendar')for(const r of snapshot.work.filter(r=>(status?status==='All'||r.status===status:r.status!=='Done')&&(!category||r.category===category)&&matches(r,q,['title','notes'])&&((!p.from&&!p.to&&domain==='tasks')||within(r.date)||(p.includeOverdue===true&&r.date&&r.date<from&&r.status!=='Done')||(p.includeUndated===true&&!r.date))))
+    items.push({date:r.date||'',time:'',late:!!r.date&&r.date<now&&r.status!=='Done',text:T(r.title)+' · '+(domain==='agenda'?'Task':T(r.category))+(r.status==='To do'?'':' · '+T(r.status))+(r.priority==='High'?' · High priority':'')});
+   if(domain==='agenda'){
+    for(const r of snapshot.university.filter(r=>within(r.date)&&(r.grade==null||from<now)&&matches(r,q,['title','course'])))items.push({date:r.date,time:'',text:T(r.title)+' · '+T(r.course)+(r.grade==null?'':' · Graded')});
+    for(const c of snapshot.courses.filter(c=>c.finalExamDateTime&&c.finalGrade==null&&within(c.finalExamDateTime.slice(0,10))&&matches(c,q,['title'])))items.push({date:c.finalExamDateTime.slice(0,10),time:c.finalExamDateTime.slice(11,16),text:'Final exam · '+T(c.title)});
+   }
    if(domain!=='tasks'){
-    list(snapshot.calendar.filter(r=>within(r.date)&&matches(r,q,['title','notes','description'])),r=>'Local event: '+r.date+' '+(r.time||'All day')+' · '+r.title);
-    if(!googleToken)lines.push('Google Calendar is disconnected; Google events are not included.');
-    else if((Date.parse(to)-Date.parse(from))/86400000>366)lines.push('Google Calendar lookup limited to one year. Narrow dates.');
+    for(const r of snapshot.calendar.filter(r=>within(r.date)&&matches(r,q,['title','notes','description'])))items.push({date:r.date,time:r.time||'',text:T(r.title)});
+    if(!googleToken)notes.push('Google Calendar isn’t connected, so its events aren’t included.');
+    else if((Date.parse(to)-Date.parse(from))/86400000>366)notes.push('Google Calendar lookups cover up to one year. Ask about a shorter period.');
     else{const calendars=googleCalendars.filter(c=>(!p.calendar||norm(c.summary).includes(norm(p.calendar)))&&googleVisible.has(c.id)),batches=await Promise.allSettled(calendars.map(async c=>{const rows=await googleList('calendars/'+encodeURIComponent(c.id)+'/events',{timeMin:easternInstant(from+'T00:00'),timeMax:easternInstant(shiftDay(to,1)+'T00:00'),singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone});return rows.filter(e=>e.status!=='cancelled'&&e.start).map(e=>searchGoogleRow(e,c));}));
      if(session!==googleSession||owner!==googleOwner||snapshot!==state||!aiAvailable())throw Error('Account or dashboard changed during lookup. Try again.');
-     list(batches.filter(b=>b.status==='fulfilled').flatMap(b=>b.value).filter(r=>matches(r,q,['title','notes','calendar'])).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),r=>'Google event: '+r.date+' '+(r.time||'All day')+' · '+r.title+' · '+r.calendar+(r.endDate!==r.date?' through '+r.endDate:'')+(r.endTime?' until '+r.endTime:''));
-     if(batches.some(b=>b.status==='rejected'))lines.push('Some Google calendars could not be read; results incomplete.');if(!calendars.length)lines.push('No matching visible Google calendars.');}
+     for(const r of batches.filter(b=>b.status==='fulfilled').flatMap(b=>b.value).filter(r=>matches(r,q,['title','notes','calendar'])))
+      // An event already under way is listed on the first day asked about.
+      items.push({date:r.date<from?from:r.date,time:r.date<from?'':r.time||'',end:r.endDate===r.date?r.endTime:'',text:T(r.title)+(r.endDate!==r.date?' · until '+day(r.endDate):'')+(r.notes?' · '+T(r.notes.slice(0,80)):'')});
+     if(batches.some(b=>b.status==='rejected'))notes.push('Some Google calendars could not be read, so this may be incomplete.');if(!calendars.length)notes.push('No matching visible Google calendars.');}
    }
-  }else if(domain==='vehicle'){lines.push('Vehicle');const rows=snapshot.vehicle.filter(r=>((!p.from&&!p.to)||within(r.date))&&matches(r,q,['title','notes'])).sort((a,b)=>b.date.localeCompare(a.date));if(metric==='sum')lines.push('Recorded service costs: '+cash(sum(rows.map(r=>Number(r.amount)))));list(metric==='latest'?rows.slice(0,1):rows,r=>r.date+' · '+r.title+' · '+cash(r.amount)+' · '+(r.mileage??'Unknown')+' km'+(r.next?' · next '+r.next:''));}
-  else if(domain==='workspace'){lines.push('Workspace — local notes and links search');let pages=[];try{pages=JSON.parse(snapshot.workspace?.['workspaceFinalTest.pages']||'[]');}catch{}const rows=[];for(const p of Array.isArray(pages)?pages:[])for(const b of p.elements||[]){if(b.type==='knowledge')for(const n of b.notes||[])rows.push({title:n.title,text:n.text,category:n.category,tab:p.name,box:b.label});if(b.type==='links')for(const n of b.links||[])rows.push({title:n.title,text:n.url,category:n.category,tab:p.name,box:b.label});}if(!rows.length){for(const n of snapshot.knowledge||[])rows.push({title:n.title,text:n.notes,category:n.category});for(const n of snapshot.links||[])rows.push({title:n.title,text:n.url,category:n.category});}if(!q)lines.push('Specify a search topic.');else list(rows.filter(r=>matches(r,q,['title','text','category','tab','box'])),r=>(r.tab?r.tab+' / ':'')+r.title+' · '+String(r.text||'').slice(0,600));}
-  else if(domain==='settings')lines.push('Settings: monthly spending budget '+cash(snapshot.monthlySpendingBudget)+', theme '+snapshot.theme+', forecast sample '+snapshot.forecastSample+', forecast expense mode '+snapshot.forecastExpenseMode+'.');
-  out.push(lines.join('\n'));
+   const title=(domain==='agenda'?'Your schedule':domain==='tasks'?'Your tasks':'Your calendar')+(q?' · “'+T(q)+'”':'')+(domain==='tasks'&&!p.from&&!p.to?'':' · '+aiMdRange(from,to,now)),late=items.filter(x=>x.late),rest=items.filter(x=>!x.late),blocks=[];
+   const what=domain==='calendar'?'event':domain==='tasks'?'task':'item';
+   blocks.push(items.length?'**'+aiCount(items.length,what)+'**'+(late.length?', including '+late.length+' overdue':'')+'.':'Nothing '+(domain==='tasks'?'on your list':'scheduled')+' here.');
+   if(metric!=='count'&&items.length){
+    let room=60;const line=x=>'- '+(x.time?'**'+x.time+(x.end?'–'+x.end:'')+'** ':'')+x.text;
+    if(late.length){const show=late.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,room);room-=show.length;blocks.push('**Overdue**\n\n'+show.map(x=>line(x)+' · '+day(x.date)).join('\n'));}
+    const days=new Map();for(const x of rest.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.time.localeCompare(b.time)).slice(0,room)){if(!days.has(x.date))days.set(x.date,[]);days.get(x.date).push(x);}
+    for(const [d,list] of days)blocks.push('**'+(d?day(d):'No due date')+'**\n\n'+list.map(line).join('\n'));
+    if(items.length>60)notes.push('Showing 60 of '+items.length+'. Ask about a shorter period to see the rest.');
+   }
+   out.push(aiMdSection(title,...blocks,notes.length?'_'+notes.join(' ')+'_':''));
+  }else if(domain==='vehicle'){
+   const rows=snapshot.vehicle.filter(r=>((!p.from&&!p.to)||within(r.date))&&matches(r,q,['title','notes'])).sort((a,b)=>b.date.localeCompare(a.date)),show=metric==='latest'?rows.slice(0,1):rows;
+   out.push(aiMdSection(metric==='latest'?'Latest service':'Vehicle records',!rows.length?'No matching service records.':metric==='latest'?'':'**'+aiCount(rows.length,'record')+'**, **'+cash(sum(rows.map(r=>Number(r.amount))))+'** in total.',
+    metric==='count'||!rows.length?'':bullets(show,r=>'**'+T(r.title)+'** · '+day(r.date)+' · '+cash(r.amount)+(r.mileage==null?'':' · '+Number(r.mileage).toLocaleString('en-CA')+' km')+(r.next?' · next due '+day(r.next):''))));
+  }
+  else if(domain==='workspace'){let pages=[];try{pages=JSON.parse(snapshot.workspace?.['workspaceFinalTest.pages']||'[]');}catch{}const rows=[];for(const p of Array.isArray(pages)?pages:[])for(const b of p.elements||[]){if(b.type==='knowledge')for(const n of b.notes||[])rows.push({title:n.title,text:n.text,category:n.category,tab:p.name,box:b.label});if(b.type==='links')for(const n of b.links||[])rows.push({title:n.title,text:n.url,category:n.category,tab:p.name,box:b.label});}if(!rows.length){for(const n of snapshot.knowledge||[])rows.push({title:n.title,text:n.notes,category:n.category});for(const n of snapshot.links||[])rows.push({title:n.title,text:n.url,category:n.category});}
+   const found=q?rows.filter(r=>matches(r,q,['title','text','category','tab','box'])):[];
+   out.push(aiMdSection('Workspace'+(q?' · “'+T(q)+'”':''),!q?'Tell me what to search for.':found.length?'**'+aiCount(found.length,'match','matches')+'**.':'No matching notes or links.',metric==='count'||!found.length?'':bullets(found,r=>'**'+T(r.title)+'**'+(r.tab?' · '+T(r.tab):'')+'\n  - '+aiMdText(String(r.text||'(empty)').slice(0,600)))));}
+  else if(domain==='settings')out.push(aiMdSection('Your settings','- Monthly spending budget: **'+cash(snapshot.monthlySpendingBudget)+'**\n- Theme: '+T(snapshot.theme)+'\n- Forecast sample: '+T(snapshot.forecastSample)+'\n- Forecast expenses: '+T(snapshot.forecastExpenseMode)));
  }
  if(snapshot!==state||owner!==googleOwner||!aiAvailable())throw Error('Dashboard changed during lookup. Try again.');
+ if(plans.length===2&&sums.length===2&&sums[0].type===sums[1].type){
+  const [a,b]=sums,diff=Math.round((a.total-b.total)*100)/100;
+  out.push(aiMdSection('Side by side',!diff?'Both come to the same total.':'**'+cash(Math.abs(diff))+(diff>0?' more':' less')+'** for '+a.name+' than for '+b.name+'.'));
+ }
  return out.join('\n\n').slice(0,24000);
 }
 
@@ -6584,7 +6685,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.8.0');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.10.0');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
