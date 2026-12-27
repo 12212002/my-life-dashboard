@@ -1582,6 +1582,19 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
  #bankEditor .formgrid,#bankFilters:not([hidden]){grid-template-columns:1fr}
 }
 </style>
+<style>
+.card button.depart-stop{background:#b62135;color:white;border-color:#b62135}
+.card button.depart-stop:hover{background:#94172b}
+.depart-state{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;padding:16px;border:1px solid #eac278;border-radius:16px;background:#fff8e8;color:#78450b}
+.depart-state svg{width:23px;flex:none}
+.depart-state strong{display:block;font-size:16px;line-height:1.4}
+.depart-state p{margin:4px 0 0;font-size:14px;line-height:1.5;color:inherit}
+.depart-state button{margin-top:10px;background:transparent;color:inherit;border:1px solid currentColor;padding:7px 12px;min-height:40px}
+.dark .depart-state{color:#ffda99;background:#33291c;border-color:#76572a}
+.depart-state.info{color:var(--text);background:transparent;border-color:var(--line)}
+.depart-state.ready{color:#17614a;background:#edfaf3;border-color:#97d5b8}
+.dark .depart-state.ready{color:#94e0ba;background:#132f27;border-color:#295544}
+</style>
 </head>
 <body>
 <style>
@@ -1803,7 +1816,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.10.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.10.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2542,7 +2555,38 @@ function safeAiBriefingCard(){
  if(!aiAvailable())return '';
  try{return aiBriefingCard();}catch(error){console.warn('Optional daily briefing unavailable:',error);return card('Daily briefing','<p class="muted">Briefing temporarily unavailable. Your dashboard and records are unaffected.</p>');}
 }
-function manualSyncCard(){return card('Manual calendar sync','<button type="button" data-sync-once>Sync Google Calendar now</button><p class="muted">Automatic refresh is off. Sync after opening MyLife or to see changes from another device. Calendar edits still save when submitted.</p>');}
+let departStatus='unknown';
+function departNotice(){
+ if(!accessOwner)return '';
+ let title='Smart Depart is inactive',message='',tone='',action='';
+ if(departStatus==='disconnected'||(!googlePersistent&&!calendarPreference()?.enabled)){
+   message='Google Calendar is disconnected. Connect it for automatic trip planning.';
+   if(page!=='Calendar')action='<button type="button" data-go="Calendar">Open Calendar</button>';
+ }else if(departStatus==='stopped'){
+   message='Automatic trip planning is switched off. Manual directions are available.';
+ }else if(!googlePersistent||departStatus==='unknown'||Date.now()>=googleExpiry){
+   title='Smart Depart status unverified';tone='info';
+   message='Sync Google Calendar to check your connection.';
+ }else if(departStatus==='watching'){
+   title='Smart Depart is connected';tone='ready';
+   message='Monitoring was on at the last connection check. Traffic checks are planned 90 and 10 minutes before departure.';
+ }else if(departStatus==='waiting'){
+   title='Smart Depart setup is incomplete';
+   message='Google Calendar is connected. Some calendars are still waiting for change notifications.';
+ }else{
+   message='Google Calendar is connected. Automatic trip planning is paused.';
+ }
+ const icon=tone==='ready'?'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>':tone==='info'?'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>':'<path d="M10.3 4a2 2 0 0 1 3.4 0l8.1 14a2 2 0 0 1-1.7 3H3.9a2 2 0 0 1-1.7-3Z M12 9v4m0 4v.1"/>';
+ return '<div class="depart-state '+tone+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg><div><strong>'+title+'</strong><p>'+message+'</p>'+action+'</div></div>';
+}
+function updateDepartNotice(status){
+ departStatus=status;
+ const element=document.querySelector('[data-depart-status]');
+ if(element)element.innerHTML=departNotice();
+}
+function manualSyncCard(){
+ return '<div role="status" data-depart-status>'+departNotice()+'</div>'+card('Manual calendar sync','<button type="button" data-sync-once>Sync Google Calendar now</button><p class="muted">Automatic refresh is off for the dashboard. Sync to see changes from other devices.</p>');
+}
 let syncingOnce=false;
 async function syncOnce(button){
  if(syncingOnce)return;
@@ -3402,6 +3446,7 @@ function acceptCalendarToken(data){
   if(typeof data.accessToken!=='string'||!data.accessToken||!Number.isFinite(Number(data.expiresIn))||Number(data.expiresIn)<=60)throw Error('Invalid calendar token response.');
   googleToken=data.accessToken;googleExpiry=Date.now()+Number(data.expiresIn)*1000-15000;googlePersistent=true;
   googleForget();rememberCalendar(true);
+  updateDepartNotice(['watching','waiting','unknown'].includes(data.smartDepart)?data.smartDepart:'paused');
 }
 async function googleRenew(force=false){
   if(!googlePersistent||!CALENDAR_BACKEND_ENABLED)throw Error('Reconnect Google Calendar for persistent authorization.');
@@ -3422,13 +3467,16 @@ async function googleRestorePersistent(){
   let legacy=false;
   try{
     const status=await calendarBackend('status');
-    if(!status.connected){legacy=true;return;}
-    acceptCalendarToken(await calendarBackend('refresh'));
+    if(session!==googleSession||owner!==googleOwner)return;
+    if(!status.connected){updateDepartNotice('disconnected');legacy=true;return;}
+    const token=await calendarBackend('refresh');
+    if(session!==googleSession||owner!==googleOwner)return;
+    acceptCalendarToken(token);
     const list=await googleList('users/me/calendarList',{maxResults:'250'});
     if(session!==googleSession||owner!==googleOwner)return;
     googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
     googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
-  }catch(e){if(session===googleSession&&owner===googleOwner){googleDisconnect(false);googleMessage=e.message;}}
+  }catch(e){if(session===googleSession&&owner===googleOwner){googleDisconnect(false);if(e.status!==401)updateDepartNotice('unknown');googleMessage=e.message;}}
   finally{googleRestoring=false;if(legacy&&session===googleSession&&owner===googleOwner){await googleRestoreLegacy();if(!googleToken&&calendarPreference()?.enabled!==false)googleMessage='Connect Google Calendar once to enable automatic renewal.';}if(cloudReady&&(page==='Calendar'||page==='Home'))render();}
 }
 async function googleCalendarDisconnect(){
@@ -3515,6 +3563,8 @@ const googleScopes='https://www.googleapis.com/auth/calendar.calendarlist.readon
 function googleDisconnect(revoke=true){
   resetHomeAgenda();resetEventSearch();
   const token=googleToken;googlePersistent=false;googleRenewJob=null;googleRestoreAfter=0;googleConnecting=false;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
+  sdMaster={owner:null};++sdSwitchSerial;paintDepartSwitch();
+  updateDepartNotice(accessOwner?'disconnected':'unknown');
   if(revoke){rememberCalendar(false);googleForget();}
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
@@ -4352,61 +4402,63 @@ let sdRuntime=sdNew(),sdMapsPromise=null,sdLoadedKey='';
 const SD_SHARED_MAPS_KEY='AIzaSyCWzKXOgRvZhFPblbCKP9AtI4cFmvei2PM';
 function sdKey(){return SD_SHARED_MAPS_KEY;}
 // Global authorization is enforced by the backend. Never infer ON from local preferences.
-let sdMaster={owner:null,value:null,next:0,error:''},sdSwitchSerial=0,sdSwitchBusy=false,sdSwitchWriting=false;
+let sdMaster={owner:null},sdSwitchSerial=0;
+// The legacy browser poller and manual Routes client must stay disabled.
 function sdAllowed(){return false;}
 function sdSwitchHTML(){
- const known=sdMaster.owner===googleOwner && typeof sdMaster.value==='boolean';
- const on=sdAllowed();
- const wanted=known&&sdMaster.requested;
- const label=known?(on?'ON':wanted?'PAUSED · Automatic retry':'OFF'):'Status unavailable';
- return card('Smart Depart master switch','<div class="sd-master-row"><span role="status" data-master-label><strong>'+label+'</strong> · All devices</span>'+
- (accessOwner&&known?'<button type="button" class="sd-ios" role="switch" aria-label="Smart Depart on all devices" aria-checked="'+wanted+'" data-master-set="'+(!wanted)+'"><span class="sd-track" aria-hidden="true"></span></button>':'')+'</div><p>'+
- (on?'Smart Depart can run according to your saved settings.':'Smart Depart is paused here. Your settings and favourites are saved.')+
- ' Regular Google Calendar sync stays active.</p>'+ '<p class="muted">Automatic pause at 45,000 reads, 18,000 writes or 18,000 deletes per Pacific day. The switch controls whether Smart Depart may resume.</p>'+ (sdMaster.usage?'<p data-quota-counts>Backend today · '+sdMaster.usage.reads.toLocaleString()+' reads · '+sdMaster.usage.writes.toLocaleString()+' writes · '+sdMaster.usage.deletes.toLocaleString()+' deletes</p>':'')+
- (sdMaster.error?'<p role="alert">'+esc(sdMaster.error)+'</p>':'')+
- '<div class="actions">'+
- '<button type="button" class="secondary" data-master-check>Check status</button></div>'+
- '<p class="muted">Turning off stops new background work. Requests already running may finish. Refresh older open tabs after updating.</p>'+
- (!on&&accessOwner?'<button type="button" class="secondary" data-master-usage>Check usage once</button><div data-master-result></div>':''));
+ if(!accessOwner)return '';
+ const state=sdMaster.owner===googleOwner?sdMaster:{};
+ const known=typeof state.requested==='boolean';
+ const pending=(state.pending||[]).map(k=>({timer:'planning timer',queue:'task queue',watches:'Calendar notifications'})[k]).filter(Boolean);
+ const label=!known?'Check status to verify the server':state.requested?(state.enabled?'Monitoring on':'Monitoring paused'):state.ready===false?'Off · Server locked':'Off';
+ const start=known&&!state.requested&&state.connected&&state.ready&&!pending.length;
+ return card('Smart Depart kill switch',
+  '<strong role="status" data-master-label>'+esc(label)+'</strong>'+
+  '<p class="muted">Stop automatic Calendar checks, traffic lookups and departure alerts on all devices. Manual Calendar sync stays available.</p>'+
+  '<div class="actions"><button type="button" class="depart-stop" data-depart-stop>Stop Smart Depart</button>'+
+  '<button type="button" class="secondary" data-master-check>Check status</button>'+
+  (start?'<button type="button" data-depart-start>Start Smart Depart</button>':'')+'</div>'+
+  (pending.length?'<p role="alert">New work is blocked. Could not verify shutdown of '+esc(pending.join(', '))+'. Press Stop again to retry cleanup.</p>':'')+
+  (state.error?'<p role="alert">'+esc(state.error)+'</p>':'')+
+  '<p class="muted">Requests already running may finish.</p>');
+}
+function paintDepartSwitch(){
+ const panel=document.querySelector('[data-depart-switch]');
+ if(panel){panel.innerHTML=sdSwitchHTML();sdSwitchBind(panel);}
 }
 async function sdSwitch(value){
- if(!cloudReady||!googleOwner||sdSwitchWriting||(sdSwitchBusy&&typeof value!=='boolean')||typeof value==='boolean'&&!accessOwner)return;
- const owner=googleOwner,previous=sdMaster.value,writing=typeof value==='boolean';
- sdSwitchBusy=true;sdSwitchWriting=writing;
- const serial=++sdSwitchSerial;
- let result=null,error='',requested=false,message='',usage=null;
+ if(!cloudReady||!accessOwner||!googleOwner)return;
+ const owner=googleOwner,serial=++sdSwitchSerial,writing=typeof value==='boolean';
+ const label=document.querySelector('[data-master-label]');
+ if(label)label.textContent=value===false?'Stopping…':value===true?'Starting…':'Checking…';
  try{
-   const data=await calendarBackend(writing?'setSmartDepartMaster':'getSmartDepartMaster',writing?{enabled:value}:{});
-   if(typeof data.enabled!=='boolean')throw Error('Unexpected switch response.');
-   result=data.enabled;requested=data.requested??result;message=data.message||"";usage=data.usage||null;
- }catch(e){error='Could not verify the global switch. '+String(e.message||e).slice(0,150);}
- finally{if(serial===sdSwitchSerial){sdSwitchBusy=false;sdSwitchWriting=false;}}
- if(serial!==sdSwitchSerial||owner!==googleOwner||!cloudReady)return;
- if(writing&&result!==null)try{localStorage.setItem("mylife.master.changed",String(Date.now()));}catch{}
- const changed=sdMaster.owner!==owner||previous!==result||sdMaster.error!==error||sdMaster.message!==message||sdMaster.requested!==requested;
- sdMaster={owner,value:result,error,requested,message,usage,next:Date.now()+(result===false&&!requested?Infinity:60000)};
- let banner=document.getElementById('quota-banner');
- const content=document.getElementById('content');
- if(content&&!banner){banner=document.createElement('p');banner.id='quota-banner';banner.setAttribute('role','status');content.before(banner);}
- if(banner){banner.textContent=message;banner.hidden=!message;}
- const counts=document.querySelector('[data-quota-counts]');
- if(counts&&usage)counts.textContent='Backend today · '+usage.reads.toLocaleString()+' reads · '+usage.writes.toLocaleString()+' writes · '+usage.deletes.toLocaleString()+' deletes';
- if(changed||writing){
-   sdManualJob++;sdManualQueued=false;sdManualBusy=false;sdManualResult=null;
-   sdRuntime=sdNew();sdPlanNext=0;sdMapShown=false;sdMapView=null;sdAlertMessage=null;
-   if(!result&&sdPushListener){sdPushListener();sdPushListener=null;sdPushMessaging=null;}
-   if(page==='Smart Depart'||page==='Home')render();
-   else if(page==='Calendar'&&!calendarEditing())render();
+  const state=await calendarBackend(writing?'setSmartDepartMaster':'getSmartDepartMaster',
+   writing?{enabled:value,...(value?{version:sdMaster.version}:{})}:{});
+  if(serial!==sdSwitchSerial||owner!==googleOwner||!accessOwner)return;
+  if(typeof state.requested!=='boolean'||typeof state.enabled!=='boolean'||!state.version||
+    (writing&&state.requested!==value))throw Error('Unexpected switch response.');
+  sdMaster={...state,owner};
+  updateDepartNotice(state.connected===false?'disconnected':!state.requested?'stopped':state.smartDepart||'paused');
+  if(writing)try{localStorage.setItem('mylife.master.changed',JSON.stringify({owner,stopped:!value,at:Date.now()}));}catch{}
+ }catch(e){
+  if(serial!==sdSwitchSerial||owner!==googleOwner)return;
+  sdMaster={owner,error:(value===false?'Shutdown unconfirmed. Retry Stop. ':'Could not verify status. ')+String(e.message||e).slice(0,150)};
+  if(departStatus!=='disconnected')updateDepartNotice('unknown');
  }
+ paintDepartSwitch();
 }
+window.addEventListener('storage',e=>{
+ if(e.key!=='mylife.master.changed'||!accessOwner)return;
+ let data;try{data=JSON.parse(e.newValue);}catch{return;}
+ if(!data||data.owner!==googleOwner)return;
+ ++sdSwitchSerial;sdMaster={owner:null};paintDepartSwitch();
+ if(departStatus!=='disconnected')updateDepartNotice(data.stopped?'paused':'unknown');
+});
 function sdSwitchBind(root){
- const toggle=root.querySelector('[data-master-set]'),check=root.querySelector('[data-master-check]'),usage=root.querySelector('[data-master-usage]');
- if(check)check.onclick=()=>sdSwitch();
- if(toggle)toggle.onclick=async()=>{
-   toggle.disabled=true;toggle.setAttribute('aria-busy','true');root.querySelector('[data-master-label]').textContent='Saving…';
-   await sdSwitch(toggle.dataset.masterSet==='true');
-   if(toggle.isConnected)render();document.querySelector("[data-master-set]")?.focus({preventScroll:true});
- };
+ const stop=root.querySelector('[data-depart-stop]'),check=root.querySelector('[data-master-check]'),start=root.querySelector('[data-depart-start]'),usage=root.querySelector('[data-master-usage]');
+ if(check)check.onclick=()=>{check.disabled=true;return sdSwitch();};
+ if(stop)stop.onclick=()=>{stop.disabled=true;if(check)check.disabled=true;if(start)start.disabled=true;return sdSwitch(false);};
+ if(start)start.onclick=()=>{if(confirm('Start automatic Smart Depart requests on all devices?')){start.disabled=true;check.disabled=true;return sdSwitch(true);}};
  if(usage)usage.onclick=async()=>{
    const out=root.querySelector('[data-master-result]');usage.disabled=true;
    try{const u=await sdRefreshUsage();out.textContent=Number.isSafeInteger(u.firestore?.reads)?'Backend today (Pacific): '+u.firestore.reads.toLocaleString()+' reads, '+u.firestore.writes.toLocaleString()+' writes, '+u.firestore.deletes.toLocaleString()+' deletes. '+u.firestore.message:'Firestore reads unavailable. Check Cloud Monitoring access and recent data.';}
@@ -4785,7 +4837,7 @@ async function sd29WithLoading(label,task){if(sd29ManualLoading)return;sd29Manua
 function sd28RefreshHTML(){const status=sdManualBusy?'Refreshing route and traffic…':sdRuntime.busy?sdRuntime.status+'…':sdPlanBusy?'Updating departure events…':'';return status?'<div class="sd28-refresh" role="status"><span class="sd28-spinner"></span>'+esc(status)+'</div>':'';}
 function smartDeparture(){
  const choices=sdSettings().favourites.map(x=>'<option value="'+esc(x.address)+'">'+esc(x.name)+'</option>').join('');
- return card('Smart Depart · Manual only','<p>Background monitoring, automatic routes and alerts are disabled. Your favourites are saved.</p><form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label><button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+manualSyncCard()+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
+ return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label><button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
 }
 function sdEnabledPage(){
  const s=sdSettings(),e=sdRuntime.rows.find(x=>x.key===sdRuntime.selected)||sdEvent(),legacy=sdLegacyDeparture(),holder=document.createElement('div');holder.innerHTML=legacy;
@@ -5010,7 +5062,7 @@ async function sdPlanTick(){if(!sdAllowed())return;const now=Date.now(),s=sdSett
  if(changed){if(s.departTarget==='google')await googleRefresh();else if(page==='Calendar'||page==='Home')render();}
  }catch(e){sdPlanStatus='Planning paused: '+String(e.message||e).slice(0,180);}finally{sdPlanBusy=false;sdPaint();if(sdPlanDirty)sdPlanNext=0;const el=document.querySelector('[data-sd-plan-status]');if(el)el.textContent=sdPlanStatus;}}
 
-function sdTick(){if(!cloudReady)return;if(!document.hidden&&(sdMaster.owner!==googleOwner||Date.now()>=sdMaster.next))void sdSwitch();if(!sdAllowed())return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();if(!document.hidden){sdSeedBufferSync();void sdFlushBuffers();}const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdSharedDisplay(s).plan;if(planned&&!sdRuntime.gpsRouteWaiting&&!sdRuntime.gpsRefreshPending)sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
+function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owner!==googleOwner){sdManualJob++;sdManualQueued=false;sdManualRetryAt=0;sdManualRefreshError='';sdPlaceIds.clear();sdMode='calendar';sdTab='Departure';sdMapShown=false;sdMapView=null;sdMapError='';sdManualResult=null;sdManualBusy=false;sdManualOrigin='';sdManualDest='';sdManualAt='';sdManualBuffer=null;sdOriginEdit=false;sdGpsAsked=false;sdRuntime=sdNew();}else if(sdRuntime.session!==googleSession)sdRuntime=sdNew();sdRestoreDeparted();if(!document.hidden){sdSeedBufferSync();void sdFlushBuffers();}const s=sdSettings();const today=easternToday();if(sdRuntime.monitorDay!==today){sdRuntime.monitorDay=today;sdRuntime.loaded=0;sdRuntime.next=0;sdPlanNext=0;}sdPlanWatchLocal(s);sdAdvanceMonitoring(sdRuntime,s);if(s.enabled&&sdRuntime.transitionPending&&!document.hidden&&sdActive()&&googleToken&&Date.now()<googleExpiry&&!sdRuntime.busy&&!sdPlanBusy){sdRuntime.transitionPending=false;void sdRoute(true);}if(!s.enabled&&page!=='Smart Depart'){if(s.autoDepart&&!document.hidden)void sdPlanTick();return;}if(googleToken&&!document.hidden&&(s.enabled||page==='Smart Depart'))sdLoad();if(s.enabled&&sdActive()&&!document.hidden){const planned=sdSharedDisplay(s).plan;if(planned&&!sdRuntime.gpsRouteWaiting&&!sdRuntime.gpsRefreshPending)sdHomePlanAlerts(planned,s,Date.now());void sdRoute();sdCheckAlerts();}if(s.autoDepart&&!document.hidden)void sdPlanTick();if(page==='Smart Depart'&&sdTab==='Departure'&&sdMode==='manual'&&!document.hidden&&sdActive()&&!sdManualBusy&&sdManualResult&&!sdManualResult.error&&Date.now()>=sdManualRetryAt&&Date.now()-sdManualResult.updated>=sdManualRefreshInterval(sdManualResult))sdManualCalculate(true);sdPaint();}
 
 
 function workspace(){

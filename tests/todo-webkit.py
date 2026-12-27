@@ -26,7 +26,8 @@ w.show_all()
 meter='--requests' in sys.argv
 motion='--motion' in sys.argv
 assistant='--assistant' in sys.argv
-bank='--bank' in sys.argv
+smart='--smart' in sys.argv
+bank='--bank' in sys.argv or smart
 baseline=not bank and len(sys.argv)>4 and not motion and not assistant and sys.argv[4]!='--requests'
 html=Path(sys.argv[4] if baseline else 'index.html').read_text()
 source=html.split('<script type="module">')[1].split('const gate=')[1].split('</script>')[0]
@@ -49,7 +50,7 @@ window.confirm=()=>true;
 const storageMap=new Map();Object.defineProperty(window,"localStorage",{value:{getItem:k=>storageMap.get(k),setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}});const RealDate=Date;Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-16T17:00:00Z']))}static now(){return +new Date()}};
 </script>''')
 if bank:
- html+='<script>const gate='+module+'</script><script>const mode="'+theme+'";\n'+Path('tests/bank-flow.js').read_text()+'</script></body></html>'
+ html+='<script>const gate='+module+'</script><script>const mode="'+theme+'";\n'+Path('tests/smart-flow.js' if smart else 'tests/bank-flow.js').read_text()+'</script></body></html>'
 elif assistant:
  # Actual assistant, dashboard adapters, confirmation and validation code.
  # Replace only the remote imports and SDKs. The test origin has no network.

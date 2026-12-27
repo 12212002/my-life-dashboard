@@ -76,13 +76,10 @@ function check(html,id,value,estimate=false){
  console.log('PASS: real grade save handler hides at 0% and restores after clearing (mock cloud saves)');
  updated.run("semesterId='other'");assert.equal((updated.html().match(section)||[]).length,0);
  console.log('PASS: other semesters do not show unrelated course results');
- // Allow only the assistant module version and local balance display adapters.
- const moduleOf=s=>s.slice(s.indexOf('<script type="module">'));
- const expected=moduleOf(base).replace('./mylife-ai.js?v=1.4.17','./mylife-ai.js?v=1.8.0')
-   .replace('const b=trackedBalances(end);','const b=displayBalances(end);')
-   .replace("lines.push('Chequing '+cash(b.balances.Chequing/100)+' · Budget account '+cash(b.balances['Budget account']/100)+","lines.push(cashAccounts.map(k=>financeLabel(k)+' '+cash(b.balances[k]/100)).join(' · ')+")
-   .replace("' · Cash after Mastercard '+cash(b.net/100)","' · Total cash '+cash(b.cash/100)")
-   .replace('read:aiReadDashboard,actionHistory:',"read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:");
- assert.equal(moduleOf(source),expected);
- console.log('PASS: Firebase module identical except versioned assistant and local adapters; no live cloud used');
+ // Keep the original University fixtures above. Compare the unrelated Firebase
+ // module byte for byte with the reviewed pre-Smart Depart main (55026f36).
+ const moduleText=source.slice(source.indexOf('<script type="module">'));
+ const digest=require('node:crypto').createHash('sha256').update(moduleText).digest('hex');
+ assert.equal(digest,'8739973f4204ee26fc945b03a80360b575480cbe269d20ba1f2473eaa1c925cd','unexpected Firebase module change');
+ console.log('PASS: Firebase module matches the approved dashboard baseline');
 })().catch(e=>{console.error(e);process.exitCode=1});
