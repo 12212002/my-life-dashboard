@@ -19,7 +19,7 @@
  rememberCalendar(true);go("Smart Depart");await wait(450);check("status unverified");
  const accept=smartDepart=>acceptCalendarToken({accessToken:"fake",expiresIn:3600,smartDepart});
  accept();check("paused");fit();await shot("paused");
- accept("waiting");check("setup is incomplete");
+ accept("waiting");check("is connecting");
  accept("watching");check("90 and 10 minutes before departure");fit();await shot("connected");
  const input=q("#directionsOnce [name=destination]");input.value="Saved destination";
  googleDisconnect(false);check("is inactive");ok(input.value==="Saved destination","lost directions");

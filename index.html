@@ -1824,7 +1824,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.10.3</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.10.4</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2564,6 +2564,10 @@ function safeAiBriefingCard(){
  try{return aiBriefingCard();}catch(error){console.warn('Optional daily briefing unavailable:',error);return card('Daily briefing','<p class="muted">Briefing temporarily unavailable. Your dashboard and records are unaffected.</p>');}
 }
 let departStatus='unknown';
+// The server sends calendar IDs. Names stay in the browser.
+function departCalendarNames(ids){
+ return (ids||[]).map(id=>googleCalendars.find(c=>id==='primary'?c.primary:c.id===id)?.summary||'one calendar').join(', ');
+}
 function departNotice(){
  if(!accessOwner)return '';
  let title='Smart Depart is inactive',message='',tone='',action='';
@@ -2579,9 +2583,12 @@ function departNotice(){
  }else if(departStatus==='watching'){
    title='Smart Depart is connected';tone='ready';
    message='Monitoring was on at the last connection check. Traffic checks are planned 90 and 10 minutes before departure.';
+ }else if(departStatus==='waiting'&&sdMaster.failed?.length&&!sdMaster.waiting?.length){
+   title='Smart Depart is on';tone='info';
+   message='Changes to '+esc(departCalendarNames(sdMaster.failed))+' are only picked up at midnight and 7 AM. Holiday, birthday and subscribed calendars often work this way. Everything else updates right away.';
  }else if(departStatus==='waiting'){
-   title='Smart Depart setup is incomplete';
-   message='Google Calendar is connected. Some calendars are still waiting for change notifications.';
+   title='Smart Depart is connecting';tone='info';
+   message='This usually takes a few minutes. '+(sdMaster.waiting?.length?'Still connecting: '+esc(departCalendarNames(sdMaster.waiting))+'. ':'')+'Then select Check status.';
  }else{
    message='Google Calendar is connected. Automatic trip planning is paused.';
  }
@@ -4423,7 +4430,7 @@ function sdSwitchHTML(){
  const pending=(state.pending||[]).map(k=>({timer:'planning timer',queue:'task queue',watches:'Calendar notifications'})[k]).filter(Boolean);
  const on=known&&state.requested;
  const canStart=known&&!on&&state.connected&&state.ready&&state.protocol==='owner-switch-v1'&&!pending.length;
- const label=!known?'Status not checked':on?(state.enabled?'On':'On · Monitoring paused'):'Off';
+ const label=!known?'Status not checked':on?(state.enabled||state.smartDepart==='waiting'&&state.failed?.length&&!state.waiting?.length?'On':state.smartDepart==='waiting'?'On · Connecting calendars':'On · Paused'):'Off';
  const help=!known?'Check status once to use the switch. You can always press Stop.':
    on?'Switch off to stop automatic Calendar checks, traffic lookups and departure alerts on all devices.':
    pending.length?'New automatic work is blocked.':state.busy?'The switch is updating. Check again shortly.':
@@ -4435,6 +4442,7 @@ function sdSwitchHTML(){
   '<button type="button" role="switch" class="sd-ios" aria-label="Automatic Smart Depart on all devices" aria-checked="'+!!on+'" '+
   (on?'data-depart-toggle-off':canStart?'data-depart-start':'disabled')+'><span aria-hidden="true" class="sd-track"></span></button></div>'+
   '<p class="muted">'+help+'</p>'+
+  (known&&state.alerts==='no-device'?'<p role="alert"><strong>No device is set up for leave alerts.</strong> On your phone, open Trip settings and alerts below and select Send alerts here.</p>':'')+
   '<div class="actions"><button type="button" class="secondary" data-master-check>Check status</button>'+
   '<button type="button" class="depart-stop" data-depart-stop>'+(pending.length?'Retry stop':'Stop Smart Depart')+'</button></div>'+
   (pending.length?'<p role="alert">Could not verify shutdown of '+esc(pending.join(', '))+'. Retry to finish cleanup.</p>':'')+
@@ -4983,7 +4991,7 @@ if(globalThis.navigator?.serviceWorker)navigator.serviceWorker.addEventListener(
 });
 async function sdPushInit(){if(sdPushMessaging)return sdPushMessaging;const [appSDK,msgSDK]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js')]);if(!await msgSDK.isSupported())throw Error('Push notifications are unavailable here. On iPhone, open MyLife from your Home Screen.');const app=appSDK.getApps().find(x=>x.name==='smart-depart-push')||appSDK.initializeApp({"projectId":"mylife-calendar-backend","appId":"1:331773918585:web:5848706bd85484b76bc3a8","apiKey":"AIzaSyBVF2YUD5dQCptSi-uCMaQoCuxtGxAPzo4","authDomain":"mylife-calendar-backend.firebaseapp.com","messagingSenderId":"331773918585"},'smart-depart-push');const messaging=msgSDK.getMessaging(app);return sdPushMessaging={messaging,msgSDK};}
 function sdPushStatusPaint(){const el=document.querySelector('[data-sd-push-status]');if(el)el.textContent=sdPushStatus;document.querySelectorAll('[data-sd-push]').forEach(b=>b.disabled=sdPushBusy);}
-async function sdPushAction(action){if(sdPushBusy||!cloudReady||!accessOwner)return;sdPushBusy=true;sdPushStatus='Working…';sdPushStatusPaint();try{if(action==='register'){if(!('Notification' in window)||!('serviceWorker' in navigator))throw Error('Open MyLife as a Home Screen web app on iPhone.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission not granted.');const {messaging,msgSDK}=await sdPushInit();const registration=await navigator.serviceWorker.register('./smart-depart-push-sw.js',{scope:'./'});await navigator.serviceWorker.ready;const token=await msgSDK.getToken(messaging,{serviceWorkerRegistration:registration,vapidKey:'BPPpf7VEgHTwQW1slE63GgZRpnOXRZQWdmNKIKNafNi0qGm0nYLuJjhcN4gqazw6lj_cvCH-PuUgbinZptmm73c'});if(!token)throw Error('No notification token returned.');await calendarBackend('registerDevice',{token});sdPushStatus='Alerts will come to this device.';}else{await calendarBackend('testNotification');sdPushStatus='Test alert sent. It should arrive in a few seconds.';}}catch(e){sdPushStatus=String(e.message||e).slice(0,240);}finally{sdPushBusy=false;sdPushStatusPaint();notify(sdPushStatus);}}
+async function sdPushAction(action){if(sdPushBusy||!cloudReady||!accessOwner)return;sdPushBusy=true;sdPushStatus='Working…';sdPushStatusPaint();try{if(action==='register'){if(!('Notification' in window)||!('serviceWorker' in navigator))throw Error('Open MyLife as a Home Screen web app on iPhone.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission not granted.');const {messaging,msgSDK}=await sdPushInit();const registration=await navigator.serviceWorker.register('./smart-depart-push-sw.js',{scope:'./'});await navigator.serviceWorker.ready;const token=await msgSDK.getToken(messaging,{serviceWorkerRegistration:registration,vapidKey:'BPPpf7VEgHTwQW1slE63GgZRpnOXRZQWdmNKIKNafNi0qGm0nYLuJjhcN4gqazw6lj_cvCH-PuUgbinZptmm73c'});if(!token)throw Error('No notification token returned.');await calendarBackend('registerDevice',{token});if(sdMaster.alerts==='no-device'){sdMaster.alerts='ready';paintDepartSwitch();}sdPushStatus='Alerts will come to this device.';}else{await calendarBackend('testNotification');sdPushStatus='Test alert sent. It should arrive in a few seconds.';}}catch(e){sdPushStatus=String(e.message||e).slice(0,240);}finally{sdPushBusy=false;sdPushStatusPaint();notify(sdPushStatus);}}
 function sdBind(root){
  sdBindBackground(root);
  sdBindSharedUsage(root);

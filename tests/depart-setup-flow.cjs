@@ -46,6 +46,14 @@ async function run(browser,name,width,height,theme){
  assert.equal(await get(()=>'calendarIds' in calls.at(-1).settings),false);
  assert(!await get(()=>calls.some(c=>/Master|Route/.test(c.action))),'never starts Smart Depart');
  await box.locator('[data-sd-push=test]').click();await box.getByText('Test alert sent').waitFor();
+ // Status explains itself: connecting, connected except one calendar, and no device for alerts.
+ const status2=async(extra)=>{await get(x=>{calendarBackend=async()=>({requested:true,enabled:false,version:'v',connected:true,ready:true,pending:[],protocol:'owner-switch-v1',smartDepart:'waiting',alerts:'ready',...x});},extra);await page.locator('[data-master-check]').click();await page.waitForTimeout(120);return get(()=>[$('content').querySelector('[data-master-label]').textContent,document.querySelector('[data-depart-status]').innerText,document.querySelector('[data-depart-switch]').innerText]);};
+ await get(()=>{googleCalendars=[{id:'me@example.com',summary:'My calendar',primary:true},{id:'h',summary:'Holidays <i>'}];rememberCalendar(true)});
+ let [label,notice,panel]=await status2({waiting:['primary'],failed:['h'],alerts:'no-device'});
+ assert.equal(label,'On · Connecting calendars');assert.match(notice,/Still connecting: My calendar/);assert.match(panel,/No device is set up/);await page.evaluate(()=>scrollTo(0,0));if(out)await page.screenshot({path:path.join(out,name+'-connecting.png')});
+ [label,notice,panel]=await status2({waiting:[],failed:['h']});
+ assert.equal(label,'On');assert.match(notice,/Holidays <i> are only picked up at midnight and 7 AM/);assert.doesNotMatch(panel,/No device/);if(out)await page.screenshot({path:path.join(out,name+'-partial.png')});
+ assert.equal((await status2({smartDepart:'paused'}))[0],'On · Paused');assert.equal((await status2({smartDepart:'watching',enabled:true}))[0],'On');
  // An alert that arrives while MyLife is on screen is shown; unrelated messages are ignored.
  const post=d=>get(d=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:d})),d);
  await post({isFirebaseMessaging:true,messageType:'push-received',notification:{title:'Time to leave',body:'Leave now for 9 Bay St.'}});
