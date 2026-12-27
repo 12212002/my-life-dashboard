@@ -72,9 +72,9 @@ const MyLifeMoves=(()=>{
  // Task cards travel to their new place after sorting, filtering or dropping.
  function cards(root){
   if(!root||!on())return ()=>{};
-  const was=new Map(all('.pile>.face[data-card]',root).map(x=>[x.dataset.card,x.getBoundingClientRect()]));
+  const was=new Map(all('.pile>.face[data-card],.sb-lane>.sb-card[data-card]',root).map(x=>[x.dataset.card,x.getBoundingClientRect()]));
   return ()=>{
-   for(const x of was.size?all('.pile>.face[data-card]',root):[]){
+   for(const x of was.size?all('.pile>.face[data-card],.sb-lane>.sb-card[data-card]',root):[]){
     const a=was.get(x.dataset.card),b=x.getBoundingClientRect();if(!a||b.top>innerHeight&&a.top>innerHeight)continue;
     const dx=a.left-b.left,dy=a.top-b.top;
     if(Math.abs(dx)+Math.abs(dy)>1)x.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:280,easing:ease});

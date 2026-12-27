@@ -31,7 +31,7 @@ const QuickAdd=(()=>{
   },
   Task:()=>input('What needs doing?','title')+
    '<div>'+input('Due (optional)','date','type="date"')+'<div class="qa-chips" style="margin-top:8px"><button type="button" data-qa-day="0">Today</button><button type="button" data-qa-day="1">Tomorrow</button></div></div>'+
-   '<label>Category<select name="category">'+['Personal','Work','All'].map(c=>option(c,c==='All'?'Work and Personal':c)).join('')+'</select></label>',
+   '<label>Category<select name="category">'+['Personal','School','Work','All'].map(c=>option(c,c==='All'?'Work and Personal':c)).join('')+'</select></label>',
   Event(){
    const list=writable();
    return input('What is happening?','title')+input('Date','date','type="date" value="'+(page==='Calendar'&&calAnchor>easternToday()?calAnchor:easternToday())+'"')+

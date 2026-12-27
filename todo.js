@@ -4,8 +4,8 @@ const Todo=(()=>{
  const M=TodoModel,{copy,must,by,statuses}=M,L=TodoLogic;
  const colors=['#2474b5','#268263','#805abc','#c65158','#bc691e','#287f87','#b44481','#435681','#7b7451','#5b687b'];
  const swatches=colors.concat(colors.map(c=>c+'aa'),colors.map(c=>c+'66'));
- const views=['Board','Table','Calendar','Timeline','Dashboard','Locations','Overview','Classic'];
- let user='',p,d,b,session,clock,version='',pending=false,selected=[],drag,hover='',prefix=0,layers=[],undo=[],redo=[],repeat,scroll={},callbacks=[],classicDraft,notice='',mobile;
+ const views=['Simple','Board','Table','Calendar','Timeline','Dashboard','Locations','Overview','Classic'];
+ let user='',p,d,b,session,clock,version='',pending=false,selected=[],drag,hover='',prefix=0,layers=[],undo=[],redo=[],repeat,scroll={},callbacks=[],classicDraft,notice='',mobile,openTask='';
  const key=()=> 'mylife.todo.1.'+user,root=()=>$('td'),todayET=()=>easternToday(),ink=n=>colors[n]||colors[0];
  const signature=()=>cloudStateKey([state.work,state.todo||null]);
  const allowed=()=>cloudReady&&!!cloudSave&&googleOwner===user&&!!user;
@@ -19,7 +19,9 @@ const Todo=(()=>{
    if(user!==googleOwner||!p){
      reset();user=googleOwner;
      let saved={};try{saved=JSON.parse(localStorage.getItem(key()))||{}}catch{}
-     p={view:'Board',panels:['Board'],board:'tasks',recent:[],filters:{},queries:[],dismiss:[],read:[],widths:{},date:todayET(),...saved};
+     p={view:'Simple',panels:['Board'],board:'tasks',recent:[],filters:{},queries:[],dismiss:[],read:[],widths:{},date:todayET(),...saved};
+     // Everyone starts on the simple board once. After that the last view used is remembered.
+     if(!p.simple){p.simple=1;p.view='Simple'}
    }
    must(allowed(),'Sign in to view your tasks.');
    d=M.open(state,user);version=signature();b=by(d.t.boards,p.board);
@@ -165,7 +167,9 @@ const Todo=(()=>{
    if(f&&f.matches(':focus-within'))classicDraft={id:edit?.id,data:Object.fromEntries(new FormData(f))};
  }
  function shell(){
-   try{init();if(edit?.key==='work')p.view='Classic';
+   try{init();if(edit?.key==='work'){
+       if(p.view!=='Classic'&&d.get(edit.id)){openTask=edit.id;edit=null;workFormOpen=false}else p.view='Classic';
+     }
      return '<div id="td" class="td"></div>'+(p.view==='Classic'?classicWork():'');
    }catch(e){return '<p class="notice">To Do could not open. Export your backup in Settings. '+esc(e.message)+'</p>'}
  }
@@ -186,7 +190,7 @@ const Todo=(()=>{
    function tick(){
      clearInterval(clock);clock=null;
      if(!document.hidden&&allowed()&&page==='To Do'){
-       const n=root()?.querySelector('[data-bell]');if(n)n.textContent=alerts().length||'';
+       const n=root()?.querySelector('[data-bell]');if(n){n.textContent=alerts().length||'';const bell=n.closest('.sb-bell');if(bell)bell.hidden=!alerts().length}
        clock=setInterval(tick,60000);
      }
    }
@@ -197,7 +201,9 @@ const Todo=(()=>{
      if(f)for(const [name,value] of Object.entries(classicDraft.data))f.elements.namedItem(name).value=value;
    }
    classicDraft=null;
-   if(!layers.length)direct();
+   const wanted=openTask;openTask='';
+   if(!layers.length&&wanted&&d.get(wanted))taskForm(wanted);
+   else if(!layers.length)direct();
    else if(layers.at(-1).rev!==signature())msg('Tasks changed elsewhere. Your draft is still here. Review changes before saving.');
  }
  function refresh(){
@@ -209,7 +215,7 @@ const Todo=(()=>{
    const el=root();if(!el||!allowed())return;
    capture();callbacks=[];
    const focus=document.activeElement?.closest('[data-card]')?.dataset.card;
-   el.classList.toggle('classic',p.view==='Classic');
+   el.classList.toggle('classic',p.view==='Classic');el.classList.toggle('simple',p.view==='Simple');
    const settle=typeof MyLifeMoves==='undefined'?()=>{}:MyLifeMoves.cards(el);TodoFiles.cleanup();el.innerHTML=layout();wire(el);TodoFiles.render(el,user);
    el.querySelectorAll('[data-scroll]').forEach(x=>{const a=scroll[x.dataset.scroll];if(a){x.scrollLeft=a[0];x.scrollTop=a[1]}});
    el.querySelectorAll('.composer textarea').forEach(x=>{x.value=scroll['draft-'+x.name]||'';if(x.value)x.parentNode.hidden=false});
@@ -226,7 +232,7 @@ const Todo=(()=>{
    close(true);p.board=id;p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,8);init();view('Board');
  }
  function toggle(panel){
-   if(p.view==='Classic')p.view='Board';
+   if(['Classic','Simple'].includes(p.view))p.view='Board';
    if(mobile)p.panels=[panel];
    else p.panels=p.panels.includes(panel)?p.panels.filter(x=>x!==panel):[...p.panels,panel];
    if(!p.panels.length)p.panels=['Board'];remember();render();
@@ -236,8 +242,9 @@ const Todo=(()=>{
    if(id&&d.get(id)&&(live(id)||!d.meta(id).archived&&!d.parent(id)?.closed&&!d.list(d.meta(id).list)?.archived)){details(id,false);if(comment)$('note-'+comment)?.scrollIntoView({block:'center'})}
  }
  function layout(){
+   if(p.view==='Simple')return simpleBoard();
    const filter=p.filters[b?.id]||{},count=Object.keys(filter).filter(k=>k!=='mode'&&filter[k]?.length).length;
-   const header=`<div class="tr toolbar">${btn('▤  Boards',switcher,'boardname','Switch boards')}${select('','view',views,p.view,view,'aria-label="View"')}${b?icon(b.star?'★':'☆',()=>change('Star board',u=>by(u.t.boards,b.id).star=!b.star),'Star board'):''}<span class="private">▣ Private</span><span class="grow"></span>${btn('⌕  Search',searchBox,'desktop')}${icon('⌕',searchBox,'Search','phone')}${btn('＋ Create',createMenu,'primary')}${btn('♢<sup data-bell>'+ (alerts().length||'')+'</sup>',notifications,'icon','Notifications',true)}${icon('?',help,'Help','desktop')}</div>`;
+   const header=`<div class="tr toolbar">${btn('‹ Simple',()=>view('Simple'),'primary','Back to the simple board')}${btn('▤  Boards',switcher,'boardname','Switch boards')}${select('','view',views,p.view,view,'aria-label="View"')}${b?icon(b.star?'★':'☆',()=>change('Star board',u=>by(u.t.boards,b.id).star=!b.star),'Star board'):''}<span class="private">▣ Private</span><span class="grow"></span>${btn('⌕  Search',searchBox,'desktop')}${icon('⌕',searchBox,'Search','phone')}${btn('＋ Create',createMenu,'primary')}${btn('♢<sup data-bell>'+ (alerts().length||'')+'</sup>',notifications,'icon','Notifications',true)}${icon('?',help,'Help','desktop')}</div>`;
    if(p.view==='Classic')return header;
    if(!b)return header+btn('Create board',()=>boardForm())+btn('Closed boards',switcher)+inbox();
    const available=['Inbox','Planner','Board'],panels=available.filter(x=>p.panels.includes(x));
@@ -248,6 +255,98 @@ const Todo=(()=>{
    return header+message()+'<div class="panes">'+content+'</div><div class="dock">'+available.map((x,i)=>btn(['▱ ','▦ ','▥ '][i]+x,()=>toggle(x),panels.includes(x)?'chosen':'')).join('')+btn('⇄ Boards',switcher)+'</div><small class="privacy">Keep confidential employer and client data out of this personal dashboard.</small>';
  }
  function createMenu(){choose('Create',stack(btn('New card',()=>{close();quickAdd()}),btn('Inbox capture',()=>{close();quickAdd('inbox')}),btn('New list',()=>listForm()),btn('New board',()=>boardForm()),btn('Board group',()=>groupForm())))}
+ // The simple board: every open task from every board and the Inbox, in three columns.
+ const stages=['To do','In progress','Done'],stageName={'To do':'To do','In progress':'Doing','Done':'Done'};
+ const columnOf=a=>a.status==='Done'?'Done':a.status==='In progress'||a.status==='Waiting'?'In progress':'To do';
+ const catName=c=>c==='All'?'Work and Personal':c||'Work';
+ const inCategory=a=>!p.cat||p.cat==='All'||(a.category||'Work')===p.cat||a.category==='All'&&p.cat!=='School';
+ const visible=()=>d.cards.filter(a=>live(a.id)&&!d.meta(a.id).kind);
+ function dueName(a){
+   if(!a.date)return '';
+   const n=M.days(d.day,a.date),day=dateObj(a.date);
+   const text=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?day.toLocaleDateString('en-CA',{weekday:'long'}):
+     day.toLocaleDateString('en-CA',{month:'short',day:'numeric',...(a.date.slice(0,4)===d.day.slice(0,4)?{}:{year:'numeric'})});
+   return text+(d.meta(a.id).time?', '+timeLabel(d.meta(a.id).time):'');
+ }
+ const dated=(x,y)=>(x.date||'9999').localeCompare(y.date||'9999')||(d.meta(x.id).time||'99').localeCompare(d.meta(y.id).time||'99')||d.meta(x.id).order-d.meta(y.id).order;
+ function setStatus(id,s){
+   const repeats=s==='Done'&&d.meta(id).repeat&&d.get(id).date;
+   const from=d.get(id).status;
+   return change(s==='Done'?'Completed task':'Moved task',u=>u.status(id,s),id,s==='Done'?'complete':'move').then(()=>{
+     if(repeats)notify('Done. Next one is '+dueName(d.get(id))+'.');
+     else if(s==='Done'&&typeof MyLifeMoves!=='undefined')MyLifeMoves.offer('Task completed.',async()=>{await setStatus(id,from);notify('Moved back to '+(from==='Waiting'?'Doing':stageName[from]||'To do')+'.')});
+   });
+ }
+ function simpleCard(a){
+   const m=d.meta(a.id),done=a.status==='Done',late=!done&&a.date&&a.date<d.day,items=(m.checks||[]).flatMap(c=>c.items);
+   const bits=[a.date&&`<span class="sb-due${late?' sb-late':''}">${esc(dueName(a))}</span>`,`<span class="sb-tag">${esc(catName(a.category))}</span>`,
+     a.status==='Waiting'&&'<span class="sb-tag sb-wait">Waiting</span>',!done&&a.priority==='High'&&'<span class="sb-tag sb-high">High priority</span>',
+     m.repeat&&`<span class="sb-due">${esc(m.repeat)}</span>`,items.length&&`<span class="sb-due">${items.filter(i=>i.done).length} of ${items.length} done</span>`].filter(Boolean).join('');
+   return `<article class="sb-card${done?' sb-finished':''}" data-card="${a.id}" draggable="${!mobile}">${btn('<span aria-hidden="true">'+(done?'✓':'')+'</span>',()=>setStatus(a.id,done?m.previous||'To do':'Done'),'sb-check',(done?'Reopen ':'Complete ')+a.title,true)}${btn('<span class="sb-title">'+esc(a.title)+'</span><span class="sb-meta">'+bits+'</span>',()=>taskForm(a.id),'sb-open','Edit '+a.title,true)}</article>`;
+ }
+ function simpleBoard(){
+   const rows=visible().filter(inCategory),col=s=>rows.filter(a=>columnOf(a)===s),now=stages.includes(p.col)?p.col:'To do';
+   const todo=col('To do').sort(dated),doing=col('In progress').sort((x,y)=>(x.status==='Waiting')-(y.status==='Waiting')||dated(x,y));
+   const done=col('Done').sort((x,y)=>(d.meta(y.id).edited||'').localeCompare(d.meta(x.id).edited||'')||d.meta(y.id).order-d.meta(x.id).order);
+   const week=shiftDay(d.day,6),group=a=>!a.date?'Later':a.date<d.day?'Overdue':a.date===d.day?'Today':a.date<=week?'This week':'Later';
+   const grouped=['Overdue','Today','This week','Later'].map(g=>{const x=todo.filter(a=>group(a)===g);return x.length?'<h3 class="sb-group">'+g+'</h3>'+x.map(simpleCard).join(''):''}).join('');
+   const empty=s=>'<p class="sb-empty">'+s+'</p>',add=s=>btn('+ Add a task',()=>taskForm('',s),'sb-add','Add a task to '+stageName[s]);
+   const lane=(s,n,body,extra='')=>`<section class="sb-lane${now===s?' sb-now':''}" data-simple="${s}" aria-label="${stageName[s]}"><h2><span>${stageName[s]}</span><span>${n}</span>${extra}</h2>${body}</section>`;
+   const open=p.doneOpen||mobile,limit=p.doneAll?done.length:10;
+   const doneLane=open?lane('Done',done.length,(done.slice(0,limit).map(simpleCard).join('')||empty('Nothing finished yet.'))+(done.length>limit?btn('Show '+(done.length-limit)+' more',()=>{p.doneAll=true;paint()},'sb-add'):''),mobile?'':btn('Hide',()=>{p.doneOpen=p.doneAll=false;paint()},'sb-hide','Hide finished tasks')):
+     `<div class="sb-strip" data-simple="Done">${btn('<span class="sb-tick" aria-hidden="true">✓</span><strong>Done</strong><span>'+done.length+'</span>',()=>{p.doneOpen=true;paint()},'','Show '+done.length+' finished tasks',true)}</div>`;
+   const pick=(items,value,set,label,cls)=>`<div class="sb-seg ${cls}" role="group" aria-label="${label}">${items.map(([k,n])=>`<button type="button" aria-pressed="${k===value}"${hook(()=>{set(k);paint()})}>${n}</button>`).join('')}</div>`;
+   const count=alerts().length;
+   return `<div class="sb-top">${pick([['All','All'],['School','School'],['Work','Work'],['Personal','Personal']],p.cat||'All',k=>p.cat=k,'Show tasks from','sb-cats')}<span class="sb-bell"${count?'':' hidden'}>${btn('Reminders <span data-bell>'+(count||'')+'</span>',notifications,'','Reminders',true)}</span>${btn('•••',moreMenu,'sb-more','More tools')}</div>${message()}
+    ${pick(stages.map(s=>[s,stageName[s]+' '+col(s).length]),now,k=>p.col=k,'Column','sb-tabs')}
+    <div class="sb-grid${open&&!mobile?' sb-three':''}">${lane('To do',todo.length,(grouped||empty(p.cat&&p.cat!=='All'?'No '+p.cat+' tasks to do.':'Nothing to do. Nice.'))+add('To do'))}${lane('In progress',doing.length,(doing.map(simpleCard).join('')||empty(mobile?'Open a task and choose Doing to move it here.':'Drag a task here when you start it.'))+add('In progress'))}${doneLane}</div>`;
+ }
+ function moreMenu(){
+   const go=(name,fn)=>btn(name,()=>{close();return fn()});
+   choose('More tools',stack(go('Search tasks',searchBox),go('Reminders',notifications),undo.length?go('Undo: '+undo.at(-1).label,()=>travel(false)):'',
+     go('Full board with lists and labels',()=>view('Board')),go('Table',()=>view('Table')),go('Calendar',()=>view('Calendar')),go('Timeline',()=>view('Timeline')),go('Dashboard',()=>view('Dashboard')),
+     go('Planner and focus time',()=>toggle('Planner')),go('Archive',archive),go('Automation',automation),go('Templates',()=>templates()),
+     small('Nothing was removed. In the full board, press ‹ Simple to come back here.')));
+ }
+ function taskForm(id='',stage='To do'){
+   must(allowed(),'Sign in to view your tasks.');
+   const a=id?d.get(id):{title:'',date:'',notes:'',status:stage,category:p.cat&&p.cat!=='All'?p.cat:p.lastCat||'Personal'},m=id?d.meta(id):{};
+   must(a&&!m.archived,'Unavailable card');
+   const radios=(label,name,items,value)=>`<fieldset class="sb-pick"><legend>${label}</legend><div>${items.map(([k,n])=>`<label><input type="radio" name="${name}" value="${esc(k)}" ${k===value?'checked':''}><span>${esc(n)}</span></label>`).join('')}</div></fieldset>`;
+   const cats=[['School','School'],['Work','Work'],['Personal','Personal'],...(a.category==='All'?[['All','Both']]:[])];
+   const node=dialog(id?'Edit task':'New task',inp('Task','title',a.title,'text','required maxlength="1000" autocomplete="off"'+(id?'':' autofocus'))+
+     row(inp('Due','date',a.date,'date'),select('Repeats','repeat',[['','Never'],['Daily','Every day'],['Weekly','Every week'],['Monthly','Every month'],['Yearly','Every year']],m.repeat||''))+
+     radios('Column','status',[['To do','To do'],['In progress','Doing'],['Waiting','Waiting'],['Done','Done']],a.status||'To do')+
+     radios('Category','category',cats,a.category||'Work')+area('Notes','notes',a.notes,3)+
+     (id?row(btn('Delete',()=>removeTask(id),'sb-delete'),'<span class="grow"></span>',btn('More details',()=>{close();details(id)},'subtle','Checklist, reminder, labels and more')):''),async v=>{
+       const title=v.title.trim();must(title,'Enter a task name.');must(v.date||!v.repeat,'Pick a due date for a repeating task.');
+       if(m.time&&v.date)easternInstant(v.date+'T'+m.time);
+       const attrs={title,date:v.date,category:v.category,notes:v.notes};
+       const same=id&&Object.keys(attrs).every(k=>attrs[k]===(a[k]??''))&&v.repeat===(m.repeat||'')&&v.status===a.status;
+       if(same){close();return}
+       const plan=(u,k)=>{
+         const x=u.meta(k);
+         if(v.repeat){if(v.repeat!==m.repeat||v.date!==a.date){x.repeat=v.repeat;x.anchor=v.date;delete x.nextDue;delete x.last}}
+         else for(const f of ['repeat','anchor','nextDue','last'])delete x[f];
+         if(!v.date)for(const f of ['time','start','reminder'])delete x[f];
+         else if(x.start&&x.start>v.date)delete x.start;
+       };
+       if(id)await change('Saved task',u=>{must(u.get(id),'This task was removed on another device.');Object.assign(u.get(id),attrs);plan(u,id);if(v.status!==u.get(id).status)u.status(id,v.status)},id,v.status!==a.status?(v.status==='Done'?'complete':'move'):v.date!==a.date?'date':'edit');
+       else{p.lastCat=v.category;await change('Added task',u=>{const k=u.add(title,u.fallback(v.status),undefined,{...attrs,status:v.status});plan(u,k);return k},'','create')}
+       if(layers.at(-1)?.node===node)close();
+       if(!id&&p.cat&&p.cat!=='All'&&p.cat!==v.category){p.cat='All';paint()}
+     },id?'Save':'Add task');
+   node.classList.add('sb-form');
+ }
+ async function removeTask(id){
+   const layer=layers.at(-1);
+   // Undo is offered straight after, so this only asks when undo can't be shown.
+   if(typeof MyLifeMoves==='undefined'&&!confirm('Delete this task?'))return;
+   must(layers.at(-1)===layer&&layer.rev===signature(),'Tasks changed. Review the latest version.');
+   await change('Deleted task',u=>u.remove(id));close(true);
+   if(typeof MyLifeMoves!=='undefined')MyLifeMoves.offer('Task deleted.',async()=>{await travel(false);notify('Restored.')});
+   else notify('Task deleted.');
+ }
  function menu(){choose('Board menu',stack(small('Private · Only you'),small(b.description||'No description'),btn('Board settings',()=>boardForm(b)),btn('Lists and sorting',()=>choose('Lists',stack(...lists().map(l=>btn(l.name,()=>listMenu(l))),btn('Add list',()=>listForm())))),btn('Labels and fields',definitions),btn('Templates',()=>templates()),btn('Archive',archive),btn('Activity',()=>activity()),btn('Automation',automation),btn('Tools and exports',toolsMenu),btn('Multi-board views',()=>savedForm()),btn('Help and preferences',help),row(btn('Undo',()=>{close();return travel(false)}),btn('Redo',()=>{close();return travel(true)}))))}
  function switchContent(){
    const link=x=>btn((x.star?'★ ':'')+x.name,()=>switchTo(x.id),x.id===b?.id?'chosen':'');
@@ -531,7 +630,7 @@ const Todo=(()=>{
    const activityRows=d.t.log.filter(r=>r.card===id).map(r=>small('Me · '+r.label+' · '+r.time)).join('');
    const html=row(inp('Title','title',original.title,'text','required'),select('List','list',inbox?[['inbox','Inbox'],...destinations()]:destinations(),m.list))+
      row(btn('Dates',()=>form.date.focus()),btn('Checklist',()=>form.checklist.focus()),x?btn('Labels',()=>node.querySelector('.labels').scrollIntoView()):'',btn('Comment',()=>form.comment.focus()),btn('Copy link',()=>copyLink(id)))+
-     row(check('Completed','done',original.status==='Done'),select('Category','category',['Work','Personal','All'],original.category||'Work'),select('Priority','priority',['High','Normal','Low'],original.priority),x?check('Assign to me','me',m.me)+check('Watch','watch',m.watch):'')+
+     row(check('Completed','done',original.status==='Done'),select('Category','category',['School','Work','Personal','All'],original.category||'Work'),select('Priority','priority',['High','Normal','Low'],original.priority),x?check('Assign to me','me',m.me)+check('Watch','watch',m.watch):'')+
      '<div class="labels tr">'+labels+'</div>'+
      row(inp('Start','start',m.start,'date'),inp('Due date','date',original.date,'date'),inp('Eastern time','time',m.time,'time'),select('Reminder','reminder',[['','None'],['0','At due time'],['15','15 min before'],['60','1 hour before'],['1440','1 day before']],m.reminder||''),select('Repeat','repeat',['','Daily','Weekly','Monthly','Yearly'],m.repeat||''))+
      '<small data-preview></small>'+small((m.history||[]).map(h=>'✓ '+h.date).join(' · '))+
@@ -726,7 +825,7 @@ const Todo=(()=>{
    if(!allowed()||page!=='To Do'||e.isComposing||e.metaKey||e.altKey||e.ctrlKey||e.defaultPrevented||layers.length||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable],#mylifeAiDialog'))return;
    const key=e.key.toLowerCase();
    if(key==='escape'){if(drag){drag=null;paint();return}selected=[];paint();return}
-   if((p.off&&key!=='?')||p.view==='Classic'||e.repeat)return;
+   if((p.off&&key!=='?')||['Classic','Simple'].includes(p.view)||e.repeat)return;
    if(key==='g'){prefix=Date.now();return}
    if(Date.now()-prefix<1200&&['i','p','b'].includes(key)){prefix=0;return toggle(({i:'Inbox',p:'Planner',b:'Board'})[key])}
    const faces=[...root().querySelectorAll('[data-card]')],id=hover,m=d.meta(id);
@@ -834,20 +933,20 @@ const Todo=(()=>{
    }).join('')+'</div>';
  }
  function bindDrag(el){
-   const target='[data-drop],[data-slot],[data-day],[data-track],[data-lane]';
+   const target='[data-simple],[data-drop],[data-slot],[data-day],[data-track],[data-lane]';
    function clear(){el.querySelectorAll('.drop,.insert').forEach(x=>x.classList.remove('drop','insert'))}
    const lower=()=>el.querySelectorAll('.ml-lift').forEach(n=>n.classList.remove('ml-lift'));
    el.ondragstart=e=>{
      const src=e.target.closest('[draggable=true]');if(!src||mobile){e.preventDefault();return}
      drag={id:src.closest('[data-card]')?.dataset.card,edge:src.dataset.edge,block:src.dataset.block,list:src.dataset.list,rev:version};
      e.dataTransfer.setData('text/plain','MyLife card');e.dataTransfer.effectAllowed='move';
-     if(src.matches('.face,[data-list]'))src.classList.add('ml-lift');
+     if(src.matches('.face,.sb-card,[data-list]'))src.classList.add('ml-lift');
      el.style.setProperty('--gap',(src.matches('.face')?src.offsetHeight:52)+'px');
    };
    el.ondragend=()=>{drag=null;lower();clear()};
    el.ondragover=e=>{
      const to=e.target.closest(target);if(!drag||!to)return;e.preventDefault();clear();
-     const card=e.target.closest('[data-card]');(card||to).classList.add(card?'insert':'drop');
+     const card=!to.dataset.simple&&e.target.closest('[data-card]');(card||to).classList.add(card?'insert':'drop');
      for(const x of [to.closest('.pile'),to.closest('.canvas,.plan,.days,.timeline')].filter(Boolean)){
        const r=x.getBoundingClientRect();
        x.scrollLeft+=e.clientX<r.left+38?-20:e.clientX>r.right-38?20:0;
@@ -865,6 +964,7 @@ const Todo=(()=>{
        return change('Schedule focus',u=>L.focus(u,{...(prev||{title:'Focus',ids:[id]}),day:v.slot,from,to:Math.min(1440,from+(prev?prev.to-prev.from:60))}));
      }
      if(!id)return;
+     if(v.simple){if(columnOf(d.get(id))!==v.simple)await setStatus(id,v.simple);return}
      if(v.day||v.track)return reschedule(id,v.day||shiftDay(v.track,Math.floor((e.clientX-to.getBoundingClientRect().left)/to.offsetWidth*to.children.length*parseInt(to.closest('.timeline').style.getPropertyValue('--n')))),edge);
      const lid=v.drop||v.lane,anchor=e.target.closest('[data-card]')?.dataset.card,ids=selected.includes(id)?selected:[id];
      if(ids.includes(anchor))return;

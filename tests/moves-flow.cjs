@@ -42,7 +42,7 @@ async function run(browser,name,width,height,still){
  await page.locator('.ml-undo button').click();assert.equal(await ids(),before);await get(()=>closeTransactionHistory());
  // Undo never writes into another account.
  await get(()=>showDelete('transactions','t2'));await page.locator('[data-yes]').click();await get(()=>{googleOwner='other'});await page.locator('#toast button').click();assert.equal(await ids(),'t0,t1');await get(()=>{googleOwner='fixture'});
- await get(()=>go('To Do'));await settle();const order=()=>get(()=>[...document.querySelectorAll('.pile .face')].map(x=>x.dataset.card).join());const first=await order();
+ await get(()=>{localStorage.setItem('mylife.todo.1.fixture',JSON.stringify({view:'Board',simple:1}));go('To Do')});await settle();const order=()=>get(()=>[...document.querySelectorAll('.pile .face')].map(x=>x.dataset.card).join());const first=await order();
  await get(()=>showDelete('work','w1'));await page.locator('[data-yes]').click();await page.locator('#toast button').waitFor();assert(!/w1/.test(await order()));await page.locator('#toast button').click();await page.getByText('Restored.').waitFor();assert.equal(await order(),first);await settle();
  // 10 + 11 on a computer: cards travel when sorted, and a space opens while dragging.
  if(width>700){

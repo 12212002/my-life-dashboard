@@ -434,7 +434,7 @@ Everything you propose is a draft that the user reviews and confirms on screen. 
 Prefer a complete draft over questions. Omit or null any optional value you do not know (weight, category, priority, time, end, calendar, tab, box): the device suggests likely values. Never invent amounts, grades, official weights, transaction dates, event dates or times, mileage or what to delete.
 Allowed kinds and exact fields. Add no others:
 - expense, income: title, amount (positive CAD), category (Food, Gas, Shopping, Entertainment, Subscriptions, Car Payments, Car Insurance, Other; for income Paycheck, Other Income), date (omit for today), repeat (Once, Weekly, Biweekly, Monthly, Yearly, only if the user says it repeats), end. The title can default to the category.
-- task: title, category (Work, Personal, All), priority (Normal, High, Low), date (or ""), notes
+- task: title, category (School, Work, Personal, All), priority (Normal, High, Low), date (or ""), notes
 - vehicle: title, date, amount, mileage (integer km or null), next (date or ""), notes
 - semester: title
 - course: title, semester, finalWeight
@@ -955,7 +955,7 @@ function aiMarkdown(text, doc=document){
       if(["expense","income","vehicle"].includes(k)&&(!num(item.amount)||/amount|cost|number|decimal/.test(bad)))field("amount","Amount (CAD)","money",[],item.amount);
       if(k!=="semester"&&(missing(item.date)||/\bdate\b/.test(bad)))field("date","Date","date",[],item.date);
       if(["expense","income"].includes(k)&&/category|option/.test(bad))field("category","Category","text",k==="income"?["Paycheck","Other Income"]:["Food","Gas","Shopping","Entertainment","Other","Car Payments","Car Insurance","Subscriptions"],item.category);
-      if(k==="task"&&/category|option/.test(bad))field("category","Category","text",["Work","Personal","All"],item.category);
+      if(k==="task"&&/category|option/.test(bad))field("category","Category","text",["School","Work","Personal","All"],item.category);
       if(k==="task"&&/priority|option/.test(bad))field("priority","Priority","text",["Normal","High","Low"],item.priority);
       if(k==="event"&&/time/.test(bad))field("time","Time","time",[],item.time);
       if(k==="vehicle"&&/mileage|integer/.test(bad))field("mileage","Odometer (km)","number",[],item.mileage);

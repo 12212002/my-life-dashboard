@@ -35,7 +35,7 @@ const simple=async()=>{
   Object.assign(state,draft.project());
  }
  const count=intervals.size;
- go('To Do');await wait(100);
+ localStorage.setItem('mylife.todo.1.fixture',JSON.stringify({view:'Board',simple:1}));go('To Do');await wait(100);
  if(baseRun){go('University');await wait();document.title='PASS baseline idle saves '+saves+' network '+net+' timers after exit '+(intervals.size-count);return}
  ok(innerWidth===document.documentElement.scrollWidth,'Page overflow '+document.documentElement.scrollWidth);
  ok(!saves&&!net,'Idle writes or connections');

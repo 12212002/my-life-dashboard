@@ -56,14 +56,14 @@ export const tutorialTopics = [
     [
       [
         "Tasks, categories and priority",
-        "Work, Personal or All (both), Normal/High/Low priority, optional due date and notes. Avoid confidential employer/client data.",
-        "Expand Add task. Enter title, category, priority, due date and notes. Choose status and save. Edit or Delete using task card. To delete using AI, request the exact task title (add due date or category if ambiguous), then Review deletion and Confirm deletion. The task disappears from the dashboard calendar; Google events are unaffected.",
+        "The simple board has three columns: To do (grouped into Overdue, Today, This week, Later), Doing and Done. Tasks from every board and the Inbox appear. Categories are School, Work, Personal or both Work and Personal. Avoid confidential employer/client data.",
+        "Press + Add a task in a column, enter the task, due date, repeats, category and notes, then Add task. Tap a task to edit, move or delete it. More details opens the checklist, priority, reminder and labels. To delete using AI, request the exact task title (add due date or category if ambiguous), then Review deletion and Confirm deletion. The task disappears from the dashboard calendar; Google events are unaffected.",
         "task"
       ],
       [
         "Statuses, completion and filters",
         "To do, In progress, Waiting, Done. Completion percentage is Done divided by all tasks. Dated unfinished tasks appear on Calendar.",
-        "Change Status directly on task card. Filter by category or status, Clear filters to reset. Hide completed hides cards without deleting; Show completed restores them.",
+        "Tap the circle to complete a task. Tap a task and choose a Column to move it, or drag it on a computer. Waiting tasks sit in Doing with a Waiting label. Filter with All, School, Work, Personal. The ••• button holds search, reminders, archive, automation, templates and the full board, table, calendar, timeline and planner. Press ‹ Simple to return.",
         "status"
       ]
     ]

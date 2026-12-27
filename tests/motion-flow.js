@@ -82,7 +82,7 @@
  ok(!document.querySelector('.ml-draw[data-course=ops]'),'completed course did not replay');
  mark.scrollIntoView({block:'center'});await wait(490);check(5,'course');await shot('course');
  step('Menu origin, search and drag');
- go('To Do');window.scrollTo(0,0);await wait(120);
+ localStorage.setItem('mylife.todo.1.fixture',JSON.stringify({view:'Board',simple:1}));go('To Do');window.scrollTo(0,0);await wait(120);
  get('button[title="Board menu"]').click();
  ok(get('.td.modal[open]').getAnimations().length,'menu animation');
  get('.td.modal [title=Close]').click();
