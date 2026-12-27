@@ -1638,6 +1638,20 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-steps strong{font-weight:600;overflow-wrap:anywhere}
 .depart-steps small{display:block;color:var(--muted);overflow-wrap:anywhere}
 .depart-steps button{min-height:44px;margin:-11px 0 -11px 4px;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline}
+.depart-steps .stop i{background:var(--panel);border:3px solid var(--accent);box-sizing:border-box}
+.depart-add{margin-top:16px}
+.depart-add>button,.depart-more .depart-add>button{min-height:44px;border-radius:999px}
+.depart-stop-form{display:grid;gap:12px;margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.depart-stop-form h4{margin:0;font-size:17px}
+.depart-stop-form label{margin:0}
+.depart-stop-form .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.depart-stop-form p{margin:0;color:var(--muted);font-size:14px}
+.depart-stop-form p[role=alert]{color:var(--red);font-weight:600}
+.depart-stop-form .actions{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.depart-stop-form .actions button{min-height:44px;margin:0}
+.depart-more li.open{flex-wrap:wrap}.depart-more li .depart-add{margin:0;flex:1 0 100%}
+.depart-more .depart-add>button{padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline}
+.depart-more li{flex-wrap:wrap}.depart-more li>span{flex:1 1 0}
 .depart-notes{color:var(--muted);font-size:15px;line-height:1.5}.depart-notes div+div{margin-top:4px}
 .depart-more{list-style:none;margin:0;padding:0}
 .depart-more li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
@@ -1867,7 +1881,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.12.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.13.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -5029,6 +5043,7 @@ function departDay(t,now=Date.now()){
  return new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Toronto',weekday:'long',month:'short',day:'numeric'});
 }
 function departTripNote(t){
+ if(t.state==='failed'&&!t.retryAt&&t.attempts<3&&t.stops?.length)return 'Google Maps could not find a route. Check the stop address and the event address. No leave alert is set for this trip.';
  if(t.state==='later')return 'Your leave time is worked out at midnight before the trip.';
  if(t.state==='pending')return 'Smart Depart is working out your leave time. Refresh in a minute or two.';
  if(t.retryAt)return 'Google Maps was unavailable. Trying again around '+departClock(t.retryAt);
@@ -5036,6 +5051,14 @@ function departTripNote(t){
 }
 const departBare=t=>departClock(t).replace(/\s*[ap]\.?m\.?$/i,'');
 // The ring is a countdown over the last hour before leaving. It is full before that.
+// With stops, the countdown moves on to leaving each stop once you should be there.
+function departPhase(t,now=Date.now()){
+ const stops=t.state==='planned'&&t.stops||[];let i=-1;
+ while(i+1<stops.length&&now>=stops[i+1].arriveAt)i++;
+ const ahead=stops.slice(i+1),stay=ahead.reduce((n,s)=>n+s.stayMinutes*60000,0);
+ return {i,leaveAt:i<0?t.departureTime:stops[i].leaveAt,
+  rest:stay+(stops.length?ahead.reduce((n,s)=>n+s.driveSeconds,0)+t.lastDriveSeconds:t.durationSeconds)*1000};
+}
 function departTripRing(t){
  const ring=(tone,part,body)=>{
   const C=2*Math.PI*176,a=part*2*Math.PI-Math.PI/2,x=(200+176*Math.cos(a)).toFixed(1),y=(200+176*Math.sin(a)).toFixed(1);
@@ -5044,24 +5067,84 @@ function departTripRing(t){
    (part>0&&part<1?'<circle cx="'+x+'" cy="'+y+'" r="21" fill="#fff"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="currentColor"/>':'')+'</svg><div>'+body+'</div></div>';
  };
  if(t.state!=='planned')return ring('',0,'<span>'+esc(departDay(t.start))+'</span><b>'+esc(departBare(t.start))+'</b><small>'+esc(departClock(t.start).slice(departBare(t.start).length).trim())+'</small>');
- const left=t.departureTime-Date.now(),mins=Math.ceil(left/60000),at=esc(departClock(t.departureTime));
+ const phase=departPhase(t),left=phase.leaveAt-Date.now(),mins=Math.ceil(left/60000),at=esc(departClock(phase.leaveAt)),from=phase.i<0?'Leave at ':'Leave stop at ';
  if(left<=0)return ring('now',1,'<b class="words">Leave now</b><small>Leave time was '+at+'</small>');
  const part=Math.min(1,Math.round(left/3600)/1000),tone=mins<=5?'now':mins<=15?'soon':'';
- return ring(tone,part,(mins>60?'<b>'+Math.floor(mins/60)+'h '+mins%60+'m</b>':'<b class="big">'+mins+'</b><span>min to go</span>')+'<small>Leave at '+at+'</small>');
+ return ring(tone,part,(mins>60?'<b>'+Math.floor(mins/60)+'h '+mins%60+'m</b>':'<b class="big">'+mins+'</b><span>min to go</span>')+'<small>'+from+at+'</small>');
 }
+const departSaved=address=>{const same=x=>String(x||'').trim().toLowerCase();return (sdSettings().favourites||[]).find(p=>same(p.address)===same(address));};
+const departShort=address=>departSaved(address)?.name||String(address||'').split(',')[0].trim();
 function departPlace(address){
- const same=x=>String(x||'').trim().toLowerCase(),saved=(sdSettings().favourites||[]).find(p=>same(p.address)===same(address));
- return saved?(/^home$/i.test(saved.name)?'home':saved.name):'from '+(String(address||'').split(',')[0].trim()||'your saved address');
+ const saved=departSaved(address);
+ return saved?(/^home$/i.test(saved.name)?'home':saved.name):'from '+(departShort(address)||'your saved address');
 }
+const departKey=t=>t.calendarId&&t.eventId?t.calendarId+'|'+t.eventId:'';
+// Stops are stored as a Toronto clock time, such as 18:30.
+const departClock24=x=>{const [h,m]=x.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' a.m.':' p.m.');};
 function departTripSteps(t){
- const ok=t.state==='planned',late=ok&&t.departureTime<=Date.now(),drive=t.durationSeconds*1000,early=t.bufferMinutes*60000;
+ const ok=t.state==='planned',phase=ok?departPhase(t):null,late=ok&&phase.leaveAt<=Date.now(),early=t.bufferMinutes*60000,stops=t.stops||[];
  const step=(time,body,cls='')=>'<li'+(cls?' class="'+cls+'"':'')+'><time>'+esc(time)+'</time><i aria-hidden="true"></i><div>'+body+'</div></li>';
  const change=' <button type="button" data-depart-buffer aria-label="Change how early you arrive">Change</button>';
+ const drive=(seconds,extra='')=>ok?step('',esc(sdMinutes(seconds*1000)+' drive'+extra),'drive'):'';
+ const middle=stops.map((x,i)=>{
+  const edit=departKey(t)?' <button type="button" data-depart-stop="'+esc(departKey(t))+'" data-index="'+i+'" aria-label="Edit stop '+esc(departShort(x.address))+'">Edit</button>':'';
+  return drive(x.driveSeconds)+step(ok?departBare(x.arriveAt):'—','<strong>Stop at '+esc(departShort(x.address))+'</strong>'+edit+'<small>'+x.stayMinutes+' min there'+(x.arriveBy?', no later than '+departClock24(x.arriveBy):'')+'</small>','stop')+
+   (ok?step(departBare(x.leaveAt),'<strong>Leave stop</strong>'):'');
+ }).join('');
  return '<ol class="depart-steps">'+
-  step(ok?departBare(t.departureTime):'—','<strong>Leave '+esc(departPlace(t.origin))+'</strong>')+
-  (ok?step('',esc(sdMinutes(drive)+' drive'+(t.distanceMeters!=null?', '+(t.distanceMeters/1000).toFixed(1)+' km':'')),'drive'):'')+
-  step(departBare(late?Date.now()+drive:t.start-early),'<strong>'+(late?'Arrive if you leave now':t.bufferMinutes?'Arrive '+t.bufferMinutes+' min early':'Arrive on time')+'</strong>'+(late?'':change))+
+  step(ok?departBare(t.departureTime):'—','<strong>Leave '+esc(departPlace(t.origin))+'</strong>')+middle+
+  (stops.length?drive(t.lastDriveSeconds):drive(t.durationSeconds,t.distanceMeters!=null?', '+(t.distanceMeters/1000).toFixed(1)+' km':''))+
+  step(departBare(late?Date.now()+phase.rest:t.start-early),'<strong>'+(late?'Arrive if you leave now':t.bufferMinutes?'Arrive '+t.bufferMinutes+' min early':'Arrive on time')+'</strong>'+(late?'':change))+
   step(departBare(t.start),'<strong>Event starts</strong>')+'</ol>';
+}
+function departDirections(t){
+ const stops=(t.stops||[]).slice(departPhase(t).i+1);
+ return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:t.destination,...(stops.length?{waypoints:stops.map(x=>x.address.replace(/\|/g,' ')).join('|')}:{})});
+}
+function departStopHTML(t){
+ const key=departKey(t),e=departTrips.edit,stops=t.stops||[];if(!key)return '';
+ if(e?.key!==key)return stops.length<3?'<div class="depart-add"><button type="button" class="secondary" data-depart-stop="'+esc(key)+'" data-index="'+stops.length+'" aria-label="Add a stop on the way to '+esc(t.title||'this event')+'">+ Add '+(stops.length?'another ':'')+'stop</button></div>':'';
+ const d=e.draft,off=e.busy?' disabled':'',old=e.index<stops.length;
+ return '<div class="depart-add"><form class="depart-stop-form" data-depart-stop-form novalidate><h4>'+(old?'Edit stop':'Add a stop')+'</h4>'+
+  '<label>Where are you stopping?<input name="address" maxlength="300" autocomplete="off" list="departPlaces" placeholder="Street address, city" value="'+esc(d.address)+'"'+off+'></label>'+
+  '<datalist id="departPlaces">'+(sdSettings().favourites||[]).map(p=>'<option value="'+esc(p.address)+'">'+esc(p.name)+'</option>').join('')+'</datalist>'+
+  '<div class="pair"><label>Minutes you’ll be there<input name="stay" type="number" inputmode="numeric" min="0" max="240" step="1" value="'+esc(d.stay)+'"'+off+'></label>'+
+  '<label>Get there before (optional)<input name="by" type="time" value="'+esc(d.by)+'"'+off+'></label></div>'+
+  '<p>Leave the time blank unless the stop closes or someone is waiting for you.</p>'+(e.error?'<p role="alert">'+esc(e.error)+'</p>':'')+
+  '<div class="actions"><button type="submit"'+off+'>'+(e.busy?'Saving…':'Save stop')+'</button>'+(old?'<button type="button" class="secondary" data-depart-stop-remove'+off+'>Remove stop</button>':'')+'<button type="button" class="secondary" data-depart-stop-cancel'+off+'>Cancel</button></div></form></div>';
+}
+function departStopOpen(key,index){
+ const s=departTripsState(),t=s.data?.trips.find(t=>departKey(t)===key);if(!t||s.edit?.busy)return;
+ const x=t.stops?.[index];
+ s.edit={key,index,error:'',busy:false,draft:{address:x?.address||'',stay:String(x?.stayMinutes??10),by:x?.arriveBy||''}};
+ paintDepartTrips();document.querySelector('[data-depart-stop-form] [name=address]')?.focus();
+}
+function departStopClose(){
+ const s=departTripsState(),key=s.edit?.key;s.edit=null;paintDepartTrips();
+ [...document.querySelectorAll('.depart-add [data-depart-stop]')].find(b=>b.dataset.departStop===key)?.focus({preventScroll:true});
+}
+async function departStopSave(remove=false){
+ const s=departTripsState(),e=s.edit,t=s.data?.trips.find(t=>departKey(t)===e?.key);
+ if(!e||e.busy||!cloudReady||!accessOwner)return;
+ if(!t){s.edit=null;paintDepartTrips();return;}
+ const d=e.draft,typed=d.address.trim(),place=(sdSettings().favourites||[]).find(p=>p.name.trim().toLowerCase()===typed.toLowerCase())?.address||typed,stay=Number(d.stay);
+ e.error=remove?'':!place?'Enter the address of your stop.':d.stay.trim()===''||!Number.isInteger(stay)||stay<0||stay>240?'Enter whole minutes from 0 to 240.':'';
+ if(e.error){paintDepartTrips();return;}
+ const stops=(t.stops||[]).map(x=>({address:x.address,stayMinutes:x.stayMinutes,arriveBy:x.arriveBy||null}));
+ stops.splice(e.index,1,...(remove?[]:[{address:place,stayMinutes:stay,arriveBy:d.by||null}]));
+ e.busy=true;paintDepartTrips();
+ try{
+  const result=await calendarBackend('saveSmartDepartStops',{calendarId:t.calendarId,eventId:t.eventId,start:t.start,stops});
+  if(result?.saved!==true)throw Error('The server did not confirm the save.');
+  if(s!==departTrips)return;
+  s.edit=null;
+  // A read that finished while saving may have replaced the list.
+  const now=s.data.trips.find(x=>departKey(x)===e.key);
+  if(now){now.stops=stops;if(now.state!=='later')now.state='pending';}
+  // One read once the new plan should be ready. Nothing repeats after that.
+  if(now?.state==='pending'){clearTimeout(s.after);s.after=setTimeout(()=>{if(s===departTrips&&!document.hidden&&document.querySelector('[data-depart-trips]'))void departTripsLoad(true);},75000);}
+  departStopClose();
+ }catch(x){e.busy=false;e.error='Not saved. '+String(x.message||x).slice(0,150);if(s===departTrips)paintDepartTrips();}
 }
 function departTripStatus(t,data){
  const now=Date.now(),parts=[];
@@ -5070,8 +5153,15 @@ function departTripStatus(t,data){
   if(t.trafficAt)parts.push('Traffic last checked '+esc(departClock(t.trafficAt)));
   parts.push(t.nextCheckAt&&t.nextCheckAt<now-120000?'A newer check has run. Select Refresh to see it.':t.nextCheckAt?'Next check '+esc(departClock(t.nextCheckAt)):'No more checks for this trip.');
  }
+ if(t.state==='planned'&&t.freeAt&&t.departureTime<t.freeAt)parts.unshift('<strong role="alert">This doesn’t fit. Your event before this ends at '+esc(departClock(t.freeAt))+', but you’d need to leave at '+esc(departClock(t.departureTime))+'</strong>');
  if(!data.alerts)parts.push('Leave alerts are off. You can turn them on in the Settings tab.');
  return '<div class="depart-notes">'+parts.map(x=>'<div>'+x+'</div>').join('')+'</div>';
+}
+// Trips further down: edit the last stop, or add one.
+function departMoreStops(t){
+ const n=t.stops?.length||0,key=departKey(t);if(!key)return '';
+ if(departTrips.edit?.key===key||!n)return departStopHTML(t);
+ return '<div class="depart-add">'+t.stops.map((x,i)=>'<button type="button" data-depart-stop="'+esc(key)+'" data-index="'+i+'">Edit '+esc(departShort(x.address))+'</button>').join(' &nbsp; ')+(n<3?' &nbsp; <button type="button" data-depart-stop="'+esc(key)+'" data-index="'+n+'">+ Add another stop</button>':'')+'</div>';
 }
 function departTripsHTML(){
  const s=departTripsState(),d=s.data,trips=(d?.trips||[]).filter(t=>t.start>Date.now()),t=trips[0];
@@ -5084,13 +5174,21 @@ function departTripsHTML(){
  if(d.state==='setup')return plain('Finish setting up','Add your starting address in the Settings tab.',settings);
  if(!t)return plain('No trips today or tomorrow','Trips appear here when a calendar event has a start time and a street address.');
  const more=trips.slice(1);
- return '<div class="depart-now"><section class="depart-hero" aria-label="Time until you leave"><div data-depart-ring>'+departTripRing(t)+'</div><div class="actions"><a target="_blank" rel="noopener" href="'+esc('https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:t.destination}))+'">Directions</a>'+refresh+'</div></section>'+
-  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p></div><div data-depart-steps>'+departTripSteps(t)+'</div><div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
-  (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination)+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime):x.state==='later'?'Planned at midnight':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b></li>').join('')+'</ul></div>':'');
+ return '<div class="depart-now"><section class="depart-hero" aria-label="Time until you leave"><div data-depart-ring>'+departTripRing(t)+'</div><div class="actions"><a target="_blank" rel="noopener" data-depart-directions href="'+esc(departDirections(t))+'">Directions</a>'+refresh+'</div></section>'+
+  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p></div><div data-depart-steps>'+departTripSteps(t)+'</div>'+departStopHTML(t)+'<div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
+  (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination+(x.stops?.length?' · via '+x.stops.map(y=>departShort(y.address)).join(', '):''))+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime):x.state==='later'?'Planned at midnight':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b>'+departMoreStops(x)+'</li>').join('')+'</ul></div>':'');
 }
 function departTripsBind(root){
  root.querySelectorAll('[data-depart-refresh]').forEach(b=>b.onclick=()=>void departTripsLoad(true));
  root.querySelectorAll('[data-depart-tab]').forEach(b=>b.onclick=()=>{sdTab=b.dataset.departTab;render();document.querySelector('.depart-tabs [data-depart-tab="'+sdTab+'"]')?.focus({preventScroll:true});});
+ root.querySelectorAll('[data-depart-stop]').forEach(b=>b.onclick=()=>departStopOpen(b.dataset.departStop,Number(b.dataset.index)));
+ const form=root.querySelector('[data-depart-stop-form]');
+ if(form){
+  form.oninput=()=>{const e=departTrips.edit,d=new FormData(form);if(e&&!e.busy)e.draft={address:String(d.get('address')),stay:String(d.get('stay')),by:String(d.get('by')||'')};};
+  form.onsubmit=e=>{e.preventDefault();form.oninput();void departStopSave();};
+  form.querySelector('[data-depart-stop-cancel]').onclick=departStopClose;
+  const remove=form.querySelector('[data-depart-stop-remove]');if(remove)remove.onclick=()=>void departStopSave(true);
+ }
  root.querySelectorAll('[data-depart-buffer]').forEach(b=>b.onclick=()=>{
   const s=departSetupState();s.open=true;s.toBuffer=true;sdTab='Settings';render();
   if(s.config)paintDepartSetup();else void departSetupLoad();
@@ -5099,8 +5197,11 @@ function departTripsBind(root){
 function paintDepartTrips(){
  const box=document.querySelector('[data-depart-trips]');if(!box)return;
  const focused=box.contains(document.activeElement)&&document.activeElement.matches('[data-depart-refresh]');
+ const field=document.activeElement?.closest?.('[data-depart-stop-form]')?document.activeElement.name:'';
  box.innerHTML=departTripsHTML();departTripsBind(box);
  if(focused)box.querySelector('[data-depart-refresh]')?.focus({preventScroll:true});
+ // A refresh while typing keeps the cursor in the same box.
+ if(field)box.querySelector('[data-depart-stop-form] [name="'+field+'"]')?.focus({preventScroll:true});
 }
 // The countdown runs on this device. It makes no requests.
 function tickDepartTrips(){
@@ -5116,6 +5217,7 @@ function tickDepartTrips(){
   el.dataset.html=html;el.innerHTML=html;if(name==='steps')departTripsBind(el);
   if(focused)el.querySelector('button')?.focus({preventScroll:true});
  }
+ const link=box.querySelector('[data-depart-directions]'),to=departDirections(t);if(link&&link.href!==to)link.href=to;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('[data-depart-trips]'))void departTripsLoad();});
 function smartDeparture(){
