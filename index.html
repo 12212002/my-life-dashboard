@@ -1594,6 +1594,14 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-state.info{color:var(--text);background:transparent;border-color:var(--line)}
 .depart-state.ready{color:#17614a;background:#edfaf3;border-color:#97d5b8}
 .dark .depart-state.ready{color:#94e0ba;background:#132f27;border-color:#295544}
+.depart-setup>summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px}
+.depart-setup>summary::before{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform .15s}
+.depart-setup[open]>summary::before{transform:rotate(45deg)}
+.depart-setup form{display:grid;gap:14px;margin-top:8px}
+.depart-setup fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:0;min-width:0}
+.depart-setup .depart-check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;overflow-wrap:anywhere}
+.depart-setup .depart-check input{width:20px;height:20px;flex:none;margin:0}
+.depart-setup [role=status]:empty{display:none}
 </style>
 </head>
 <body>
@@ -1816,7 +1824,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.10.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.10.3</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -4856,9 +4864,93 @@ function sd28Section(id,title,desc,body){return '<details class="sd28-section" d
 let sd29ManualLoading=false;
 async function sd29WithLoading(label,task){if(sd29ManualLoading)return;sd29ManualLoading=true;const overlay=document.createElement('div');overlay.className='sd29-loading';overlay.setAttribute('role','status');overlay.innerHTML='<div><span class="sd28-spinner"></span><h2>'+esc(label)+'</h2><p>Getting the latest information…</p></div>';document.body.append(overlay);try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return await task();}finally{overlay.remove();sd29ManualLoading=false;}}
 function sd28RefreshHTML(){const status=sdManualBusy?'Refreshing route and traffic…':sdRuntime.busy?sdRuntime.status+'…':sdPlanBusy?'Updating departure events…':'';return status?'<div class="sd28-refresh" role="status"><span class="sd28-spinner"></span>'+esc(status)+'</div>':'';}
+// Trip settings are read only when the section is opened, so visiting the page costs nothing.
+let departSetup={owner:null,open:false,config:null,draft:null,status:'',busy:false};
+function departSetupState(){
+ if(departSetup.owner!==googleOwner)departSetup={owner:googleOwner,open:false,config:null,draft:null,status:'',busy:false};
+ return departSetup;
+}
+const departCalendarId=c=>c.primary?'primary':c.id;
+function departCalendars(config){
+ const output=config?.calendarOutput?.calendarId;
+ return googleCalendars.filter(c=>c.id!==output&&String(c.summary||'').trim().toLowerCase()!=='smart depart');
+}
+function departSetupHTML(){
+ const s=departSetupState(),c=s.config,off=s.busy?' disabled':'';
+ const note='<p role="status" data-depart-setup-status>'+esc(s.status)+'</p>';
+ let body='<p class="muted">Loading your saved settings…</p>';
+ if(!c&&s.status)body='<div class="actions"><button type="button" class="secondary" data-depart-reload'+off+'>Try again</button></div>';
+ if(c){
+  const d=s.draft,list=departCalendars(c);
+  body='<form novalidate><label>Usually leaving from<input name="origin" maxlength="1000" autocomplete="street-address" placeholder="Street address, city" value="'+esc(d.origin)+'"'+off+'></label>'+
+   '<label>Arrive this many minutes early<input name="buffer" type="number" inputmode="numeric" min="0" max="120" step="1" value="'+esc(d.buffer)+'"'+off+'></label>'+
+   '<fieldset><legend>Plan trips from</legend>'+(list.length?list.map(x=>'<label class="depart-check"><input type="checkbox" name="calendar" value="'+esc(departCalendarId(x))+'" '+(d.calendars.includes(departCalendarId(x))?'checked':'')+off+'>'+esc(x.summary||'Calendar')+'</label>').join(''):'<p class="muted">Connect Google Calendar to change this. Your saved choice is kept.</p>')+'</fieldset>'+
+   '<label class="depart-check"><input type="checkbox" name="alerts" '+(d.alerts?'checked':'')+off+'>Alert me when it’s time to leave</label>'+
+   '<div class="actions"><button type="submit"'+off+'>Save trip settings</button></div>'+note+'</form>'+
+   '<h3>Alerts on this device</h3><p class="muted">Leave alerts go to one device: the last one you set up. On iPhone, open MyLife from your Home Screen first.</p>'+
+   '<div class="actions"><button type="button" class="secondary" data-sd-push="register">Send alerts here</button><button type="button" class="secondary" data-sd-push="test">Send a test alert</button></div>'+
+   '<p class="muted" role="status" data-sd-push-status>'+esc(sdPushStatus)+'</p>';
+ }
+ return c?body:note+body;
+}
+function paintDepartSetup(){
+ const box=document.querySelector('[data-depart-setup-body]');
+ if(box){box.innerHTML=departSetupHTML();departSetupBind(box.closest('.depart-setup'));}
+}
+async function departSetupLoad(){
+ const s=departSetupState();
+ if(s.busy||!cloudReady||!accessOwner)return;
+ s.busy=true;s.status='';paintDepartSetup();
+ try{
+  const config=await calendarBackend('getSmartDepartSettings');
+  if(typeof config?.enabled!=='boolean')throw Error('Unexpected settings response.');
+  s.config=config;
+  const primary=googleCalendars.find(c=>c.primary)?.id;
+  s.draft={origin:config.origin||'',buffer:String(config.bufferMinutes??0),alerts:config.notificationsEnabled===true,
+   calendars:(config.calendarIds||['primary']).map(id=>id===primary?'primary':id)};
+ }catch(e){s.status='Could not load your settings. '+String(e.message||e).slice(0,150);}
+ finally{s.busy=false;if(s===departSetup)paintDepartSetup();}
+}
+async function departSetupSave(){
+ const s=departSetupState(),d=s.draft;
+ if(s.busy||!d||!cloudReady||!accessOwner)return;
+ const list=departCalendars(s.config),ids=d.calendars.filter(id=>list.some(c=>departCalendarId(c)===id));
+ const buffer=Number(d.buffer);
+ const problem=!d.origin.trim()?'Enter the address you usually leave from.':
+  d.buffer.trim()===''||!Number.isInteger(buffer)||buffer<0||buffer>120?'Enter a whole number of minutes from 0 to 120.':
+  list.length&&!ids.length?'Choose at least one calendar.':ids.length>12?'Choose up to 12 calendars.':'';
+ if(problem){s.status=problem;document.querySelector('[data-depart-setup-status]').textContent=problem;return;}
+ s.busy=true;s.status='Saving…';paintDepartSetup();
+ try{
+  // Omitted settings (saved places, per-event choices) keep their stored values.
+  const result=await calendarBackend('saveSmartDepartSettings',{settings:{enabled:true,origin:d.origin.trim(),bufferMinutes:buffer,notificationsEnabled:d.alerts,...(list.length?{calendarIds:ids}:{})}});
+  if(result?.saved!==true)throw Error('The server did not confirm the save.');
+  s.status=result.scheduled?'Saved. Today’s trips are being updated.':'Saved. This does not turn Smart Depart on or off.';
+ }catch(e){s.status='Not saved. '+String(e.message||e).slice(0,150);}
+ finally{s.busy=false;if(s===departSetup)paintDepartSetup();}
+}
+function departSetupBind(root){
+ if(!root)return;
+ const s=departSetupState(),form=root.querySelector('form');
+ root.ontoggle=()=>{s.open=root.open;if(root.open&&!s.config&&!s.busy&&!s.status)void departSetupLoad();};
+ const reload=root.querySelector('[data-depart-reload]');if(reload)reload.onclick=()=>void departSetupLoad();
+ root.querySelectorAll('[data-sd-push]').forEach(b=>b.onclick=()=>sdPushAction(b.dataset.sdPush));
+ if(!form)return;
+ // Keep typed values if the page redraws.
+ form.oninput=()=>{
+  const d=new FormData(form),shown=[...form.querySelectorAll('[name=calendar]')].map(x=>x.value);
+  s.draft={origin:String(d.get('origin')),buffer:String(d.get('buffer')),alerts:d.has('alerts'),
+   calendars:[...s.draft.calendars.filter(id=>!shown.includes(id)),...d.getAll('calendar')]};
+ };
+ form.onsubmit=e=>{e.preventDefault();void departSetupSave();};
+}
+function departSetupCard(){
+ if(!accessOwner)return '';
+ return '<div class="card"><details class="depart-setup" '+(departSetupState().open?'open':'')+'><summary>Trip settings and alerts</summary><div data-depart-setup-body>'+departSetupHTML()+'</div></details></div>';
+}
 function smartDeparture(){
  const choices=sdSettings().favourites.map(x=>'<option value="'+esc(x.address)+'">'+esc(x.name)+'</option>').join('');
- return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label><button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
+ return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+departSetupCard()+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label><button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
 }
 function sdEnabledPage(){
  const s=sdSettings(),e=sdRuntime.rows.find(x=>x.key===sdRuntime.selected)||sdEvent(),legacy=sdLegacyDeparture(),holder=document.createElement('div');holder.innerHTML=legacy;
@@ -4876,10 +4968,22 @@ function sdEnabledPage(){
  const cal=cards[1];if(cal){const input=cal.querySelector('input[name="destination"]');if(input){const row=document.createElement('div');row.className='sd-address-row';input.replaceWith(row);row.append(input);row.insertAdjacentHTML('beforeend',sdStarHTML(input.value));}}
  const mode='<div class="sd-mode-switch" role="group" aria-label="Route mode"><button type="button" data-sd-mode="manual" aria-pressed="'+(sdMode==='manual')+'">Plan a route</button><button type="button" data-sd-mode="calendar" aria-pressed="'+(sdMode==='calendar')+'">Calendar monitoring</button></div>';return '<div class="sd-preview-shell sd-wide sd28">'+tabs+mode+'<div data-sd-refresh-status>'+sd28RefreshHTML()+'</div><div data-sd-alert-banner>'+sdAlertBanner()+'</div>'+card('',(sdMode==='manual'?'<div class="sd-reference sd-ref-planner">'+manual+'</div>':sdMonitorCard()+'<details class="sd-preview-options"><summary>Map &amp; route alternatives</summary>'+sdMapHTML()+'</details><details class="sd-preview-options"><summary>Route options</summary>'+sdAvoidOptions(s)+'</details><details class="sd-preview-calendar"><summary>Upcoming events &amp; event preferences</summary>'+(cal?.outerHTML||'')+'</details>'))+'<details class="sd-diagnostics"><summary>Google Maps diagnostics</summary><div data-sd-diagnostics>'+sdDiagnosticsHTML()+'</div></details></div>';
 }
-let sdPushMessaging=null,sdPushListener=null,sdPushBusy=false,sdPushStatus='';
-async function sdPushInit(){if(sdPushMessaging)return sdPushMessaging;const [appSDK,msgSDK]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js')]);if(!await msgSDK.isSupported())throw Error('Push notifications are unavailable here. On iPhone, open MyLife from your Home Screen.');const app=appSDK.getApps().find(x=>x.name==='smart-depart-push')||appSDK.initializeApp({"projectId":"mylife-calendar-backend","appId":"1:331773918585:web:5848706bd85484b76bc3a8","apiKey":"AIzaSyBVF2YUD5dQCptSi-uCMaQoCuxtGxAPzo4","authDomain":"mylife-calendar-backend.firebaseapp.com","messagingSenderId":"331773918585"},'smart-depart-push');const messaging=msgSDK.getMessaging(app);if(!sdPushListener)sdPushListener=msgSDK.onMessage(messaging,payload=>{if(!sdAllowed()||!cloudReady||!accessOwner)return;const title=payload.notification?.title||'Smart Depart',body=payload.notification?.body||'Notification received';sdAlertMessage={owner:googleOwner,title,body};notify(title+' — '+body);sdPaint();});return sdPushMessaging={messaging,msgSDK};}
+let sdPushMessaging=null,sdPushBusy=false,sdPushStatus='';
+// While MyLife is on screen, Firebase hands the alert to the page instead of showing it.
+// Show it here. This listens only; it makes no requests.
+if(globalThis.navigator?.serviceWorker)navigator.serviceWorker.addEventListener('message',async event=>{
+ const data=event.data;
+ if(!data?.isFirebaseMessaging||data.messageType!=='push-received'||!data.notification||!cloudReady||!accessOwner)return;
+ const title=String(data.notification.title||'Smart Depart').slice(0,120),body=String(data.notification.body||'').slice(0,240);
+ notify(title+' — '+body);
+ try{
+  const registration=await navigator.serviceWorker.getRegistration('./');
+  if(registration&&Notification.permission==='granted')await registration.showNotification(title,{body,tag:'departure-'+(data.data?.eventId||'test'),icon:'./favicon.png'});
+ }catch{}
+});
+async function sdPushInit(){if(sdPushMessaging)return sdPushMessaging;const [appSDK,msgSDK]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js')]);if(!await msgSDK.isSupported())throw Error('Push notifications are unavailable here. On iPhone, open MyLife from your Home Screen.');const app=appSDK.getApps().find(x=>x.name==='smart-depart-push')||appSDK.initializeApp({"projectId":"mylife-calendar-backend","appId":"1:331773918585:web:5848706bd85484b76bc3a8","apiKey":"AIzaSyBVF2YUD5dQCptSi-uCMaQoCuxtGxAPzo4","authDomain":"mylife-calendar-backend.firebaseapp.com","messagingSenderId":"331773918585"},'smart-depart-push');const messaging=msgSDK.getMessaging(app);return sdPushMessaging={messaging,msgSDK};}
 function sdPushStatusPaint(){const el=document.querySelector('[data-sd-push-status]');if(el)el.textContent=sdPushStatus;document.querySelectorAll('[data-sd-push]').forEach(b=>b.disabled=sdPushBusy);}
-async function sdPushAction(action){if(!sdAllowed())return;if(sdPushBusy||!cloudReady||!accessOwner)return;sdPushBusy=true;sdPushStatus='Working…';sdPushStatusPaint();try{if(action==='register'){if(!('Notification' in window)||!('serviceWorker' in navigator))throw Error('Open MyLife as a Home Screen web app on iPhone.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission not granted.');const {messaging,msgSDK}=await sdPushInit();const registration=await navigator.serviceWorker.register('./smart-depart-push-sw.js',{scope:'./'});await navigator.serviceWorker.ready;const token=await msgSDK.getToken(messaging,{serviceWorkerRegistration:registration,vapidKey:'BPPpf7VEgHTwQW1slE63GgZRpnOXRZQWdmNKIKNafNi0qGm0nYLuJjhcN4gqazw6lj_cvCH-PuUgbinZptmm73c'});if(!token)throw Error('No notification token returned.');await calendarBackend('registerDevice',{token});sdPushStatus='This device is registered. Test delivery next.';}else{await sdPushInit();await calendarBackend('testNotification');sdPushStatus='Test accepted by Firebase. Check the registered device.';}}catch(e){sdPushStatus=String(e.message||e).slice(0,240);}finally{sdPushBusy=false;sdPushStatusPaint();notify(sdPushStatus);}}
+async function sdPushAction(action){if(sdPushBusy||!cloudReady||!accessOwner)return;sdPushBusy=true;sdPushStatus='Working…';sdPushStatusPaint();try{if(action==='register'){if(!('Notification' in window)||!('serviceWorker' in navigator))throw Error('Open MyLife as a Home Screen web app on iPhone.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Notification permission not granted.');const {messaging,msgSDK}=await sdPushInit();const registration=await navigator.serviceWorker.register('./smart-depart-push-sw.js',{scope:'./'});await navigator.serviceWorker.ready;const token=await msgSDK.getToken(messaging,{serviceWorkerRegistration:registration,vapidKey:'BPPpf7VEgHTwQW1slE63GgZRpnOXRZQWdmNKIKNafNi0qGm0nYLuJjhcN4gqazw6lj_cvCH-PuUgbinZptmm73c'});if(!token)throw Error('No notification token returned.');await calendarBackend('registerDevice',{token});sdPushStatus='Alerts will come to this device.';}else{await calendarBackend('testNotification');sdPushStatus='Test alert sent. It should arrive in a few seconds.';}}catch(e){sdPushStatus=String(e.message||e).slice(0,240);}finally{sdPushBusy=false;sdPushStatusPaint();notify(sdPushStatus);}}
 function sdBind(root){
  sdBindBackground(root);
  sdBindSharedUsage(root);
@@ -5404,6 +5508,7 @@ function bind(){
     frame.classList.add('ml-arrive');
   },{once:true});
   sdSwitchBind(root);
+  departSetupBind(root.querySelector('.depart-setup'));
   if(sdAllowed())sdBind(root);
   root.querySelectorAll('form[data-final-exam-form]').forEach(f=>{
     f.onsubmit=e=>{e.preventDefault();saveFinalExamGrade(f);};
