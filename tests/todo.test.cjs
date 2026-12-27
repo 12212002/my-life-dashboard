@@ -127,7 +127,7 @@ test('no new network clients, background sync, cloud SDK, assistant or calendar 
  const files=['todo.js','todo-files.js','todo-model.js','todo-logic.js','todo.css'];
  for(const f of files)assert.doesNotMatch(read(f),/(\bfetch|XMLHttpRequest|new WebSocket|onSnapshot|setDoc|sendBeacon|googleRefresh|googleRequest|aiCommit|sdAllowed|eval|new Function|setTimeout)\s*\(/);
  assert.equal(run('sdAllowed()'),false);
- assert.match(run('manualSyncCard()'),/Automatic refresh is off/);
+ assert.match(run('manualSyncCard()'),/syncs when you open it/);
 });
 test('inactive hierarchy, nested archive and template projection survive two restores',()=>{
  let d=load();const id=d.add('Template','lane-0'),div=d.add('---','lane-0'),url=d.add('https://example.org','lane-0');

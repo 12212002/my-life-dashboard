@@ -2658,12 +2658,12 @@ function updateDepartNotice(status){
  if(element)element.innerHTML=departNotice();
 }
 function manualSyncCard(){
- return '<div role="status" data-depart-status>'+departNotice()+'</div>'+card('Manual calendar sync','<button type="button" data-sync-once>Sync Google Calendar now</button><p class="muted">Automatic refresh is off for the dashboard. Sync to see changes from other devices.</p>');
+ return '<div role="status" data-depart-status>'+departNotice()+'</div>'+card('Manual calendar sync','<button type="button" data-sync-once>Sync Google Calendar now</button><p class="muted">MyLife syncs when you open it, and when you come back after 5 minutes. Sync now to see a change sooner.</p>');
 }
 let syncingOnce=false;
 async function syncOnce(button){
  if(syncingOnce)return;
- syncingOnce=true;button.disabled=true;button.textContent='Syncing…';
+ syncingOnce=true;calendarSyncedAt=Date.now();button.disabled=true;button.textContent='Syncing…';
  try{if(googleToken)await googleRefresh();else await googleRestore();
  if(!googleToken)notify('Open Calendar to connect Google, then sync again.');
  }catch(e){notify(e.message);}finally{syncingOnce=false;button.disabled=false;button.textContent='Sync Google Calendar now';}
@@ -3723,9 +3723,21 @@ async function googleRefresh(silent=false){
   if(session===googleSession&&seq===googleFetchId&&googleToken&&!silent)refreshHomeAgenda();
   }finally{calendarRefreshCount--;}
 }
-let calendarLastFocusRefresh=0,calendarAutoBusy=false,calendarRefreshCount=0;
+let calendarSyncedAt=0,calendarAutoBusy=false,calendarRefreshCount=0;
 function calendarEditing(){const form=document.getElementById('googleEventForm');return !!(googleEdit||document.activeElement?.closest('form')||form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()));}
-async function calendarAutoSync(force=false){if(!cloudReady||!googleToken||document.hidden||googleRestoring||googleConnecting||googleBusy||calendarAutoBusy||calendarRefreshCount||calendarEditing()||!force&&Date.now()-calendarLastFocusRefresh<60000)return;calendarAutoBusy=true;calendarLastFocusRefresh=Date.now();try{if(page==='Calendar')await googleRefresh(true);else if(page==='Home')await refreshHomeAgenda(true);if(!sdRuntime.busy)await sdLoad(true);}finally{calendarAutoBusy=false;}}
+// Syncs once when MyLife opens, and when you come back 5 minutes or more after the last sync.
+// Nothing runs on a timer, and it never asks Google Maps.
+async function calendarAutoSync(opened=false){
+ if(!cloudReady||!googleOwner||document.hidden||calendarPreference()?.enabled===false||googleRestoring||googleConnecting||googleBusy||calendarAutoBusy||calendarRefreshCount||syncingOnce||calendarEditing()||document.activeElement?.closest?.('#content input,#content textarea,#content select'))return;
+ if(!opened&&Date.now()-calendarSyncedAt<300000)return;
+ calendarAutoBusy=true;calendarSyncedAt=Date.now();
+ try{
+  if(!googleToken)await googleRestore();
+  else{await googleRefresh(true);if(googleToken)await refreshHomeAgenda(true);}
+ }catch(e){console.warn('Calendar sync failed:',e);}
+ finally{calendarAutoBusy=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void calendarAutoSync();});
 
 
 
@@ -7272,7 +7284,7 @@ try{
           finally{if(session===generation){pending--;status.textContent=failed?'Save failed — export backup':pending?'Saving to cloud…':'Saved to cloud';}}
         });
       };
-      gate.hidden=true;document.body.classList.add('authenticated');status.textContent='Cloud connected';if(financeMigrated)save();render();
+      gate.hidden=true;document.body.classList.add('authenticated');status.textContent='Cloud connected';if(financeMigrated)save();render();void calendarAutoSync(true);
       try{
         const raw=owner?localStorage.getItem('myLifeDashboard.v1'):null;
         $('oldBackup').hidden=!raw;

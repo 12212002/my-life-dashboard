@@ -78,7 +78,10 @@ function check(html,id,value,estimate=false){
  console.log('PASS: other semesters do not show unrelated course results');
  // Keep the original University fixtures above. Compare the unrelated Firebase
  // module byte for byte with the reviewed pre-Smart Depart main (55026f36).
- const moduleText=source.slice(source.indexOf('<script type="module">'));
+ // One approved addition: sync the calendar once after sign-in. Everything else must still match.
+ const added='void calendarAutoSync(true);',whole=source.slice(source.indexOf('<script type="module">'));
+ assert.equal(whole.split(added).length,2,'calendar sync runs once after sign-in');
+ const moduleText=whole.replace(added,'');
  const digest=require('node:crypto').createHash('sha256').update(moduleText).digest('hex');
  assert.equal(digest,'8739973f4204ee26fc945b03a80360b575480cbe269d20ba1f2473eaa1c925cd','unexpected Firebase module change');
  console.log('PASS: Firebase module matches the approved dashboard baseline');

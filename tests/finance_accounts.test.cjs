@@ -175,7 +175,7 @@ test('rendering, balance checks and forecasting never trigger a save, fetch or r
   run("cloudReady=true;cloudSave=()=>{throw Error('Unexpected write')};finance();finance();balance(today());buildCashForecast()");
   assert.equal(run('sdAllowed()'),false);
   assert.equal(run('sdActive()'),false);
-  assert.match(run('manualSyncCard()'),/Automatic refresh is off/);
+  assert.match(run('manualSyncCard()'),/syncs when you open it/);
 });
 
 test('refund in the next month reduces that month only, even for fractional dollars',()=>{
