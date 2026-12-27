@@ -1606,9 +1606,39 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-tabs button{min-height:44px}
 .depart-trip h3{margin:4px 0 8px;overflow-wrap:anywhere}
 .depart-trip .actions{margin-top:12px}
-.sd28 .depart-trip .sd-ref-ring>div{padding:16px}
-.sd28 .depart-trip .sd-ref-ring b{white-space:nowrap;font-size:26px;font-variant-numeric:tabular-nums}
-.depart-trip .actions a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600}
+.sd28 [data-depart-trips],.sd28[data-depart-trips]{gap:16px}
+.depart-now{display:grid;gap:16px;min-width:0}
+@media(min-width:900px){.depart-now{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+.depart-hero{background:#142037;color:#fff;border:1px solid #2b3f66;border-radius:18px;padding:28px 20px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-width:0}
+.depart-ring{position:relative;width:min(330px,72vw);aspect-ratio:1;container-type:inline-size;color:#7f97ff}
+.depart-ring.soon{color:#ffb84d}.depart-ring.now{color:#ff7b86}
+.depart-ring svg{display:block;width:100%;height:100%}
+.depart-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;line-height:1.2}
+.depart-ring b{font-size:19cqw;line-height:1;font-weight:750;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.depart-ring b.big{font-size:32cqw;line-height:.95}
+.depart-ring b.words{font-size:17cqw;white-space:normal;max-width:60cqw}
+.depart-ring span{font-size:max(15px,6.2cqw);font-weight:700}
+.depart-ring small{font-size:max(14px,5cqw);color:#cbd6e6;margin-top:2.5cqw}
+.depart-hero .actions{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.depart-hero .actions a,.depart-hero .actions button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:0;border:0;border-radius:999px;font-size:16px;font-weight:700;text-decoration:none}
+.depart-hero .actions a{background:#fff;color:#142037;padding:0 32px}
+.depart-hero .actions button{background:transparent;color:#fff;padding:0 16px}
+.depart-hero .actions button:hover:not(:disabled){background:#2b3f66}
+.depart-hero :focus-visible{outline:3px solid #7f97ff;outline-offset:2px}
+.sd28 .depart-plan{padding:26px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-width:0}
+.depart-plan h3{margin:0;font-size:23px;line-height:1.25;overflow-wrap:anywhere}
+.depart-plan p{margin:5px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.depart-steps{list-style:none;margin:0;padding:0}
+.depart-steps li{display:grid;grid-template-columns:50px 14px minmax(0,1fr);gap:14px;position:relative;padding-bottom:24px;line-height:1.4}
+.depart-steps li:last-child{padding-bottom:0}
+.depart-steps time{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.depart-steps i{width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:4px;z-index:1}
+.depart-steps li:not(:last-child)::before{content:"";position:absolute;left:69.5px;top:10px;bottom:-10px;width:3px;background:var(--accent);opacity:.3}
+.depart-steps .drive i{visibility:hidden}.depart-steps .drive{color:var(--muted)}
+.depart-steps strong{font-weight:600;overflow-wrap:anywhere}
+.depart-steps small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.depart-steps button{min-height:44px;margin:-11px 0 -11px 4px;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline}
+.depart-notes{color:var(--muted);font-size:15px;line-height:1.5}.depart-notes div+div{margin-top:4px}
 .depart-more{list-style:none;margin:0;padding:0}
 .depart-more li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
 .depart-more li:first-child{border-top:0}
@@ -1837,7 +1867,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.11.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.12.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -4918,6 +4948,9 @@ function departSetupHTML(){
 function paintDepartSetup(){
  const box=document.querySelector('[data-depart-setup-body]');
  if(box){box.innerHTML=departSetupHTML();departSetupBind(box.closest('.depart-setup'));}
+ // "Change" on the Departure tab lands on the minutes box once it can be typed in.
+ const s=departSetupState(),field=s.toBuffer&&!s.busy&&box?.querySelector('[name=buffer]');
+ if(field){s.toBuffer=false;field.scrollIntoView({block:'center'});field.focus({preventScroll:true});field.select();}
 }
 async function departSetupLoad(){
  const s=departSetupState();
@@ -5001,26 +5034,44 @@ function departTripNote(t){
  if(t.retryAt)return 'Google Maps was unavailable. Trying again around '+departClock(t.retryAt);
  return t.attempts>=3?'Google Maps did not answer after 3 tries. No leave alert is set for this trip.':'Google Maps could not find a route. Use a full street address in your calendar event. No leave alert is set for this trip.';
 }
-function departTripHead(t){
- return '<div class="sd-ref-label">Next trip</div><h3>'+esc(t.title||'Untitled event')+'</h3><div class="sd-ref-eventline">▦ <span>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</span></div><div class="sd-ref-eventline">⌖ <span>'+esc(t.destination)+'</span></div>';
+const departBare=t=>departClock(t).replace(/\s*[ap]\.?m\.?$/i,'');
+// The ring is a countdown over the last hour before leaving. It is full before that.
+function departTripRing(t){
+ const ring=(tone,part,body)=>{
+  const C=2*Math.PI*176,a=part*2*Math.PI-Math.PI/2,x=(200+176*Math.cos(a)).toFixed(1),y=(200+176*Math.sin(a)).toFixed(1);
+  return '<div class="depart-ring '+tone+'"><svg viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="170" fill="#1c2b49"/><circle cx="200" cy="200" r="176" fill="none" stroke="#2b3f66" stroke-width="30"/>'+
+   (part>0?'<circle cx="200" cy="200" r="176" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="'+(part<1?'round':'butt')+'" stroke-dasharray="'+(C*part).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 200 200)"/>':'')+
+   (part>0&&part<1?'<circle cx="'+x+'" cy="'+y+'" r="21" fill="#fff"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="currentColor"/>':'')+'</svg><div>'+body+'</div></div>';
+ };
+ if(t.state!=='planned')return ring('',0,'<span>'+esc(departDay(t.start))+'</span><b>'+esc(departBare(t.start))+'</b><small>'+esc(departClock(t.start).slice(departBare(t.start).length).trim())+'</small>');
+ const left=t.departureTime-Date.now(),mins=Math.ceil(left/60000),at=esc(departClock(t.departureTime));
+ if(left<=0)return ring('now',1,'<b class="words">Leave now</b><small>Leave time was '+at+'</small>');
+ const part=Math.min(1,Math.round(left/3600)/1000),tone=mins<=5?'now':mins<=15?'soon':'';
+ return ring(tone,part,(mins>60?'<b>'+Math.floor(mins/60)+'h '+mins%60+'m</b>':'<b class="big">'+mins+'</b><span>min to go</span>')+'<small>Leave at '+at+'</small>');
 }
-function departTripMetrics(t){
- const now=Date.now(),ok=t.state==='planned',left=ok?t.departureTime-now:NaN,m=ok?{remaining:left}:null,tone=ok?sdUrgencyTone(m):'var(--muted)';
- const drive=ok?t.durationSeconds*1000:NaN,fraction=ok?Math.max(0,Math.min(1,left/10800000)):0;
- const vals=[['Driving time',ok?sdMinutes(drive):'—'],['Distance',ok&&t.distanceMeters!=null?(t.distanceMeters/1000).toFixed(1)+' km':'—'],
-  [left<=0?'Arrive if you leave now':'Expected arrival',ok?departClock(Math.max(now,t.departureTime)+drive):'—'],['Arrive early by',t.bufferMinutes+' min']];
- return '<div class="sd-ref-hero"><small>Time to leave</small><strong class="sd-ref-leave" style="color:'+tone+'">'+(ok?esc(departClock(t.departureTime)):'—')+'</strong><div class="sd-ref-ring" style="--ring:'+tone+'"><svg viewBox="0 0 144 144" aria-hidden="true"><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" opacity=".13" stroke-width="6"/><circle cx="72" cy="72" r="65" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="'+fraction*100+' 100" transform="rotate(-90 72 72)"/></svg><div><small>TIME UNTIL YOU LEAVE</small><b style="color:'+tone+'">'+esc(sdCountdown(left))+'</b></div></div></div><div class="sd-ref-grid">'+vals.map(([k,v])=>'<div><small>'+k+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>';
+function departPlace(address){
+ const same=x=>String(x||'').trim().toLowerCase(),saved=(sdSettings().favourites||[]).find(p=>same(p.address)===same(address));
+ return saved?(/^home$/i.test(saved.name)?'home':saved.name):'from '+(String(address||'').split(',')[0].trim()||'your saved address');
+}
+function departTripSteps(t){
+ const ok=t.state==='planned',late=ok&&t.departureTime<=Date.now(),drive=t.durationSeconds*1000,early=t.bufferMinutes*60000;
+ const step=(time,body,cls='')=>'<li'+(cls?' class="'+cls+'"':'')+'><time>'+esc(time)+'</time><i aria-hidden="true"></i><div>'+body+'</div></li>';
+ const change=' <button type="button" data-depart-buffer aria-label="Change how early you arrive">Change</button>';
+ return '<ol class="depart-steps">'+
+  step(ok?departBare(t.departureTime):'—','<strong>Leave '+esc(departPlace(t.origin))+'</strong>')+
+  (ok?step('',esc(sdMinutes(drive)+' drive'+(t.distanceMeters!=null?', '+(t.distanceMeters/1000).toFixed(1)+' km':'')),'drive'):'')+
+  step(departBare(late?Date.now()+drive:t.start-early),'<strong>'+(late?'Arrive if you leave now':t.bufferMinutes?'Arrive '+t.bufferMinutes+' min early':'Arrive on time')+'</strong>'+(late?'':change))+
+  step(departBare(t.start),'<strong>Event starts</strong>')+'</ol>';
 }
 function departTripStatus(t,data){
  const now=Date.now(),parts=[];
- if(t.state!=='planned')parts.push(departTripNote(t));
+ if(t.state!=='planned')parts.push('<strong>'+esc(departTripNote(t))+'</strong>');
  else{
-  if(t.trafficAt)parts.push('Traffic last checked '+departClock(t.trafficAt));
-  parts.push(t.nextCheckAt&&t.nextCheckAt<now-120000?'A newer check has run. Select Refresh to see it.':t.nextCheckAt?'Next check '+departClock(t.nextCheckAt):'No more checks for this trip.');
+  if(t.trafficAt)parts.push('Traffic last checked '+esc(departClock(t.trafficAt)));
+  parts.push(t.nextCheckAt&&t.nextCheckAt<now-120000?'A newer check has run. Select Refresh to see it.':t.nextCheckAt?'Next check '+esc(departClock(t.nextCheckAt)):'No more checks for this trip.');
  }
- parts.push('Leaving from '+t.origin);
  if(!data.alerts)parts.push('Leave alerts are off. You can turn them on in the Settings tab.');
- return '<div class="sd-ref-update"><span>◉</span><div>'+parts.map((x,i)=>i?'<small>'+esc(x)+'</small>':'<strong>'+esc(x)+'</strong>').join('')+'</div></div>';
+ return '<div class="depart-notes">'+parts.map(x=>'<div>'+x+'</div>').join('')+'</div>';
 }
 function departTripsHTML(){
  const s=departTripsState(),d=s.data,trips=(d?.trips||[]).filter(t=>t.start>Date.now()),t=trips[0];
@@ -5033,13 +5084,17 @@ function departTripsHTML(){
  if(d.state==='setup')return plain('Finish setting up','Add your starting address in the Settings tab.',settings);
  if(!t)return plain('No trips today or tomorrow','Trips appear here when a calendar event has a start time and a street address.');
  const more=trips.slice(1);
- return wrap('<div data-sd-ref-head>'+departTripHead(t)+'</div><div data-sd-ref-metrics>'+departTripMetrics(t)+'</div><div data-sd-ref-status>'+departTripStatus(t,d)+'</div>'+error+
-  '<div class="actions">'+refresh+'<a target="_blank" rel="noopener" href="'+esc('https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:t.destination}))+'">Open in Google Maps</a></div>')+
+ return '<div class="depart-now"><section class="depart-hero" aria-label="Time until you leave"><div data-depart-ring>'+departTripRing(t)+'</div><div class="actions"><a target="_blank" rel="noopener" href="'+esc('https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:t.destination}))+'">Directions</a>'+refresh+'</div></section>'+
+  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p></div><div data-depart-steps>'+departTripSteps(t)+'</div><div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
   (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination)+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime):x.state==='later'?'Planned at midnight':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b></li>').join('')+'</ul></div>':'');
 }
 function departTripsBind(root){
  root.querySelectorAll('[data-depart-refresh]').forEach(b=>b.onclick=()=>void departTripsLoad(true));
  root.querySelectorAll('[data-depart-tab]').forEach(b=>b.onclick=()=>{sdTab=b.dataset.departTab;render();document.querySelector('.depart-tabs [data-depart-tab="'+sdTab+'"]')?.focus({preventScroll:true});});
+ root.querySelectorAll('[data-depart-buffer]').forEach(b=>b.onclick=()=>{
+  const s=departSetupState();s.open=true;s.toBuffer=true;sdTab='Settings';render();
+  if(s.config)paintDepartSetup();else void departSetupLoad();
+ });
 }
 function paintDepartTrips(){
  const box=document.querySelector('[data-depart-trips]');if(!box)return;
@@ -5050,13 +5105,17 @@ function paintDepartTrips(){
 // The countdown runs on this device. It makes no requests.
 function tickDepartTrips(){
  if(document.hidden||page!=='Smart Depart')return;
- const box=document.querySelector('[data-depart-trips]'),d=departTripsState().data,metrics=box?.querySelector('[data-sd-ref-metrics]');
- if(!metrics||!d)return;
+ const box=document.querySelector('[data-depart-trips]'),d=departTripsState().data;
+ if(!box?.querySelector('[data-depart-ring]')||!d)return;
  const t=d.trips.find(t=>t.start>Date.now());
  if(!t||box.dataset.start!==String(t.start)){box.dataset.start=String(t?.start);paintDepartTrips();return;}
- metrics.innerHTML=departTripMetrics(t);
- const status=box.querySelector('[data-sd-ref-status]'),html=departTripStatus(t,d);
- if(status.dataset.html!==html){status.dataset.html=html;status.innerHTML=html;}
+ for(const [name,html] of [['ring',departTripRing(t)],['steps',departTripSteps(t)],['checks',departTripStatus(t,d)]]){
+  const el=box.querySelector('[data-depart-'+name+']');
+  if(el.dataset.html===html)continue;
+  const focused=el.contains(document.activeElement);
+  el.dataset.html=html;el.innerHTML=html;if(name==='steps')departTripsBind(el);
+  if(focused)el.querySelector('button')?.focus({preventScroll:true});
+ }
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('[data-depart-trips]'))void departTripsLoad();});
 function smartDeparture(){
