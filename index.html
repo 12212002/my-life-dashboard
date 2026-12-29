@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.21.0"><link rel="stylesheet" href="quick-add.css?v=1.21.0"><link rel="stylesheet" href="motion.css?v=1.21.0"><link rel="stylesheet" href="eclipse.css?v=1.21.0">
+</style><link rel="stylesheet" href="todo.css?v=1.22.0"><link rel="stylesheet" href="quick-add.css?v=1.22.0"><link rel="stylesheet" href="motion.css?v=1.22.0"><link rel="stylesheet" href="eclipse.css?v=1.22.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1680,7 +1680,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.21.0"><link rel="stylesheet" href="mobile.css?v=1.21.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.22.0"><link rel="stylesheet" href="mobile.css?v=1.22.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1903,7 +1903,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.21.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.22.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2005,7 +2005,11 @@ function notify(s){
   clearTimeout(notify.timer);
   notify.timer=setTimeout(()=>$('toast').style.display='none',3500)
 }
+// Smart Depart is kept in the code but out of sight unless it is shown again in Settings.
+const departHidden=()=>state.departHidden!==false;
+const shownSections=()=>sections.filter(([n])=>n!=='Smart Depart'||!departHidden());
 function go(p){
+  if(p==='Smart Depart'&&departHidden())p='Settings';
   const changed=p!==page;
   if(p==='Calendar'&&changed){calView='Week';calAnchor=easternToday();calMonth=calAnchor.slice(0,7);}
   if(p==='To Do'&&changed)workFormOpen=false;
@@ -2054,7 +2058,8 @@ document.addEventListener('click',e=>{
 function render(){
   const finishMotion=MyLifeMotion.before();
   if(typeof Todo!=="undefined")Todo.beforeRender();
-  if(cloudReady&&page==='Home'&&location.hash==='#smart-depart'){page='Smart Depart';history.replaceState(null,'',location.pathname+location.search);}
+  if(page==='Smart Depart'&&departHidden())page='Home';
+  if(cloudReady&&page==='Home'&&location.hash==='#smart-depart'){page=departHidden()?'Settings':'Smart Depart';history.replaceState(null,'',location.pathname+location.search);}
   if(cloudReady&&page==='Home'&&/^#todo-[a-z0-9-]+(?:~[a-z0-9-]+)?$/i.test(location.hash)&&typeof Todo!=='undefined')page='To Do';
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
   try{syncAIControl();}catch(error){console.warn('Optional AI controls unavailable:',error);const button=$('mylifeAiOpen');if(button)button.hidden=true;}
@@ -2066,7 +2071,7 @@ function render(){
   $('today').textContent=new Date().toLocaleDateString('en-CA',{
     weekday:'long',month:'long',day:'numeric',year:'numeric'
   });
-  $('nav').innerHTML=sections.map(([n,i])=>`<button data-page="${esc(n)}" class="${page===n?'active':''}">${navMonoIcons[n]}<span class="nav-label">${esc(n)}</span></button>`).join('');
+  $('nav').innerHTML=shownSections().map(([n,i])=>`<button data-page="${esc(n)}" class="${page===n?'active':''}">${navMonoIcons[n]}<span class="nav-label">${esc(n)}</span></button>`).join('');
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.page));
   if(typeof MyLifeMobile!=='undefined')MyLifeMobile.update();
   $('nav').scrollLeft=navLeft;
@@ -2674,7 +2679,7 @@ function departCalendarNames(ids){
  return (ids||[]).map(id=>googleCalendars.find(c=>id==='primary'?c.primary:c.id===id)?.summary||'one calendar').join(', ');
 }
 function departNotice(){
- if(!accessOwner)return '';
+ if(!accessOwner||departHidden())return '';
  let title='Smart Depart is inactive',message='',tone='',action='';
  const verified=sdMaster.owner===googleOwner&&sdMaster.connected===true;
  if(departStatus==='disconnected'||(!verified&&!googlePersistent&&!calendarPreference()?.enabled)){
@@ -2741,7 +2746,7 @@ async function syncOnce(button){
 function home(){
   const t=totals(today().slice(0,7),today());
   const upcoming=homeUpcoming(),accounts=displayBalances(today());
-  return manualSyncCard()+`<div class="grid">${metric(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance',money(accounts?accounts.cash/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${sections.filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${sections.filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  return manualSyncCard()+`<div class="grid">${metric(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance',money(accounts?accounts.cash/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${shownSections().filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${shownSections().filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -4592,12 +4597,13 @@ function sdSwitchHTML(){
  const known=typeof state.requested==='boolean';
  const pending=(state.pending||[]).map(k=>({timer:'planning timer',queue:'task queue',watches:'Calendar notifications'})[k]).filter(Boolean);
  const on=known&&state.requested;
- const canStart=known&&!on&&state.connected&&state.ready&&state.protocol==='owner-switch-v1'&&!pending.length;
+ const canStart=known&&!on&&state.connected&&state.ready&&state.protocol==='owner-switch-v1'&&!pending.length&&!departHidden();
  const label=!known?'Status not checked':on?(state.enabled||state.smartDepart==='waiting'&&state.failed?.length&&!state.waiting?.length?'On':state.smartDepart==='waiting'?'On · Connecting calendars':'On · Paused'):'Off';
  const help=!known?'Check status once to use the switch. You can always press Stop.':
    on?'Switch off to stop automatic Calendar checks, traffic lookups and departure alerts on all devices.':
    pending.length?'New automatic work is blocked.':state.busy?'The switch is updating. Check again shortly.':
    state.connected===false?'Connect Google Calendar first, then check status again.':
+   !on&&departHidden()?'Smart Depart is off and hidden. It makes no requests.':
    canStart?'Automatic checks are off on all devices. Turning this on will ask for confirmation.':
    state.ready===false?'Server safety controls are off. Automatic checks are blocked.':'Check status again to verify setup.';
  return card('Smart Depart',
@@ -4605,7 +4611,7 @@ function sdSwitchHTML(){
   '<button type="button" role="switch" class="sd-ios" aria-label="Automatic Smart Depart on all devices" aria-checked="'+!!on+'" '+
   (on?'data-depart-toggle-off':canStart?'data-depart-start':'disabled')+'><span aria-hidden="true" class="sd-track"></span></button></div>'+
   '<p class="muted">'+help+'</p>'+
-  (known&&state.alerts==='no-device'?'<p role="alert"><strong>No device is set up for leave alerts.</strong> On your phone, open Trip settings and alerts below and select Send alerts here.</p>':'')+
+  (known&&state.alerts==='no-device'&&!departHidden()?'<p role="alert"><strong>No device is set up for leave alerts.</strong> On your phone, open Trip settings and alerts below and select Send alerts here.</p>':'')+
   '<div class="actions"><button type="button" class="secondary" data-master-check>Check status</button>'+
   '<button type="button" class="depart-stop" data-depart-stop>'+(pending.length?'Retry stop':'Stop Smart Depart')+'</button></div>'+
   (pending.length?'<p role="alert">Could not verify shutdown of '+esc(pending.join(', '))+'. Retry to finish cleanup.</p>':'')+
@@ -5678,7 +5684,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.21.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.22.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5907,6 +5913,7 @@ function aiQuickAnswer(query,previous){
    return answer('Workspace',rows.length?count(rows.length,'saved item')+'.':'No matching items saved.',rows,'Try “Search Workspace for parking” to find a note or link by topic.',['Workspace pages']);
  }
  if(/^(?:how (?:do i use|does) smart depart(?: work)?|smart depart|check (?:my )?commute)$/.test(q))
+   if(departHidden())return answer('Smart Depart','Smart Depart is hidden.',[],'To bring it back, open Settings and select Show Smart Depart. For directions, use Google Maps.');
    return answer('Smart Depart','Check your trip in Smart Depart.',[],'The Departure tab shows when to leave for your next trip. For other directions, open its Settings tab, enter a destination, then choose “Open directions in Google Maps”. I haven’t checked live traffic or your location.');
  return null;
 }
@@ -5925,8 +5932,18 @@ function showAIEligibility(force=false){
  catch(e){if(cloudReady&&sessionOwner===googleOwner&&savePreference===cloudSave){state.aiConsent=previous;state.aiEnabled=enabled;msg.textContent='Unable to save preference. Try again.';check.disabled=false;yes.disabled=!check.checked;no.disabled=false;}}};
  check.disabled=false;yes.onclick=()=>choose(true);no.onclick=()=>choose(false);d.showModal();
 }
+// While hidden, Stop stays reachable here, and so do the favourite places the + button uses.
+function departHiddenCard(){
+  const hidden=departHidden();
+  return card(hidden?'Smart Depart is hidden':'Smart Depart is showing','<p class="muted">'+(hidden?(accessOwner?'Hiding it does not stop it. Press Stop Smart Depart below if you have not already. ':'')+'You can bring the page back any time.':(accessOwner?'Hiding it does not stop it, so stop it first. ':'')+'Hiding removes the page and its messages.')+'</p><button type="button" class="secondary" data-depart-hide>'+(hidden?'Show Smart Depart':'Hide Smart Depart')+'</button>')+
+    (hidden?(accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+favouritesHTML():'');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest?.('[data-depart-hide]')||!cloudReady)return;
+  state.departHidden=!departHidden();save();render();notify(state.departHidden?'Smart Depart is hidden.':'Smart Depart is back in the menu.');
+});
 function settings(){
-  return coloursCard()+card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number(state.accountOpening?'Historical opening balance (CAD)':'Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">${state.accountOpening?'This amount applies only before the verified opening date. Correct current account balances in Finances.':'Opening balance means your balance immediately before the earliest transaction you enter. Future entries are included only in forecasts.'}</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
+  return coloursCard()+departHiddenCard()+card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number(state.accountOpening?'Historical opening balance (CAD)':'Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">${state.accountOpening?'This amount applies only before the verified opening date. Correct current account balances in Finances.':'Opening balance means your balance immediately before the earliest transaction you enter. Future entries are included only in forecasts.'}</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -6590,14 +6607,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.21.0"></script>
-<script src="todo-logic.js?v=1.21.0"></script>
-<script src="todo-files.js?v=1.21.0"></script>
-<script src="todo.js?v=1.21.0"></script>
-<script src="quick-add.js?v=1.21.0"></script>
-<script src="motion.js?v=1.21.0"></script>
-<script src="eclipse.js?v=1.21.0"></script>
-<script src="mobile.js?v=1.21.0"></script>
+<script src="todo-model.js?v=1.22.0"></script>
+<script src="todo-logic.js?v=1.22.0"></script>
+<script src="todo-files.js?v=1.22.0"></script>
+<script src="todo.js?v=1.22.0"></script>
+<script src="quick-add.js?v=1.22.0"></script>
+<script src="motion.js?v=1.22.0"></script>
+<script src="eclipse.js?v=1.22.0"></script>
+<script src="mobile.js?v=1.22.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";

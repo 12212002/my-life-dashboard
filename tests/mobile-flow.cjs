@@ -6,7 +6,7 @@ async function open(browser,root,width,height,phone){
  const c=await browser.newContext({viewport:{width,height},hasTouch:phone,isMobile:phone,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(root,u.pathname==='/'?'index.html':u.pathname);return u.host==='dashboard.test'&&fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:types[f.split('.').pop()]}):r.abort()});
  await p.goto('https://dashboard.test/');
- await p.evaluate(()=>{googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};calendarBackend=async()=>({state:'off',trips:[]});
+ await p.evaluate(()=>{googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;cloudSave=async()=>{};calendarBackend=async()=>({state:'off',trips:[]});
   Object.assign(state,{aiConsent:true,work:Array.from({length:14},(_,i)=>({id:'w'+i,title:'Task '+i,date:'',category:'Personal',status:'To do',notes:'',priority:'Normal'})),transactions:Array.from({length:12},(_,i)=>({id:'t'+i,title:'Lunch '+i,type:'Expense',category:'Food',amount:5+i,date:today(),repeat:'Once',end:''}))});
   document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');$('cloudStatus').textContent='Saved to cloud';render();});
  return {c,p,errors};

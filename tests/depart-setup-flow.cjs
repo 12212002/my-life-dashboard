@@ -10,7 +10,7 @@ async function run(browser,name,width,height,theme){
   if(/cloudfunctions|run\.app|routes\.|maps\./.test(u.host))outside.push(u.host);return r.abort();});
  await page.goto('https://dashboard.test/');
  await page.evaluate(theme=>{
-  googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];window.toasts=[];
+  googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];window.toasts=[];
   window.server={enabled:false,origin:'1 Main St',bufferMinutes:10,notificationsEnabled:false,calendarIds:['me@example.com','gone'],calendarOutput:{enabled:false,calendarId:'out'}};
   calendarBackend=async(action,data)=>{if(action==='getSmartDepartTrips')return {state:'off',trips:[]};calls.push({action,...data});if(window.fail)throw Error(window.fail);
    if(action==='getSmartDepartSettings')return structuredClone(server);

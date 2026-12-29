@@ -9,7 +9,7 @@ async function run(browser,name,width,height,theme){
   if(u.host==='dashboard.test'&&fs.existsSync(f))return r.fulfill({body:fs.readFileSync(f),contentType:types[f.split('.').pop()]||'text/plain'});return r.abort();});
  await page.clock.install({time:new Date('2027-01-12T17:20:00-05:00')});await page.goto('https://dashboard.test/');
  await page.evaluate(theme=>{
-  googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];window.saves=[];
+  googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];window.saves=[];
   const at=(h,d='12')=>Date.parse('2027-01-'+d+'T'+h+':00-05:00');window.at=at;
   const base={state:'planned',title:'Dinner',start:at('20:00'),destination:'48 Harbour St, Toronto',origin:'12 Sample St, Toronto',bufferMinutes:5,stops:[],calendarId:'primary',eventId:'d',mode:'live',trafficAt:at('17:10'),nextCheckAt:at('18:50')};
   window.plain={...base,departureTime:at('19:30'),durationSeconds:1500,distanceMeters:21000};

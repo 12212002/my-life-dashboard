@@ -5,7 +5,7 @@ const MyLifeMobile=(()=>{
  const calm=/^(Connecting…|Cloud connected|Synced from cloud|Saving to cloud…|Saved to cloud)$/;
  const menu=document.createElement('dialog');menu.id='moreMenu';menu.setAttribute('aria-labelledby','moreMenuTitle');document.body.append(menu);
  function open(){
-  menu.innerHTML='<header><h2 id="moreMenuTitle">More</h2><button type="button" class="secondary" aria-label="Close">×</button></header><nav aria-label="More pages">'+sections.map(([n])=>n).filter(n=>!main.includes(n)).map(n=>'<button type="button" data-more="'+esc(n)+'"'+(n===page?' aria-current="page"':'')+'>'+navMonoIcons[n]+'<span>'+esc(n)+'</span></button>').join('')+'</nav>';
+  menu.innerHTML='<header><h2 id="moreMenuTitle">More</h2><button type="button" class="secondary" aria-label="Close">×</button></header><nav aria-label="More pages">'+shownSections().map(([n])=>n).filter(n=>!main.includes(n)).map(n=>'<button type="button" data-more="'+esc(n)+'"'+(n===page?' aria-current="page"':'')+'>'+navMonoIcons[n]+'<span>'+esc(n)+'</span></button>').join('')+'</nav>';
   menu.showModal();
  }
  menu.addEventListener('click',e=>{

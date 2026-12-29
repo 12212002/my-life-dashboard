@@ -10,7 +10,7 @@ async function run(browser,name,width,height,theme){
  await page.clock.install({time:new Date('2027-01-12T11:00:00-05:00')});
  await page.goto('https://dashboard.test/');
  await page.evaluate(theme=>{
-  googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];
+  googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];
   const at=(h,d='12')=>Date.parse('2027-01-'+d+'T'+h+':00-05:00');window.at=at;
   window.reply={state:'on',alerts:true,trips:[
    {state:'planned',title:'Dentist <b>',start:at('13:00'),destination:'100 Example Ave, Toronto',origin:'12 Sample St',bufferMinutes:15,departureTime:at('12:18'),durationSeconds:1620,staticDurationSeconds:1200,routeName:'ON-400 N <i>',distanceMeters:18200,mode:'prediction',trafficAt:at('10:48'),nextCheckAt:at('12:08')},

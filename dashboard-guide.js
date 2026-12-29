@@ -16,14 +16,14 @@ export const tutorialTopics = [
       ],
       [
         "Route map",
-        "Smart Depart can show a Google map of your next trip, with the drive time, distance and main road beside it. The map is free and does not use your traffic checks.",
+        "Smart Depart is hidden unless you select Show Smart Depart in Settings. It can show a Google map of your next trip, with the drive time, distance and main road beside it. The map is free and does not use your traffic checks.",
         "Open Smart Depart, then Settings. Paste your map key under Route map and select Save map key. The map then shows on the Departure tab.",
         "calendar"
       ],
       [
         "Favourite places",
-        "Smart Depart has a Favourites tab for places you go to often. They show as one-tap buttons when you add a stop, an event with the + button, manual directions or your starting address. Saving one does not use Google Maps.",
-        "Open Smart Depart, then Favourites. Enter a name and the full street address, then Save favourite. On a trip, Save to favourites keeps that address.",
+        "Places you go to often. They are in Settings, or in the Favourites tab while Smart Depart is showing. They show as one-tap buttons when you add a stop, an event with the + button, manual directions or your starting address. Saving one does not use Google Maps.",
+        "Open Settings and find Favourite places. Enter a name and the full street address, then Save favourite. On a trip, Save to favourites keeps that address.",
         "calendar"
       ],
       [

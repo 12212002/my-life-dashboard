@@ -13,7 +13,7 @@ const root=path.join(__dirname,'..'),types={html:'text/html',js:'text/javascript
    if(broken)return r.fulfill({status:500,json:{},headers:h});return r.fulfill({json:body,headers:h});}
   return r.abort();});
  await page.clock.install({time:new Date('2027-01-12T11:00:00-05:00')});await page.goto('https://dashboard.test/');
- await page.evaluate(()=>{googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.aiConsent=true;window.calls=[];window.connected=true;
+ await page.evaluate(()=>{googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;cloudSave=async()=>{};state.aiConsent=true;window.calls=[];window.connected=true;
   calendarBackend=async a=>{calls.push(a);return a==='status'?{connected}:{connected:true,smartDepart:'unknown',accessToken:'t',expiresIn:3600};};
   window.hiddenNow=false;Object.defineProperty(document,'hidden',{get:()=>hiddenNow,configurable:true});
   document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();});
