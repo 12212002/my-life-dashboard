@@ -30,7 +30,7 @@
  const dark=mode!=='dark';
  $('theme').click();
  await until(()=>document.body.classList.contains('dark')===dark,'Theme did not change');
- ok($('theme').classList.contains(dark?'ml-on':'ml-off'),'Squash state');
+ ok($('theme').classList.contains('eclipse-moving')||$('theme').classList.contains(dark?'ml-on':'ml-off'),'Switch moves');
  await wait(520);check(1,'theme');
  step('Transaction digits');
  const before=trackedBalances(today()).balances.Mastercard;
@@ -130,7 +130,7 @@
  await until(()=>$('toast').style.display==='none','grade notification cleared');
  await shot('workspace');
  const oldDark=doc.body.classList.contains('dark');
- $('theme').click();await wait(600);
+ $('theme').click();await until(()=>doc.body.classList.contains('dark')!==oldDark&&!document.querySelector('.eclipse-shade'),'Workspace theme changed');
  ok(iframe.contentDocument===doc&&select.value==='option1'&&doc.body.classList.contains('dark')!==oldDark,'Workspace preserved across theme change');
  check(7,'theme without iframe reload');
  get('#editMode',doc).click();get('[data-action=all]',doc).click();get('[data-action=deleteSelected]',doc).click();

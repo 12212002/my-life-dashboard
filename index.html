@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css"><link rel="stylesheet" href="quick-add.css"><link rel="stylesheet" href="motion.css">
+</style><link rel="stylesheet" href="todo.css"><link rel="stylesheet" href="quick-add.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="eclipse.css">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1881,7 +1881,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.16.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.17.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -6141,7 +6141,7 @@ const MyLifeMotion=(()=>{
   const ease='cubic-bezier(.22,.72,.2,1)';
   const track='<span class="ml-track" aria-hidden="true"></span>';
   function switchKnob(button,on,previous){
-    if(!button)return;
+    if(!button||button.id==='theme'&&typeof MyLifeEclipse!=='undefined'&&MyLifeEclipse.sync(on))return;
     if(!button.querySelector('.ml-track'))button.insertAdjacentHTML('afterbegin',track);
     button.classList.remove('ml-on','ml-off');
     if(previous!==undefined&&previous!==on)button.classList.add(on?'ml-on':'ml-off');
@@ -6150,6 +6150,7 @@ const MyLifeMotion=(()=>{
   let wipe;
   function theme(origin,update){
     wipe?.finish();
+    if(origin?.id==='theme'&&typeof MyLifeEclipse!=='undefined'&&MyLifeEclipse.play(update))return;
     if(!enabled()||!origin?.animate||!visible(origin)){update();return}
     const r=origin.getBoundingClientRect();
     const x=r.left+r.width/2,y=r.top+r.height/2;
@@ -6398,6 +6399,7 @@ const MyLifeMotion=(()=>{
 <script src="todo.js"></script>
 <script src="quick-add.js"></script>
 <script src="motion.js"></script>
+<script src="eclipse.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
