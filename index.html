@@ -1660,8 +1660,10 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
+<link rel="stylesheet" href="eclipse-theme.css">
 </head>
-<body>
+<body class="eclipse-theme">
+<script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
 <style>
 #authGate{position:fixed;inset:0;z-index:100000;background:#101624;display:grid;place-items:center;padding:24px;color:#eff4ff}
 #authGate[hidden]{display:none}
@@ -1881,7 +1883,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.17.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.18.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2005,6 +2007,25 @@ function updateMobileNav(){
   if(offset>0)sidebar.style.setProperty('--mobile-brand-offset',Math.max(0,offset-5)+'px');
 }
 window.addEventListener('resize',updateMobileNav);
+// Colours only: the eclipse set, or the original navy and blue. Saved with the account; remembered here for the sign-in page.
+function applyColours(){
+  let original=state.colours==='original';
+  try{if(cloudReady)localStorage.setItem('mylife.colours',original?'original':'eclipse');else original=localStorage.getItem('mylife.colours')==='original';}catch{}
+  document.body.classList.toggle('eclipse-theme',!original);
+  $('workspaceFrame')?.contentDocument?.body?.classList.toggle('eclipse-theme',!original);
+  document.querySelector('meta[name="theme-color"]').content=original?'#111827':'#181516';
+}
+function coloursCard(){
+  const pick=(id,name,note,swatches)=>`<button type="button" data-colours="${id}" aria-pressed="${(state.colours==='original'?'original':'eclipse')===id}"><i aria-hidden="true">${swatches.map(c=>`<b style="background:${c}"></b>`).join('')}</i>${name}<span>${note}</span></button>`;
+  return card('Colours',`<p class="muted">Changes the colours only. Light and dark both still work.</p><div class="colour-choice" role="group" aria-label="Colours">${pick('eclipse','Eclipse','Silver, black and gold',['#f3f1ee','#181516','#8a5a1f','#ecb468'])}${pick('original','Original','Navy and blue',['#f4f6fa','#142037','#4263eb','#8398ff'])}</div>`);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-colours]');if(!b||!cloudReady)return;
+  if((state.colours==='original'?'original':'eclipse')===b.dataset.colours)return;
+  state.colours=b.dataset.colours;save();applyColours();MyLifeMotion.refreshTheme();
+  for(const x of document.querySelectorAll('[data-colours]'))x.setAttribute('aria-pressed',String(x===b));
+  notify(state.colours==='original'?'Original colours are back.':'Eclipse colours are on.');
+});
 function render(){
   const finishMotion=MyLifeMotion.before();
   if(typeof Todo!=="undefined")Todo.beforeRender();
@@ -2014,7 +2035,7 @@ function render(){
   const navLeft=$('nav').scrollLeft;
   const oldWeek=document.querySelector('#content .cal-week-scroll');
   const weekPosition=oldWeek?{key:oldWeek.dataset.weekKey,top:oldWeek.querySelector('.week-time-scroll')?.scrollTop??weekStartScroll(),left:oldWeek.scrollLeft}:null;
-  document.body.classList.toggle('dark',state.theme==='dark');
+  document.body.classList.toggle('dark',state.theme==='dark');applyColours();
   $('heading').textContent=page==='Home'?'Overview':page;
   $('today').textContent=new Date().toLocaleDateString('en-CA',{
     weekday:'long',month:'long',day:'numeric',year:'numeric'
@@ -5481,7 +5502,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.16.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.18.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5501,7 +5522,7 @@ window.dashboardWorkspace={
       {id:'legacy-links',type:'links',label:'Quick Links',links:state.links.map(l=>({title:l.title,url:l.url,category:l.category||'General'})),pos:{x:0,y:0,w:6,h:18}},
       {id:'legacy-notes',type:'knowledge',label:'Knowledge Base',notes:state.knowledge.map(n=>({title:n.title,category:n.category||'General',text:n.notes||''})),pos:{x:6,y:0,w:6,h:18}}
     ]}];
-    return JSON.parse(JSON.stringify({storage:state.workspace||{},pages,dark:state.theme==='dark',owner:googleOwner}));
+    return JSON.parse(JSON.stringify({storage:state.workspace||{},pages,dark:state.theme==='dark',colours:state.colours,owner:googleOwner}));
   },
   write(sender,key,value){
     if(!cloudReady||page!=='Workspace'||$('workspaceFrame')?.contentWindow!==sender)throw Error('Workspace is no longer connected. Reopen it to continue.');
@@ -5729,7 +5750,7 @@ function showAIEligibility(force=false){
  check.disabled=false;yes.onclick=()=>choose(true);no.onclick=()=>choose(false);d.showModal();
 }
 function settings(){
-  return card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number(state.accountOpening?'Historical opening balance (CAD)':'Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">${state.accountOpening?'This amount applies only before the verified opening date. Correct current account balances in Finances.':'Opening balance means your balance immediately before the earliest transaction you enter. Future entries are included only in forecasts.'}</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
+  return coloursCard()+card('AI Assistant','<p class="muted">Eligibility: '+(state.aiConsent===true?'Confirmed':state.aiConsent===false?'Declined':'Not recorded')+'. AI access: '+((accessOwner||accessAiAllowed)?'Allowed by administrator':'Restricted by administrator')+'.</p><button type="button" id="editAIEligibility" class="secondary">Update eligibility and consent</button> <button type="button" id="toggleMyLifeAI" class="secondary" '+(state.aiConsent!==true||!(accessOwner||accessAiAllowed)?'disabled':'')+' aria-pressed="'+aiAvailable()+'">'+(state.aiEnabled!==false?'Disable AI Assistant':'Enable AI Assistant')+'</button><p class="muted">Preferences sync to your account. AI privacy terms still apply.</p>')+(accessAdmin?`<section class="card access-management"><div class="access-header"><div><h2>Access Management</h2><p>Manage user access, administrator roles and AI permissions.</p></div><button type="button" class="secondary" id="refreshAccessAdmin">↻ Refresh</button></div><div class="access-stats" aria-label="Account overview">${[['accessTotal','Total users'],['accessPending','Pending'],['accessAdmins','Administrators'],['accessAIEnabled','AI enabled']].map(([id,label])=>`<div class="access-stat"><span>${label}</span><strong id="${id}">—</strong></div>`).join('')}</div><div class="access-filters"><label for="accessUserFilter">Show users<select id="accessUserFilter"><option value="active">Active &amp; pending</option><option value="approved">Approved</option><option value="pending">Pending</option><option value="revoked">Revoked access</option><option value="deleted">Deleted users</option><option value="all">All users</option></select></label><label for="accessRoleFilter">Admin Access<select id="accessRoleFilter"><option value="all">All roles</option><option value="admin">Administrators</option><option value="user">Regular users</option></select></label><label for="accessAIFilter">AI Access<select id="accessAIFilter"><option value="all">All users</option><option value="enabled">AI enabled</option><option value="disabled">AI disabled</option></select></label><button type="button" class="secondary" id="resetAccessFilters">Reset filters</button></div><div class="access-list-meta"><span id="accessFilterCount" role="status">Loading requests…</span><span>Your role: <strong>${accessOwner?'Owner':'Administrator'}</strong></span></div><div id="accessAdminRows" aria-busy="true">Loading requests…</div><p class="access-footer">Only the owner can change roles, manage AI access or permanently delete other users’ data. Revoking access preserves data.</p></section>`:'')+card('Preferences',`<form id="settingsForm"><div class="formgrid">${number(state.accountOpening?'Historical opening balance (CAD)':'Opening balance (CAD)','opening',state.opening,false,true)}${number('Savings target (%)','budget',state.budget)}${number('Monthly spending budget (CAD)','monthlySpendingBudget',state.monthlySpendingBudget||0)}${select('Appearance','theme',['light','dark'],state.theme)}</div><p class="muted" id="spendingSettingsPreview">${esc(spendingSettingsPreview(state.monthlySpendingBudget))}</p><p class="muted">${state.accountOpening?'This amount applies only before the verified opening date. Correct current account balances in Finances.':'Opening balance means your balance immediately before the earliest transaction you enter. Future entries are included only in forecasts.'}</p><button>Save preferences</button></form>`)+card('Data and backups',`<p>Your saved dashboard records sync to your approved Firebase account. Export backups of important data.</p><div class="actions"><button id="export">Export JSON backup</button><button class="secondary" id="csv">Export finance CSV</button><button class="secondary" id="import">Import JSON backup</button><button class="action-delete danger" id="reset">Delete all data</button></div><input id="importFile" type="file" accept="application/json,.json" hidden style="display:none">`)+card('About MyLife Dashboard','<p>Account-based dashboard hosted on GitHub Pages with Firebase synchronization. Google Calendar and AI are optional integrations.</p>')
 }
 function download(name,body,type){
   const u=URL.createObjectURL(new Blob([body],{
@@ -6158,7 +6179,7 @@ const MyLifeMotion=(()=>{
     const layer=document.createElement('div');
     layer.className='ml-wipe';
     layer.setAttribute('aria-hidden','true');
-    layer.style.background=state.theme==='dark'?'#101624':'#f4f6fa';
+    layer.style.background=state.colours==='original'?(state.theme==='dark'?'#101624':'#f4f6fa'):(state.theme==='dark'?'#100f10':'#f3f1ee');
     document.body.append(layer);
     const circle=n=>'circle('+n+'px at '+x+'px '+y+'px)';
     const effect=layer.animate([

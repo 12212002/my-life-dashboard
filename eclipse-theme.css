@@ -1,0 +1,98 @@
+/* Eclipse colours: warm silver by day, black and gold by night, to match the light and dark switch.
+   Colours only. Everything here sits on top of the original colours, which Settings can bring back.
+   Red, green and amber keep their meaning, and calendar, board and category colours stay as chosen. */
+body.eclipse-theme{--bg:#f3f1ee;--panel:#fffefc;--text:#231f1e;--muted:#6c645e;--line:#e2dcd5;--accent:#8a5a1f;--on-accent:#fff;--side:#181516;--side-text:#cfc6be;--side-on:#3b2e21;--gold:#f3bd74;--strong:#8a5a1f;--strong-hover:#6f4715}
+body.eclipse-theme.dark{--bg:#100f10;--panel:#1c1a1b;--text:#f5f0ea;--muted:#b0a69e;--line:#3b3633;--accent:#ecb468;--on-accent:#221708;--strong:#ecb468;--strong-hover:#f6cb8d;--side:#0b0a0b}
+/* Sidebar */
+body.eclipse-theme aside{background:var(--side)}
+body.eclipse-theme #dashboardSidebar{background:var(--side)}
+body.eclipse-theme aside small{color:#a89f97}
+body.eclipse-theme nav button{color:var(--side-text)}
+body.eclipse-theme nav button.active{background:var(--side-on);color:#ffe9cb}
+body.eclipse-theme nav .ml-pill{background:var(--side-on)}
+body.eclipse-theme .sidebar-brand img{content:url(mylife-sidebar-eclipse.svg)}
+/* Section pictures */
+body.eclipse-theme [fill="#647fa9"]{fill:#8d7f73}
+body.eclipse-theme [stroke="#91a8ce"]{stroke:#b9aa9b}
+body.eclipse-theme [fill="#91a8ce"]{fill:#b9aa9b}
+body.eclipse-theme [fill="#ff8a3d"]{fill:#e8a24a}
+body.eclipse-theme [stroke="#ff8a3d"]{stroke:#e8a24a}
+body.eclipse-theme [fill="#142037"]{fill:#181516}
+body.eclipse-theme [fill="#3b82f6"]{fill:var(--accent)}
+body.eclipse-theme [stroke="#3b82f6"]{stroke:var(--accent)}
+body.eclipse-theme [stop-color="#4285f4"]{stop-color:#b8782c}
+body.eclipse-theme [stop-color="#9d84ec"]{stop-color:#e8a24a}
+body.eclipse-theme [stop-color="#e9a0bd"]{stop-color:#f7d9ae}
+/* Add button, quick add and Finances */
+body.eclipse-theme :is(#quickAdd,.qa-chips button[aria-pressed="true"],#quickAddDialog .qa-save,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#correctionForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected,#content .breakdown-day[aria-pressed="true"]){background:var(--strong);border-color:var(--strong);color:var(--on-accent)}
+body.eclipse-theme :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
+body.eclipse-theme #content[data-page="Finances"],body.eclipse-theme #correctionDialog{--bank-quiet:#665d56;--bank-link:#8a5a1f;--bank-tint:#f6ecdd}
+body.eclipse-theme.dark #content[data-page="Finances"],body.eclipse-theme.dark #correctionDialog{--bank-quiet:#c0b5ab;--bank-link:#f0bd78;--bank-tint:#3a2c1c}
+body.eclipse-theme .bank-credit{background:linear-gradient(118deg,#1a1617,#372a20 61%,#6b4a24);box-shadow:0 7px 17px #1a140f1c}
+body.eclipse-theme .bank-credit .bank-card-label{color:#f3e2cb}
+/* Calendar */
+body.eclipse-theme .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
+body.eclipse-theme .cal-scroll .week-head.is-today{color:var(--accent)}
+body.eclipse-theme.dark .cal-scroll{--calendar-grid:#3b3633;--calendar-bg:#1a1819;--calendar-text:#f0eae4;--calendar-muted:#a59b93}
+body.eclipse-theme .cal-scroll{--calendar-grid:#ded8d1;--calendar-text:#3d3734;--calendar-muted:#736a64}
+body.eclipse-theme .google-details-panel{background:#f7f2eb;color:#231f1e}
+body.eclipse-theme.dark .google-details-panel{background:#262223;color:#f0eae4}
+body.eclipse-theme .google-details-description a{color:var(--accent)}
+/* AI */
+body.eclipse-theme #mylifeAiDialog .mylife-ai-brand{background:#f6ecdd;color:#8a5a1f}
+body.eclipse-theme.dark #mylifeAiDialog .mylife-ai-brand{background:#3b2e21;color:#f3bd74}
+body.eclipse-theme #mylifeAiDialog .mylife-ai-preview-tab{background:#3b2e21}
+body.eclipse-theme .mylife-ai-launcher-outline{stroke:#d9cfc4}
+body.eclipse-theme.dark .mylife-ai-launcher-outline{fill:#262122;stroke:#6b5a48}
+body.eclipse-theme #mylifeAiDialog .mylife-ai-message-label svg{color:#c98a3a}
+body.eclipse-theme #mylifeAiDialog[open]{--ai-ink:#7d4f17;--ai-soft:#f7eddf;--ai-soft2:#f0ebe5;--ai-teal:#7a5a30;--ai-quiet:#6c645e;box-shadow:0 24px 80px #2417082e,0 4px 14px #24170812}
+body.eclipse-theme.dark #mylifeAiDialog[open]{--ai-ink:#f3c78b;--ai-soft:#382b1d;--ai-soft2:#2c2725;--ai-teal:#e6c493;--ai-quiet:#b9aea5;box-shadow:0 22px 74px #0008}
+body.eclipse-theme #mylifeAiDialog .ai-compose:focus-within{border-color:#c98a3a;box-shadow:0 0 0 3px #c98a3a24}
+/* Smart Depart */
+body.eclipse-theme .depart-hero{background:#181516;border-color:#4a3a2a}
+body.eclipse-theme .depart-ring{color:#ddd2c6}
+body.eclipse-theme .depart-ring [fill="#1c2b49"]{fill:#262122}
+body.eclipse-theme .depart-ring :is([stroke="#2b3f66"],[stroke="#2a3d63"],[stroke="#2c4164"]){stroke:#463c35}
+body.eclipse-theme .depart-ring.soon{color:#ffb84d}
+body.eclipse-theme .depart-ring.now{color:#ff7b86}
+body.eclipse-theme .depart-ring small{color:#ddd2c6}
+body.eclipse-theme .depart-hero .actions a{color:#181516}
+body.eclipse-theme .depart-hero .actions button:hover:not(:disabled){background:#3b2e21}
+body.eclipse-theme .depart-hero :focus-visible{outline-color:#f3bd74}
+/* To Do */
+body.eclipse-theme .td{--brand:var(--strong)}
+/* Small parts */
+body.eclipse-theme .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:var(--accent)}
+body.eclipse-theme .ml-track{background:#978d85}
+body.eclipse-theme .ml-undo{background:#2a2423}
+body.eclipse-theme :is(#toast button,.ml-undo button){color:#2a2423}
+body.eclipse-theme.dark button.action-edit{color:#ded5cc!important;border-color:#74685e!important}
+body.eclipse-theme :is(#tutorialNav .guide-active,#mylifeAiDialog .mylife-ai-faux-button){color:var(--on-accent)}
+body.eclipse-theme .eclipse-shade{background:#0b0a0a}
+body.eclipse-theme :is(dialog)::backdrop{background:#120d0899}
+/* Sign in */
+body.eclipse-theme #authGate{background:#100f10;color:#f5f0ea}
+body.eclipse-theme #authGate :is(.login-feature,.login-card){background:#1c1a1b}
+body.eclipse-theme #authGate .login-card{border-color:#3b3633}
+body.eclipse-theme #authGate .login-feature:hover{background:#2a2422}
+body.eclipse-theme #authGate .login-card h2{color:#f5f0ea}
+body.eclipse-theme #authGate .login-intro h1 span{color:#f3bd74}
+body.eclipse-theme #authGate :is(.login-description,.login-first,#authMessage,.login-footer a){color:#b0a69e}
+body.eclipse-theme #authGate :is(.login-private,.login-footer){color:#b9aa9b;border-color:#3b3633}
+body.eclipse-theme #authGate :is(#accessRequestPanel button,#gateLogout){background:#3b2e21;color:#f5f0ea;border-color:#8d7f73}
+body.eclipse-theme #authGate .login-feature svg{color:#b9aa9b}
+body.eclipse-theme #authGate.restoring-session .session-loader{color:#b0a69e}
+/* The choice in Settings */
+.colour-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.card .colour-choice button{display:grid;gap:10px;justify-items:start;align-content:start;text-align:left;padding:14px;min-height:44px;border-radius:14px!important;background:var(--bg);color:var(--text);border:2px solid var(--line);font-size:15px}
+.card .colour-choice button[aria-pressed=true]{border-color:var(--accent)}
+.colour-choice i{display:flex;border-radius:9px;overflow:hidden;width:100%;height:34px;border:1px solid #80808040}
+.colour-choice i b{flex:1}
+.colour-choice span{font-weight:400;font-size:13px;color:var(--muted)}
+/* Bright gold needs dark lettering. Kept weak on purpose, so every button with its own colours keeps them. */
+:where(body.eclipse-theme.dark) button{color:var(--on-accent)}
+body.eclipse-theme.dark :is(.tab-button.active,.spending-period .active,.custom-element-block button){color:var(--on-accent)}
+body.eclipse-theme .weight-exam{background:#8d7f73}
+body.eclipse-theme :is(.sd-preview-tabs button[aria-pressed=true],.sd-preview-calculate,.sd-wide .sd-preview-calculate){background:var(--strong)!important;color:var(--on-accent)!important}
+body.eclipse-theme .sd-map-choice[aria-pressed=true]{border-color:var(--accent)!important}
+body.eclipse-theme #content [style*="#4263eb"]:not(.colour-choice b){background:var(--accent)!important}

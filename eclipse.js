@@ -113,7 +113,7 @@ void main(){
   return true;
  }
  // Page colour behind the glass. It has to be a plain colour, because the page itself is never copied.
- const page=()=>document.body.classList.contains('dark')?[.063,.086,.141]:[.957,.965,.98];
+ const page=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[244,246,250];return c.slice(0,3).map(v=>v/255)};
  function draw(){
   if(!host||gl.isContextLost())return;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w)return;
