@@ -17,7 +17,24 @@ async function run(browser,name,width,options={}){
   assert.equal(await glass(),false,'plain at rest');await page.mouse.move(b.x+30,b.y+20);assert.equal(await glass(),false,'hover alone does nothing');
   await page.mouse.down();await page.waitForTimeout(350);assert.equal(await glass(),!options.still,'glass while held');
   await page.mouse.move(b.x-120,b.y+200);await page.mouse.up();await page.waitForFunction(()=>!$('theme').classList.contains('eclipse-glass'));
-  assert.equal((await look()).dark,false);assert.equal((await look()).saves,0);
+  await page.waitForFunction(()=>!document.querySelector('.eclipse-shade'));assert.equal((await look()).dark,false);assert.equal((await look()).saves,0);
+  if(!options.still){
+   const y=b.y+22,settled=()=>page.waitForFunction(()=>!$('theme').matches('.eclipse-glass,.eclipse-moving')&&!document.querySelector('.eclipse-shade'),null,{timeout:15000});
+   const slide=async(from,...stops)=>{await page.mouse.move(from,y);await page.mouse.down();for(const x of stops){await page.mouse.move(x,y,{steps:6});await page.waitForTimeout(260);}};
+   // Held near the middle, it waits there; the other theme shows but is not saved.
+   await slide(b.x+23,b.x+23+45);let x=await look();assert.equal(x.dark,true,'shows the other side');assert.equal(x.saves,0);assert.equal(x.checked,'false');
+   await page.waitForTimeout(400);assert.equal((await look()).shade,1,'waits for the finger');
+   // Dragged back again before letting go: nothing changes.
+   await page.mouse.move(b.x+30,y,{steps:6});await page.waitForTimeout(260);assert.equal((await look()).dark,false);
+   await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[false,'false',0]);
+   // Let go past the middle: it finishes there and saves once.
+   await slide(b.x+23,b.x+23+60);await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[true,'true',1]);
+   // A quick flick back.
+   await page.mouse.move(b.x+100,y);await page.mouse.down();await page.mouse.move(b.x+72,y,{steps:3});await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[false,'false',2]);
+   // An interrupted drag goes back.
+   await slide(b.x+23,b.x+23+70);await page.evaluate(()=>dispatchEvent(new Event('blur')));await settled();await page.mouse.up();x=await look();assert.deepEqual([x.dark,x.saves],[false,2]);
+   await page.waitForTimeout(400);await page.evaluate(()=>{saves=0});
+  }
  }
  await click();
  if(options.still)assert.equal((await look()).dark,true,'no motion: changes at once');

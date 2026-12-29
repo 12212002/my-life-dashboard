@@ -1,5 +1,6 @@
 /* The light and dark switch. At rest it is a plain switch. Touching it swells the thumb into a glass
    lens, which slides over the track while the moon eclipses the sun, then settles back.
+   Drag it to move the eclipse by hand; let go and it finishes on the nearer side.
    Drawn on this device. It makes no requests, saves nothing, and only runs while it is moving. */
 const MyLifeEclipse=(()=>{
  'use strict';
@@ -82,7 +83,7 @@ void main(){
  }
  gl_FragColor=vec4(clamp(col,0.,1.)*a,a);
 }`;
- let host,canvas,gl,at={},light,dark,step=0,frame=0,failed=false,shade,apply,moving=false,shown=false,pressed=false,glass=0,speed=0,before=0;
+ let host,canvas,gl,at={},light,dark,step=0,frame=0,failed=false,shade,apply,moving=false,shown=false,pressed=false,glass=0,speed=0,before=0,drag=null,offset=0,ignore=0;
  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
  function compile(){
@@ -108,18 +109,22 @@ void main(){
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
   canvas.addEventListener('webglcontextrestored',()=>{if(compile())draw()});
   addEventListener('resize',draw);
-  host.addEventListener('pointerdown',e=>{if(e.button||still())return;pressed=true;start()});
-  for(const name of ['pointerup','pointercancel','blur'])addEventListener(name,()=>{if(pressed){pressed=false;start()}});
+  host.addEventListener('pointerdown',hold);addEventListener('pointermove',move);
+  addEventListener('pointerup',e=>{release(e,false);if(ignore===Infinity)ignore=performance.now()+350});for(const name of ['pointercancel','blur'])addEventListener(name,e=>release(e,true));
+  // The browser also sends a tap at the end of a drag.
+  host.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()<ignore){e.preventDefault();e.stopImmediatePropagation()}},true);
+  host.addEventListener('dragstart',e=>e.preventDefault());
   return true;
  }
  // Page colour behind the glass. It has to be a plain colour, because the page itself is never copied.
  const page=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[244,246,250];return c.slice(0,3).map(v=>v/255)};
+ const along=s=>{const n=Math.min(last-1,Math.floor(s));return path[n]+(path[n+1]-path[n])*(s-n)};
  function draw(){
   if(!host||gl.isContextLost())return;
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w)return;
   const ratio=clamp(devicePixelRatio||1,2,3),W=Math.round(w*ratio),H=Math.round(h*ratio);
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
-  const n=Math.min(last-1,Math.floor(step)),place=path[n]+(path[n+1]-path[n])*(step-n),d=smooth(1,8,step);
+  const place=clamp(along(step)+offset,0,1),d=smooth(1,8,step);
   gl.viewport(0,0,W,H);gl.uniform2f(at.size,W,H);gl.uniform1f(at.x,228+459*place);gl.uniform1f(at.i,step);gl.uniform1f(at.d,d);gl.uniform1f(at.px,984/W);gl.uniform3fv(at.bg,page());gl.uniform1f(at.g,glass);
   gl.drawArrays(gl.TRIANGLES,0,3);
   light.style.opacity=1-smooth(1.5,5,step);dark.style.opacity=smooth(19,22.5,step);
@@ -135,23 +140,53 @@ void main(){
   const want=pressed||moving?1:0;
   for(let n=0;n<4;n++){speed+=((want-glass)*300-speed*27)*time/4;glass+=speed*time/4;}
   if(Math.abs(want-glass)<.004&&Math.abs(speed)<.05){glass=want;speed=0;}
+  if(drag?.on){
+   // The lens stays under the finger and the eclipse follows it evenly, both ways.
+   const at=drag.at+(drag.to-drag.at)*Math.min(1,time*30);drag.at=at;step=at*last;offset=at-along(step);preview(step>=swap);
+  }else{offset*=Math.exp(-time*8);if(Math.abs(offset)<.001)offset=0;}
   if(moving){
    step=clamp(step+(on?1:-1)*time*1000*last/duration,0,last);
    const next=step>=swap;if(next!==shown&&next===on){shown=next;apply?.()}
    if(step===(on?last:0))settle();
   }
   host.classList.toggle('eclipse-glass',glass>.02);draw();
-  if(moving||pressed||glass!==0||speed!==0)wake();
+  if(moving||pressed||glass!==0||speed!==0||offset!==0)wake();
  }
  function wake(){if(!frame){frame=requestAnimationFrame(tick)}}
  function start(){if(!frame)before=performance.now();wake()}
  // Match the theme without moving, unless it is already on its way there.
- function sync(on){if(!setup())return false;if(!moving){step=on?last:0;draw()}return true}
+ function sync(on){if(!setup())return false;if(!moving&&!drag?.on){step=on?last:0;draw()}return true}
+ function dim(){if(!shade){shade=document.createElement('div');shade.className='eclipse-shade';shade.setAttribute('aria-hidden','true');document.body.append(shade);}}
+ // While dragging, only show the other theme. It is chosen and saved on letting go.
+ function preview(on){
+  if(document.body.classList.contains('dark')===on)return;
+  document.body.classList.toggle('dark',on);document.getElementById('workspaceFrame')?.contentDocument?.body?.classList.toggle('dark',on);
+ }
+ function hold(e){if(e.button||still()||drag)return;ignore=0;drag={id:e.pointerId,x:e.clientX,on:false,at:0,to:0,time:e.timeStamp,pace:0};pressed=true;start()}
+ function move(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const wide=canvas.clientWidth*459/984;
+  if(!drag.on){
+   if(Math.abs(e.clientX-drag.x)<5)return;
+   drag.on=true;drag.at=drag.to=clamp(along(step)+offset,0,1);drag.from=drag.at;drag.x=e.clientX;moving=false;dim();host.classList.add('eclipse-moving');
+  }
+  const to=clamp(drag.from+(e.clientX-drag.x)/wide,0,1),gap=Math.max(1,e.timeStamp-drag.time);
+  drag.pace=drag.pace*.4+(to-drag.to)/gap*.6;drag.to=to;drag.time=e.timeStamp;start();
+ }
+ function release(e,cancelled){
+  if(!drag||e.pointerId!==undefined&&e.pointerId!==drag.id)return;
+  const d=drag;drag=null;pressed=false;start();if(!d.on)return;
+  ignore=cancelled?Infinity:performance.now()+350;
+  const dark=state.theme==='dark',flick=e.timeStamp-d.time<80?d.pace:0;
+  let on=Math.abs(flick)>.004?flick>0:d.to*last>=swap;if(cancelled)on=dark;
+  // Letting go on the other side is the same as a tap: it saves once.
+  if(on!==dark)host.click();else play(MyLifeMotion.refreshTheme);
+ }
  // The page dims with the sun, changes at totality, and comes back up. Tapping again turns it around from where it is.
  function play(update){
   if(!setup()||still()||!host.getClientRects().length)return false;
   apply=update;
-  if(!shade){shade=document.createElement('div');shade.className='eclipse-shade';shade.setAttribute('aria-hidden','true');document.body.append(shade);}
+  dim();
   if(!moving){moving=true;shown=document.body.classList.contains('dark');}
   host.classList.add('eclipse-moving');host.setAttribute('aria-checked',String(state.theme==='dark'));
   start();return true;
