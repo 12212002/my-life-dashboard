@@ -13,7 +13,7 @@ async function run(browser,name,width,height,theme){
   googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async()=>{};state.theme=theme;state.aiConsent=true;window.calls=[];
   const at=(h,d='12')=>Date.parse('2027-01-'+d+'T'+h+':00-05:00');window.at=at;
   window.reply={state:'on',alerts:true,trips:[
-   {state:'planned',title:'Dentist <b>',start:at('13:00'),destination:'100 Example Ave, Toronto',origin:'12 Sample St',bufferMinutes:15,departureTime:at('12:18'),durationSeconds:1620,distanceMeters:18200,mode:'prediction',trafficAt:at('10:48'),nextCheckAt:at('12:08')},
+   {state:'planned',title:'Dentist <b>',start:at('13:00'),destination:'100 Example Ave, Toronto',origin:'12 Sample St',bufferMinutes:15,departureTime:at('12:18'),durationSeconds:1620,staticDurationSeconds:1200,routeName:'ON-400 N <i>',distanceMeters:18200,mode:'prediction',trafficAt:at('10:48'),nextCheckAt:at('12:08')},
    {state:'failed',title:'Study group',start:at('16:00'),destination:'Room B201',origin:'12 Sample St',bufferMinutes:15,attempts:1,retryAt:null},
    {state:'later',title:'Lunch',start:at('12:00','13'),destination:'5 Sample Rd',origin:'12 Sample St',bufferMinutes:15}]};
   calendarBackend=async action=>{calls.push(action);if(window.fail)throw Error(window.fail);return action==='getSmartDepartTrips'?structuredClone(reply):{};};
@@ -22,22 +22,29 @@ async function run(browser,name,width,height,theme){
  const get=(f,a)=>page.evaluate(f,a),box=page.locator('[data-depart-trips]'),text=()=>box.innerText(),n=()=>get(()=>calls.length);
  const shot=async x=>{if(out)await page.screenshot({path:path.join(out,name+'-'+x+'.png'),fullPage:true});};
  assert.equal(await n(),0);await get(()=>go('Smart Depart'));await box.getByText('Leave at 12:18').waitFor();
- let t=await text();for(const x of [/Dentist <b>/,/Today · 1:00/,/12:18/,/1h 1[78]m/,/27 min drive/,/18\.2 km/,/12:45/,/Arrive 15 min early/,/last checked 10:48/,/Next check 12:08/,/Leave from 12 Sample St/,/No route found/,/Tomorrow · 12:00/,/Planned at midnight/])assert.match(t,x);
+ let t=await text();for(const x of [/Dentist <b>/,/Today · 1:00/,/12:18/,/1h 1[78]m/,/27 min drive/,/18\.2 km/,/Total drive\s+27 min\s*7 min of traffic/,/Via ON-400 N <i>/,/12:45/,/Arrive 15 min early/,/last checked 10:48/,/Next check 12:08/,/Leave from 12 Sample St/,/No route found/,/Tomorrow · 12:00/,/Planned the day before/])assert.match(t,x);
  assert.equal(await box.locator('h3 b').count(),0,'titles are escaped');await page.waitForTimeout(400);await shot('trip');
  assert.doesNotMatch(t,/m\.\./);assert.equal(await get(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.depart-ring b'));return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size}),1,'countdown stays on one line');
  assert(await get(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scrolling');
- // One read, however long it stays open or is redrawn.
+ // The map: a setup note first, then one frame that ticking and redrawing never reload.
+ const map=page.locator('[data-depart-map]');assert.match(await map.innerText(),/map key once/);
+ await get(()=>{state.smartDeparture={...state.smartDeparture,mapKey:'k'.repeat(39)};render()});
+ const src=new URL(await map.locator('iframe').getAttribute('src'));assert.equal(src.host+src.pathname,'www.google.com/maps/embed/v1/directions');
+ assert.deepEqual(['origin','destination','mode','waypoints'].map(k=>src.searchParams.get(k)),['12 Sample St','100 Example Ave, Toronto','driving',null]);
+ await get(()=>{window.frame=document.querySelector('[data-depart-map] iframe');paintDepartTrips()});await page.clock.runFor(3000);
+ assert(await get(()=>frame===document.querySelector('[data-depart-map] iframe')),'map is not reloaded');await shot('map');
+ // One read while nothing is due, however often it is redrawn.
  await page.clock.runFor(120000);await get(()=>{render();render()});assert.equal(await n(),1);assert.match(await text(),/1h 1[56]m/);
- await page.clock.fastForward(33*60000);await page.clock.runFor(2000);assert.match(await text(),/4[1-3]\s+min to go/);assert.equal(await box.locator('.depart-ring.soon,.depart-ring.now').count(),0);await shot('42-min');
+ await page.clock.fastForward(33*60000);await page.clock.runFor(2000);assert.equal(await n(),2,'every 15 minutes at most, once after a long pause');assert.match(await text(),/4[1-3]\s+min to go/);assert.equal(await box.locator('.depart-ring.soon,.depart-ring.now').count(),0);await shot('42-min');
  await page.clock.fastForward(29*60000);await page.clock.runFor(2000);assert.equal(await box.locator('.depart-ring.soon').count(),1);await shot('soon');
- await page.clock.fastForward(6*60000);await page.clock.runFor(2000);assert.match(await text(),/A newer check has run/);
- await page.clock.fastForward(12*60000);await page.clock.runFor(2000);assert.match(await text(),/Leave now/);assert.match(await text(),/Arrive if you leave now/);assert.equal(await n(),1);assert.equal(await box.locator('.depart-ring.now').count(),1);await shot('now');
+ await page.clock.fastForward(6*60000);await page.clock.runFor(2000);const due=await n();assert(due<=5,'reads '+due);
+ await page.clock.fastForward(12*60000);await page.clock.runFor(2000);assert.match(await text(),/Leave now/);assert.match(await text(),/Arrive if you leave now/);assert(await n()<=6);assert.equal(await box.locator('.depart-ring.now').count(),1);await shot('now');
  await page.clock.fastForward(40*60000);await page.clock.runFor(2000);assert.match(await text(),/Study group/);assert.match(await text(),/full street address/);assert.doesNotMatch(await text(),/Dentist/);await shot('no-route');
  // A failed refresh keeps the last trips and does not repeat.
  await get(()=>{window.fail='offline'});await box.locator('[data-depart-refresh]').click();await box.getByText('Could not update your trips. offline').waitFor();
  assert.match(await text(),/Study group/);const after=await n();await page.clock.runFor(60000);assert.equal(await n(),after);
  await get(()=>{window.fail='';reply={state:'on',alerts:false,trips:[reply.trips[2]]}});await box.locator('[data-depart-refresh]').click();
- await box.getByText('worked out at midnight').waitFor();assert.match(await text(),/Leave alerts are off/);await shot('tomorrow');
+ await box.getByText('about a day before the trip').waitFor();assert.match(await text(),/Leave alerts are off/);await shot('tomorrow');
  for(const [r,x] of [[{state:'on',alerts:true,trips:[]},'No trips today or tomorrow'],[{state:'setup',trips:[]},'Finish setting up'],[{state:'off',trips:[]},'Smart Depart is off']]){
   await get(r=>{reply=r},r);await box.locator('[data-depart-refresh]').click();await box.getByText(x).waitFor();}
  // Settings holds everything the page had before, in the same order.

@@ -43,7 +43,7 @@ async function run(browser,name,width,height,theme){
  await plan.getByRole('button',{name:/^Edit stop/}).click();await form.getByRole('button',{name:'Remove stop'}).click();await box.getByText('working out your leave time').waitFor();assert.deepEqual(await get(()=>saves.at(-1).stops),[]);
  // Tomorrow's trip can have a stop too, and stays planned for midnight.
  await box.locator('.depart-more').getByRole('button',{name:/^Add a stop/}).click();await fill('address','1 Shop St');await fill('by','11:15');await shot('later-form');await form.getByRole('button',{name:'Save stop'}).click();
- await box.getByText('via 1 Shop St').waitFor();assert.equal(await get(()=>saves.at(-1).stops[0].arriveBy),'11:15');assert.match(await box.locator('.depart-more').innerText(),/Planned at midnight/);await shot('later');
+ await box.getByText('via 1 Shop St').waitFor();assert.equal(await get(()=>saves.at(-1).stops[0].arriveBy),'11:15');assert.match(await box.locator('.depart-more').innerText(),/Planned the day before/);await shot('later');
  // The circle moves on: leave, on the way, at the stop, then leaving it.
  await get(()=>{reply={...reply,trips:[stopped(),later]}});await box.locator('[data-depart-refresh]').click();await box.getByText('Leave at 6:55').waitFor();
  const to=async h=>{await page.clock.fastForward(await get(h=>at(h)-Date.now(),h));await page.clock.runFor(1500);};

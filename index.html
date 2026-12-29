@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.20.0"><link rel="stylesheet" href="quick-add.css?v=1.20.0"><link rel="stylesheet" href="motion.css?v=1.20.0"><link rel="stylesheet" href="eclipse.css?v=1.20.0">
+</style><link rel="stylesheet" href="todo.css?v=1.21.0"><link rel="stylesheet" href="quick-add.css?v=1.21.0"><link rel="stylesheet" href="motion.css?v=1.21.0"><link rel="stylesheet" href="eclipse.css?v=1.21.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1641,6 +1641,13 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .sd28 .depart-plan{padding:26px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-width:0}
 .depart-plan h3{margin:0;font-size:23px;line-height:1.25;overflow-wrap:anywhere}
 .depart-plan p{margin:5px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.depart-page{display:grid;gap:16px;min-width:0}.depart-page>[data-depart-trips]{display:contents}
+.depart-page .depart-now{order:1}.depart-page .depart-map{order:2;margin:0}.depart-page [data-depart-trips]>.card{order:3;margin:0}
+.depart-map iframe{display:block;width:100%;height:clamp(300px,52vh,460px);border:0;border-radius:14px;background:var(--bg)}
+.depart-map h2{margin:0 0 12px}.depart-map p{margin:10px 0 0;font-size:14px}.depart-map button{min-height:44px;margin:12px 0 0}
+.depart-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:16px 0;border-block:1px solid var(--line)}
+.depart-facts dt{color:var(--muted);font-size:14px}.depart-facts dd{margin:2px 0 0;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.depart-facts small{display:block;margin-top:2px;color:var(--muted);font-size:14px;font-weight:400}
 .depart-steps{list-style:none;margin:0;padding:0}
 .depart-steps li{display:grid;grid-template-columns:50px 14px minmax(0,1fr);gap:14px;position:relative;padding-bottom:24px;line-height:1.4}
 .depart-steps li:last-child{padding-bottom:0}
@@ -1673,7 +1680,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.20.0"><link rel="stylesheet" href="mobile.css?v=1.20.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.21.0"><link rel="stylesheet" href="mobile.css?v=1.21.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1896,7 +1903,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.20.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.21.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2047,6 +2054,7 @@ document.addEventListener('click',e=>{
 function render(){
   const finishMotion=MyLifeMotion.before();
   if(typeof Todo!=="undefined")Todo.beforeRender();
+  if(cloudReady&&page==='Home'&&location.hash==='#smart-depart'){page='Smart Depart';history.replaceState(null,'',location.pathname+location.search);}
   if(cloudReady&&page==='Home'&&/^#todo-[a-z0-9-]+(?:~[a-z0-9-]+)?$/i.test(location.hash)&&typeof Todo!=='undefined')page='To Do';
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
   try{syncAIControl();}catch(error){console.warn('Optional AI controls unavailable:',error);const button=$('mylifeAiOpen');if(button)button.hidden=true;}
@@ -2682,7 +2690,7 @@ function departNotice(){
    message='Monitoring was on at the last connection check. Traffic checks are planned 90 and 10 minutes before departure.';
  }else if(departStatus==='waiting'&&sdMaster.failed?.length&&!sdMaster.waiting?.length){
    title='Smart Depart is on';tone='info';
-   message='Changes to '+esc(departCalendarNames(sdMaster.failed))+' are only picked up at midnight and 7 AM. Holiday, birthday and subscribed calendars often work this way. Everything else updates right away.';
+   message='Changes to '+esc(departCalendarNames(sdMaster.failed))+' are only picked up at midnight, 7 AM and 7 PM. Holiday, birthday and subscribed calendars often work this way. Everything else updates right away.';
  }else if(departStatus==='waiting'){
    title='Smart Depart is connecting';tone='info';
    message='This usually takes a few minutes. '+(sdMaster.waiting?.length?'Still connecting: '+esc(departCalendarNames(sdMaster.waiting))+'. ':'')+'Then select Check status.';
@@ -5142,8 +5150,8 @@ function departDay(t,now=Date.now()){
 }
 function departTripNote(t){
  if(t.state==='failed'&&!t.retryAt&&t.attempts<3&&t.stops?.length)return 'Google Maps could not find a route. Check the stop address and the event address. No leave alert is set for this trip.';
- if(t.state==='later')return 'Your leave time is worked out at midnight before the trip.';
- if(t.state==='pending')return 'Smart Depart is working out your leave time. Refresh in a minute or two.';
+ if(t.state==='later')return 'Your leave time is worked out about a day before the trip.';
+ if(t.state==='pending')return 'Smart Depart is working out your leave time. This page updates by itself.';
  if(t.retryAt)return 'Google Maps was unavailable. Trying again around '+departClock(t.retryAt);
  return t.attempts>=3?'Google Maps did not answer after 3 tries. No leave alert is set for this trip.':'Google Maps could not find a route. Use a full street address in your calendar event. No leave alert is set for this trip.';
 }
@@ -5244,6 +5252,51 @@ function departTripSteps(t){
   step(departBare(late?Date.now()+phase.rest:t.start-early),'<strong>'+(late?'Arrive if you leave now':t.bufferMinutes?'Arrive '+t.bufferMinutes+' min early':'Arrive on time')+'</strong>'+(late?'':change))+
   step(departBare(t.start),'<strong>Event starts</strong>')+'</ol>';
 }
+// Everything here came back with the traffic check that set the leave time. It costs no extra lookup.
+function departFactsHTML(t){
+ if(t.state!=='planned')return '';
+ const usual=t.staticDurationSeconds,slow=usual>0?Math.round((t.durationSeconds-usual)/60):null,late=t.departureTime<=Date.now();
+ const fact=(name,value,note='')=>'<div><dt>'+name+'</dt><dd>'+esc(value)+(note?'<small>'+esc(note)+'</small>':'')+'</dd></div>';
+ return '<dl class="depart-facts">'+
+  fact('Total drive',sdMinutes(t.durationSeconds*1000),slow===null?'':slow>=2?slow+' min of traffic':'Light traffic')+
+  (t.distanceMeters!=null?fact('Distance',(t.distanceMeters/1000).toFixed(1)+' km',t.stops?.length?t.stops.length+(t.stops.length>1?' stops':' stop'):''):'')+
+  (t.routeName?fact('Route','Via '+t.routeName):'')+
+  (late?'':fact('Leave',departClock(t.departureTime),'Arrive '+departClock(t.start-t.bufferMinutes*60000)))+'</dl>';
+}
+// Google's own embedded map. It is free, has no usage limit, and needs a key that only works on this website.
+const departMapKey=()=>{const k=String(state.smartDeparture?.mapKey||'').trim();return /^[\w-]{30,80}$/.test(k)?k:'';};
+function departMapURL(t){
+ const stops=t.stops||[];
+ return 'https://www.google.com/maps/embed/v1/directions?'+new URLSearchParams({key:departMapKey(),origin:t.origin,destination:t.destination,mode:'driving',units:'metric',...(stops.length?{waypoints:stops.map(x=>x.address.replace(/\|/g,' ')).join('|')}:{})});
+}
+// The map sits beside the trip box, so countdown and trip updates never reload it.
+function departMapSync(){
+ const box=document.querySelector('[data-depart-map]');if(!box)return;
+ const t=(departTripsState().data?.trips||[]).find(t=>t.start>Date.now()),key=departMapKey();
+ const want=t?.state!=='planned'?'':key?departMapURL(t):'setup';
+ if(box.dataset.want===want)return;
+ box.dataset.want=want;box.hidden=!want;box.replaceChildren();if(!want)return;
+ const title=document.createElement('h2');title.textContent='Route map';box.append(title);
+ const note=document.createElement('p');note.className='muted';
+ if(want==='setup'){
+  note.textContent='Add your free map key once to see the route here.';
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Set up the map';
+  b.onclick=()=>{sdTab='Settings';render();const f=document.querySelector('#departMapForm [name=key]');f?.scrollIntoView({block:'center'});f?.focus({preventScroll:true});};
+  box.append(note,b);return;
+ }
+ const map=document.createElement('iframe');map.title='Map of the route to '+(t.title||'your event');map.loading='lazy';map.allowFullscreen=true;map.referrerPolicy='strict-origin-when-cross-origin';map.src=want;
+ note.textContent='Google may show a slightly different route from the one used for your leave time.';
+ box.append(map,note);
+}
+function departMapCard(){
+ return card('Route map','<form id="departMapForm" novalidate><label>Map key<input name="key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Paste your key" value="'+esc(state.smartDeparture?.mapKey||'')+'"></label><div class="actions"><button type="submit">Save map key</button></div></form><p class="muted">Use a key limited to the Maps Embed API and this website. Leave the box empty and save to remove the map.</p>');
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='departMapForm')return;e.preventDefault();if(!cloudReady||!accessOwner)return;
+ const key=e.target.elements.namedItem('key').value.trim();
+ if(key&&!/^[\w-]{30,80}$/.test(key))return notify('That does not look like a map key. Copy the whole key and try again.');
+ state.smartDeparture={...(state.smartDeparture||{}),mapKey:key};save();notify(key?'Map key saved.':'Map removed.');
+});
 function departDirections(t){
  const stops=(t.stops||[]).slice(departPhase(t).i+1);
  return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:t.destination,...(stops.length?{waypoints:stops.map(x=>x.address.replace(/\|/g,' ')).join('|')}:{})});
@@ -5298,9 +5351,10 @@ function departTripStatus(t,data){
  if(t.state!=='planned')parts.push('<strong>'+esc(departTripNote(t))+'</strong>');
  else{
   if(t.trafficAt)parts.push('Traffic last checked '+esc(departClock(t.trafficAt)));
-  parts.push(t.nextCheckAt&&t.nextCheckAt<now-120000?'A newer check has run. Select Refresh to see it.':t.nextCheckAt?'Next check '+esc(departClock(t.nextCheckAt)):'No more checks for this trip.');
+  parts.push(t.nextCheckAt&&t.nextCheckAt<now-120000?'Getting the latest check…':t.nextCheckAt?'Next check '+esc(departClock(t.nextCheckAt)):'No more checks for this trip.');
  }
  if(t.state==='planned'&&t.freeAt&&t.departureTime<t.freeAt)parts.unshift('<strong role="alert">This doesn’t fit. Your event before this ends at '+esc(departClock(t.freeAt))+', but you’d need to leave at '+esc(departClock(t.departureTime))+'</strong>');
+ if(t.clash)parts.unshift('<strong role="alert">'+esc(t.clash)+' starts at the same time somewhere else.</strong>');
  if(!data.alerts)parts.push('Leave alerts are off. You can turn them on in the Settings tab.');
  return '<div class="depart-notes">'+parts.map(x=>'<div>'+x+'</div>').join('')+'</div>';
 }
@@ -5322,8 +5376,8 @@ function departTripsHTML(){
  if(!t)return plain('No trips today or tomorrow','Trips appear here when a calendar event has a start time and a street address.');
  const more=trips.slice(1);
  return '<div class="depart-now"><section class="depart-hero" aria-label="Time until you leave"><div data-depart-ring>'+departTripRing(t)+'</div><div class="actions"><a target="_blank" rel="noopener" data-depart-directions href="'+esc(departDirections(t))+'">Directions</a>'+refresh+'</div></section>'+
-  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p>'+favStar(t.destination)+'</div><div data-depart-steps>'+departTripSteps(t)+'</div>'+departStopHTML(t)+'<div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
-  (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination+(x.stops?.length?' · via '+x.stops.map(y=>departShort(y.address)).join(', '):''))+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime):x.state==='later'?'Planned at midnight':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b>'+departMoreStops(x)+'</li>').join('')+'</ul></div>':'');
+  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p>'+favStar(t.destination)+'</div><div data-depart-facts>'+departFactsHTML(t)+'</div><div data-depart-steps>'+departTripSteps(t)+'</div>'+departStopHTML(t)+'<div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
+  (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination+(x.stops?.length?' · via '+x.stops.map(y=>departShort(y.address)).join(', '):''))+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime)+' · '+sdMinutes(x.durationSeconds*1000)+' drive':x.state==='later'?'Planned the day before':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b>'+departMoreStops(x)+'</li>').join('')+'</ul></div>':'');
 }
 function departTripsBind(root){
  root.querySelectorAll('[data-depart-refresh]').forEach(b=>b.onclick=()=>void departTripsLoad(true));
@@ -5345,19 +5399,27 @@ function paintDepartTrips(){
  const box=document.querySelector('[data-depart-trips]');if(!box)return;
  const focused=box.contains(document.activeElement)&&document.activeElement.matches('[data-depart-refresh]');
  const field=document.activeElement?.closest?.('[data-depart-stop-form]')?document.activeElement.name:'';
- box.innerHTML=departTripsHTML();departTripsBind(box);
+ box.innerHTML=departTripsHTML();departTripsBind(box);departMapSync();
  if(focused)box.querySelector('[data-depart-refresh]')?.focus({preventScroll:true});
  // A refresh while typing keeps the cursor in the same box.
  if(field)box.querySelector('[data-depart-stop-form] [name="'+field+'"]')?.focus({preventScroll:true});
 }
+// While the tab is on screen: read again just after a planned check, and otherwise every 15 minutes.
+function departTripsDue(s,now=Date.now()){
+ if(!s.data||s.busy||s.data.state!=='on')return false;
+ const age=now-s.at,trips=s.data.trips.filter(t=>t.start>now);
+ return age>=900000||(age>=300000&&trips.some(t=>t.state==='pending'))||
+  trips.some(t=>{const at=t.state==='planned'?t.nextCheckAt:t.retryAt;return at&&s.at<at+90000&&now>=at+90000;});
+}
 // The countdown runs on this device. It makes no requests.
 function tickDepartTrips(){
  if(document.hidden||page!=='Smart Depart')return;
+ if(document.querySelector('[data-depart-trips]')&&departTripsDue(departTripsState()))void departTripsLoad(true);
  const box=document.querySelector('[data-depart-trips]'),d=departTripsState().data;
  if(!box?.querySelector('[data-depart-ring]')||!d)return;
  const t=d.trips.find(t=>t.start>Date.now());
  if(!t||box.dataset.start!==String(t.start)){box.dataset.start=String(t?.start);paintDepartTrips();return;}
- for(const [name,html] of [['ring',departTripRing(t)],['steps',departTripSteps(t)],['checks',departTripStatus(t,d)]]){
+ for(const [name,html] of [['ring',departTripRing(t)],['facts',departFactsHTML(t)],['steps',departTripSteps(t)],['checks',departTripStatus(t,d)]]){
   const el=box.querySelector('[data-depart-'+name+']');
   if(el.dataset.html===html)continue;
   const focused=el.contains(document.activeElement);
@@ -5371,11 +5433,11 @@ function smartDeparture(){
  if(!accessOwner)return departSettingsPage()+favouritesHTML();
  const tab=['Favourites','Settings'].includes(sdTab)?sdTab:'Departure';
  return '<div class="sd28"><div class="sd-preview-tabs depart-tabs" role="group" aria-label="Smart Depart view">'+['Departure','Favourites','Settings'].map(t=>'<button type="button" data-depart-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'</div></div>'+
-  (tab==='Settings'?departSettingsPage():tab==='Favourites'?favouritesHTML():'<div class="sd28" data-depart-trips>'+departTripsHTML()+'</div>');
+  (tab==='Settings'?departSettingsPage():tab==='Favourites'?favouritesHTML():'<div class="sd28 depart-page"><div data-depart-trips>'+departTripsHTML()+'</div><section class="card depart-map" data-depart-map aria-label="Route map" hidden></section></div>');
 }
 function departSettingsPage(){
  const choices=sdSettings().favourites.map(x=>'<option value="'+esc(x.address)+'">'+esc(x.name)+'</option>').join('');
- return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+departSetupCard()+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label>'+favChips('destination')+'<button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
+ return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+departSetupCard()+(accessOwner?departMapCard():'')+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label>'+favChips('destination')+'<button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
 }
 function sdEnabledPage(){
  const s=sdSettings(),e=sdRuntime.rows.find(x=>x.key===sdRuntime.selected)||sdEvent(),legacy=sdLegacyDeparture(),holder=document.createElement('div');holder.innerHTML=legacy;
@@ -5616,7 +5678,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.20.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.21.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5935,7 +5997,7 @@ function bind(){
   },{once:true});
   sdSwitchBind(root);
   departSetupBind(root.querySelector('.depart-setup'));
-  departTripsBind(root);if(root.querySelector('[data-depart-trips]'))void departTripsLoad();
+  departTripsBind(root);if(root.querySelector('[data-depart-trips]')){departMapSync();void departTripsLoad();}
   if(sdAllowed())sdBind(root);
   root.querySelectorAll('form[data-final-exam-form]').forEach(f=>{
     f.onsubmit=e=>{e.preventDefault();saveFinalExamGrade(f);};
@@ -6528,14 +6590,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.20.0"></script>
-<script src="todo-logic.js?v=1.20.0"></script>
-<script src="todo-files.js?v=1.20.0"></script>
-<script src="todo.js?v=1.20.0"></script>
-<script src="quick-add.js?v=1.20.0"></script>
-<script src="motion.js?v=1.20.0"></script>
-<script src="eclipse.js?v=1.20.0"></script>
-<script src="mobile.js?v=1.20.0"></script>
+<script src="todo-model.js?v=1.21.0"></script>
+<script src="todo-logic.js?v=1.21.0"></script>
+<script src="todo-files.js?v=1.21.0"></script>
+<script src="todo.js?v=1.21.0"></script>
+<script src="quick-add.js?v=1.21.0"></script>
+<script src="motion.js?v=1.21.0"></script>
+<script src="eclipse.js?v=1.21.0"></script>
+<script src="mobile.js?v=1.21.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";

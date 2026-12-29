@@ -52,7 +52,7 @@ async function run(browser,name,width,height,theme){
  let [label,notice,panel]=await status2({waiting:['primary'],failed:['h'],alerts:'no-device'});
  assert.equal(label,'On · Connecting calendars');assert.match(notice,/Still connecting: My calendar/);assert.match(panel,/No device is set up/);await page.evaluate(()=>scrollTo(0,0));if(out)await page.screenshot({path:path.join(out,name+'-connecting.png')});
  [label,notice,panel]=await status2({waiting:[],failed:['h']});
- assert.equal(label,'On');assert.match(notice,/Holidays <i> are only picked up at midnight and 7 AM/);assert.doesNotMatch(panel,/No device/);if(out)await page.screenshot({path:path.join(out,name+'-partial.png')});
+ assert.equal(label,'On');assert.match(notice,/Holidays <i> are only picked up at midnight, 7 AM and 7 PM/);assert.doesNotMatch(panel,/No device/);if(out)await page.screenshot({path:path.join(out,name+'-partial.png')});
  assert.equal((await status2({smartDepart:'paused'}))[0],'On · Paused');assert.equal((await status2({smartDepart:'watching',enabled:true}))[0],'On');
  // An alert that arrives while MyLife is on screen is shown; unrelated messages are ignored.
  const post=d=>get(d=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:d})),d);
