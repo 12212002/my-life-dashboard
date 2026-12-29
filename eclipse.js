@@ -113,6 +113,8 @@ void main(){
   addEventListener('pointerup',e=>{release(e,false);if(ignore===Infinity)ignore=performance.now()+350});for(const name of ['pointercancel','blur'])addEventListener(name,e=>release(e,true));
   // The browser also sends a tap at the end of a drag.
   host.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()<ignore){e.preventDefault();e.stopImmediatePropagation()}},true);
+  // Once it is a drag, the phone must not turn it into a scroll or a back swipe.
+  host.addEventListener('touchmove',e=>{if(drag?.on&&e.cancelable)e.preventDefault()},{passive:false});
   host.addEventListener('dragstart',e=>e.preventDefault());
   return true;
  }
@@ -162,10 +164,10 @@ void main(){
   if(document.body.classList.contains('dark')===on)return;
   document.body.classList.toggle('dark',on);document.getElementById('workspaceFrame')?.contentDocument?.body?.classList.toggle('dark',on);
  }
- function hold(e){if(e.button||still()||drag)return;ignore=0;drag={id:e.pointerId,x:e.clientX,on:false,at:0,to:0,time:e.timeStamp,pace:0};pressed=true;start()}
+ function hold(e){if(e.button||still()||drag)return;ignore=0;drag={id:e.pointerId,x:e.clientX,on:false,at:0,to:0,time:e.timeStamp,pace:0,since:e.timeStamp,start:e.clientX,far:0};pressed=true;start()}
  function move(e){
   if(!drag||e.pointerId!==drag.id)return;
-  const wide=canvas.clientWidth*459/984;
+  const wide=canvas.clientWidth*459/984;drag.far=Math.max(drag.far,Math.abs(e.clientX-drag.start));
   if(!drag.on){
    if(Math.abs(e.clientX-drag.x)<5)return;
    drag.on=true;drag.at=drag.to=clamp(along(step)+offset,0,1);drag.from=drag.at;drag.x=e.clientX;moving=false;dim();host.classList.add('eclipse-moving');
@@ -178,7 +180,7 @@ void main(){
   const d=drag;drag=null;pressed=false;start();if(!d.on)return;
   ignore=cancelled?Infinity:performance.now()+350;
   const dark=state.theme==='dark',flick=e.timeStamp-d.time<80?d.pace:0;
-  let on=Math.abs(flick)>.004?flick>0:d.to*last>=swap;if(cancelled)on=dark;
+  let on=Math.abs(flick)>.004?flick>0:d.to*last>=swap;if(!cancelled&&d.far<12&&e.timeStamp-d.since<300)on=!dark;if(cancelled)on=dark;
   // Letting go on the other side is the same as a tap: it saves once.
   if(on!==dark)host.click();else play(MyLifeMotion.refreshTheme);
  }

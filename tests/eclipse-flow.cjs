@@ -50,5 +50,19 @@ async function run(browser,name,width,options={}){
  if(!options.plain){const hit=await page.evaluate(()=>{const c=$('theme').querySelector('canvas').getBoundingClientRect();return c.right<=innerWidth+22&&c.left>=0});assert.ok(hit,'glass on screen');}
  assert.deepEqual(errors,[]);await page.close();console.log('PASS '+name);
 }
-(async()=>{const browser=await chromium.launch();const all=await Promise.allSettled([run(browser,'phone',390),run(browser,'small',320),run(browser,'desktop',1280),run(browser,'still',390,{still:true}),run(browser,'without glass',390,{plain:true})]);
+// A real finger: across, at a steep angle, and a wobbly tap.
+async function finger(browser){
+ const context=await browser.newContext({viewport:{width:390,height:800},hasTouch:true,isMobile:true}),page=await context.newPage();
+ await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(root,u.pathname==='/'?'index.html':u.pathname);return u.host==='dashboard.test'&&fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:types[f.split('.').pop()]}):r.abort()});
+ await page.goto('https://dashboard.test/');
+ await page.evaluate(()=>{googleOwner='fixture';cloudReady=true;accessOwner=true;window.saves=0;save=()=>{saves++};state.aiConsent=true;state.theme='light';document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');go('Home')});
+ const b=await page.locator('#theme').boundingBox(),cdp=await context.newCDPSession(page),send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+ const drag=async(x,dx,slope,steps=14)=>{const y=b.y+22;await send('touchStart',x,y);for(let i=1;i<=steps;i++){await send('touchMove',x+dx*i/steps,y+Math.abs(dx)*slope*i/steps);await page.waitForTimeout(12)}await send('touchEnd');await page.waitForFunction(()=>!$('theme').matches('.eclipse-glass,.eclipse-moving'),null,{timeout:15000});return page.evaluate(()=>[document.body.classList.contains('dark'),saves,scrollY])};
+ assert.deepEqual(await drag(b.x+23,62,0),[true,1,0],'across');
+ assert.deepEqual(await drag(b.x+101,-62,1.5),[false,2,0],'steep, without scrolling');
+ assert.deepEqual(await drag(b.x+23,16,0),[false,2,0],'a short slow drag goes back');
+ assert.deepEqual(await drag(b.x+23,8,0,3),[true,3,0],'a wobbly tap is a tap');
+ await context.close();console.log('PASS finger');
+}
+(async()=>{const browser=await chromium.launch();const all=await Promise.allSettled([finger(browser),run(browser,'phone',390),run(browser,'small',320),run(browser,'desktop',1280),run(browser,'still',390,{still:true}),run(browser,'without glass',390,{plain:true})]);
  await browser.close();for(const x of all)if(x.status==='rejected'){console.error(x.reason);process.exitCode=1}})();
