@@ -30,7 +30,7 @@ async function run(browser,name,width,options={}){
    // Let go past the middle: it finishes there and saves once.
    await slide(b.x+23,b.x+23+60);await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[true,'true',1]);
    // A quick flick back.
-   await page.mouse.move(b.x+100,y);await page.mouse.down();await page.mouse.move(b.x+72,y,{steps:3});await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[false,'false',2]);
+   await page.mouse.move(b.x+b.width-22,y);await page.mouse.down();await page.mouse.move(b.x+b.width-50,y,{steps:3});await page.mouse.up();await settled();x=await look();assert.deepEqual([x.dark,x.checked,x.saves],[false,'false',2]);
    // An interrupted drag goes back.
    await slide(b.x+23,b.x+23+70);await page.evaluate(()=>dispatchEvent(new Event('blur')));await settled();await page.mouse.up();x=await look();assert.deepEqual([x.dark,x.saves],[false,2]);
    await page.waitForTimeout(400);await page.evaluate(()=>{saves=0});

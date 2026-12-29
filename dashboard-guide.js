@@ -10,7 +10,7 @@ export const tutorialTopics = [
       ],
       [
         "Add button",
-        "The + button is on every page. It adds spending, a task, an event or a grade without leaving the page you are on. Income, refunds, card payments and repeating entries use the full form in Finances.",
+        "The + button is on every page. On a phone it is in the middle of the bottom menu, and the other pages, Sign out and the version are under More and Settings. It adds spending, a task, an event or a grade without leaving the page you are on. Income, refunds, card payments and repeating entries use the full form in Finances.",
         "Press the + button. Choose Spending, Task, Event or Grade. Fill in the details and save. Events go to the Google calendar you pick, or to MyLife only.",
         "transaction"
       ],

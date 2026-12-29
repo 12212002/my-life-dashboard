@@ -167,7 +167,7 @@ void main(){
  function hold(e){if(e.button||still()||drag)return;ignore=0;drag={id:e.pointerId,x:e.clientX,on:false,at:0,to:0,time:e.timeStamp,pace:0,since:e.timeStamp,start:e.clientX,far:0};pressed=true;start()}
  function move(e){
   if(!drag||e.pointerId!==drag.id)return;
-  const wide=canvas.clientWidth*459/984;drag.far=Math.max(drag.far,Math.abs(e.clientX-drag.start));
+  const wide=canvas.getBoundingClientRect().width*459/984;drag.far=Math.max(drag.far,Math.abs(e.clientX-drag.start));
   if(!drag.on){
    if(Math.abs(e.clientX-drag.x)<5)return;
    drag.on=true;drag.at=drag.to=clamp(along(step)+offset,0,1);drag.from=drag.at;drag.x=e.clientX;moving=false;dim();host.classList.add('eclipse-moving');

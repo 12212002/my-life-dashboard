@@ -69,7 +69,7 @@ body.eclipse-theme :is(#toast button,.ml-undo button){color:#2a2423}
 body.eclipse-theme.dark button.action-edit{color:#ded5cc!important;border-color:#74685e!important}
 body.eclipse-theme :is(#tutorialNav .guide-active,#mylifeAiDialog .mylife-ai-faux-button){color:var(--on-accent)}
 body.eclipse-theme .eclipse-shade{background:#0b0a0a}
-body.eclipse-theme :is(dialog)::backdrop{background:#120d0899}
+body.eclipse-theme :is(dialog,#moreMenu,#quickAddDialog,#bankEditor,#bankNames,#correctionDialog,#mylifeAiDialog,#dashboardTutorialDialog,#aiEligibilityDialog)::backdrop{background:#120d0899}
 /* Sign in */
 body.eclipse-theme #authGate{background:#100f10;color:#f5f0ea}
 body.eclipse-theme #authGate :is(.login-feature,.login-card){background:#1c1a1b}

@@ -19,7 +19,7 @@ const firebaseConfig = {
 </script>
 <!-- FIREBASE CONFIGURATION END -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111827">
 <title>MyLife - Dashboard</title>
 <style>
@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.18.2"><link rel="stylesheet" href="quick-add.css?v=1.18.2"><link rel="stylesheet" href="motion.css?v=1.18.2"><link rel="stylesheet" href="eclipse.css?v=1.18.2">
+</style><link rel="stylesheet" href="todo.css?v=1.19.0"><link rel="stylesheet" href="quick-add.css?v=1.19.0"><link rel="stylesheet" href="motion.css?v=1.19.0"><link rel="stylesheet" href="eclipse.css?v=1.19.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1660,7 +1660,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.18.2">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.19.0"><link rel="stylesheet" href="mobile.css?v=1.19.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1883,7 +1883,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.18.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.19.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2047,6 +2047,7 @@ function render(){
   });
   $('nav').innerHTML=sections.map(([n,i])=>`<button data-page="${esc(n)}" class="${page===n?'active':''}">${navMonoIcons[n]}<span class="nav-label">${esc(n)}</span></button>`).join('');
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+  if(typeof MyLifeMobile!=='undefined')MyLifeMobile.update();
   $('nav').scrollLeft=navLeft;
   updateMobileNav();
   if(matchMedia('(max-width:760px)').matches){const nav=$('nav'),active=nav.querySelector('.active');if(active){const n=nav.getBoundingClientRect(),a=active.getBoundingClientRect();if(a.left<n.left)nav.scrollLeft-=n.left-a.left;else if(a.right>n.right)nav.scrollLeft+=a.right-n.right;}}
@@ -5507,7 +5508,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.18.2" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6419,13 +6420,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.18.2"></script>
-<script src="todo-logic.js?v=1.18.2"></script>
-<script src="todo-files.js?v=1.18.2"></script>
-<script src="todo.js?v=1.18.2"></script>
-<script src="quick-add.js?v=1.18.2"></script>
-<script src="motion.js?v=1.18.2"></script>
-<script src="eclipse.js?v=1.18.2"></script>
+<script src="todo-model.js?v=1.19.0"></script>
+<script src="todo-logic.js?v=1.19.0"></script>
+<script src="todo-files.js?v=1.19.0"></script>
+<script src="todo.js?v=1.19.0"></script>
+<script src="quick-add.js?v=1.19.0"></script>
+<script src="motion.js?v=1.19.0"></script>
+<script src="eclipse.js?v=1.19.0"></script>
+<script src="mobile.js?v=1.19.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
