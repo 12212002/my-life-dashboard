@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.19.1"><link rel="stylesheet" href="quick-add.css?v=1.19.1"><link rel="stylesheet" href="motion.css?v=1.19.1"><link rel="stylesheet" href="eclipse.css?v=1.19.1">
+</style><link rel="stylesheet" href="todo.css?v=1.19.2"><link rel="stylesheet" href="quick-add.css?v=1.19.2"><link rel="stylesheet" href="motion.css?v=1.19.2"><link rel="stylesheet" href="eclipse.css?v=1.19.2">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1660,7 +1660,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.19.1"><link rel="stylesheet" href="mobile.css?v=1.19.1">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.19.2"><link rel="stylesheet" href="mobile.css?v=1.19.2">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1883,7 +1883,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.19.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.19.2</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2698,7 +2698,7 @@ function syncCardHidden(){
 }
 function syncCardHTML(){
  const lost=calendarSyncFailed&&!!calendarPreference()?.enabled;
- return card(lost?'Calendar not synced':'Manual calendar sync','<button type="button" data-sync-once'+(syncingOnce?' disabled':'')+'>'+(syncingOnce?'Syncing…':'Sync Google Calendar now')+'</button><p class="muted">'+(lost?'Your latest Google Calendar changes may be missing. Try again, or reconnect Google in Calendar.':'MyLife syncs when you open it, and when you come back after 5 minutes. Sync now to see a change sooner.')+'</p>');
+ return card(lost?'Calendar not synced':'Manual calendar sync','<button type="button" data-sync-once'+(syncingOnce?' disabled':'')+'>'+(syncingOnce?'Syncing…':'Sync Google Calendar now')+'</button><p class="muted">'+(lost?'Your latest Google Calendar changes may be missing. Try again, or reconnect Google in Calendar.':'MyLife syncs when you open it, and picks up Google Calendar changes about once a minute on Home and Calendar.')+'</p>');
 }
 function manualSyncCard(){
  const hidden=syncCardHidden();
@@ -3775,10 +3775,12 @@ async function googleRefresh(silent=false){
 }
 let calendarSyncedAt=0,calendarAutoBusy=false,calendarRefreshCount=0;
 function calendarEditing(){const form=document.getElementById('googleEventForm');return !!(googleEdit||document.activeElement?.closest('form')||form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()));}
-// Syncs once when MyLife opens, and when you come back 5 minutes or more after the last sync.
-// Nothing runs on a timer, and it never asks Google Maps.
+// A full sync runs when MyLife opens, and when you come back 5 minutes or more after the last one.
+// In between, a small check asks Google whether anything changed, and only a change starts a full sync.
+// Checks go straight to Google Calendar, only while MyLife is on screen. They never ask Google Maps.
+function calendarIdle(){return !(!cloudReady||!googleOwner||document.hidden||calendarPreference()?.enabled===false||googleRestoring||googleConnecting||googleBusy||calendarAutoBusy||calendarRefreshCount||homeAgendaLoading||syncingOnce||calendarEditing()||document.activeElement?.closest?.('#content input,#content textarea,#content select'));}
 async function calendarAutoSync(opened=false){
- if(!cloudReady||!googleOwner||document.hidden||calendarPreference()?.enabled===false||googleRestoring||googleConnecting||googleBusy||calendarAutoBusy||calendarRefreshCount||syncingOnce||calendarEditing()||document.activeElement?.closest?.('#content input,#content textarea,#content select'))return;
+ if(!calendarIdle())return;
  if(!opened&&Date.now()-calendarSyncedAt<300000)return;
  calendarAutoBusy=true;calendarSyncedAt=Date.now();
  try{
@@ -3787,7 +3789,28 @@ async function calendarAutoSync(opened=false){
  }catch(e){console.warn('Calendar sync failed:',e);}
  finally{calendarAutoBusy=false;paintSyncCard();}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void calendarAutoSync();});
+let calendarCheckedAt=0,calendarChecking=false,calendarSeen=new Set();
+async function calendarCheck(){
+ if(calendarChecking||!googleToken||!googleCalendars.length||!calendarSyncedAt||Date.now()-calendarCheckedAt<15000||!calendarIdle())return;
+ calendarChecking=true;calendarCheckedAt=Date.now();
+ if(calendarSyncFailed){try{await calendarAutoSync(true);}finally{calendarChecking=false;}return;}
+ // Ten extra minutes allow for a device clock that is slightly off.
+ const session=googleSession,query=new URLSearchParams({updatedMin:new Date(calendarSyncedAt-600000).toISOString(),showDeleted:'true',maxResults:'250',fields:'items(id,updated)'});
+ try{
+  const lists=await Promise.allSettled(googleCalendars.map(async cal=>((await googleRequest('calendars/'+encodeURIComponent(cal.id)+'/events?'+query))?.items||[]).map(e=>cal.id+' '+e.id+' '+e.updated)));
+  // Typing started while asking: leave the change for the next check.
+  if(session!==googleSession||!calendarIdle())return;
+  const changed=lists.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(x=>!calendarSeen.has(x));
+  if(!changed.length)return;
+  calendarSeen=new Set([...calendarSeen,...changed].slice(-2000));
+  await calendarAutoSync(true);
+ }catch(e){console.warn('Calendar check failed:',e);}
+ finally{calendarChecking=false;}
+}
+function calendarReturn(){if(document.hidden)return;if(Date.now()-calendarSyncedAt>=300000)void calendarAutoSync();else void calendarCheck();}
+document.addEventListener('visibilitychange',calendarReturn);
+for(const type of ['focus','pageshow','online'])window.addEventListener(type,calendarReturn);
+setInterval(()=>{if(page==='Home'||page==='Calendar')void calendarCheck();},60000);
 
 
 
@@ -5531,7 +5554,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.2" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6443,14 +6466,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.19.1"></script>
-<script src="todo-logic.js?v=1.19.1"></script>
-<script src="todo-files.js?v=1.19.1"></script>
-<script src="todo.js?v=1.19.1"></script>
-<script src="quick-add.js?v=1.19.1"></script>
-<script src="motion.js?v=1.19.1"></script>
-<script src="eclipse.js?v=1.19.1"></script>
-<script src="mobile.js?v=1.19.1"></script>
+<script src="todo-model.js?v=1.19.2"></script>
+<script src="todo-logic.js?v=1.19.2"></script>
+<script src="todo-files.js?v=1.19.2"></script>
+<script src="todo.js?v=1.19.2"></script>
+<script src="quick-add.js?v=1.19.2"></script>
+<script src="motion.js?v=1.19.2"></script>
+<script src="eclipse.js?v=1.19.2"></script>
+<script src="mobile.js?v=1.19.2"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
