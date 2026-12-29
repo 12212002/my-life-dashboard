@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.19.2"><link rel="stylesheet" href="quick-add.css?v=1.19.2"><link rel="stylesheet" href="motion.css?v=1.19.2"><link rel="stylesheet" href="eclipse.css?v=1.19.2">
+</style><link rel="stylesheet" href="todo.css?v=1.20.0"><link rel="stylesheet" href="quick-add.css?v=1.20.0"><link rel="stylesheet" href="motion.css?v=1.20.0"><link rel="stylesheet" href="eclipse.css?v=1.20.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1603,6 +1603,19 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-setup .depart-check input{width:20px;height:20px;flex:none;margin:0}
 .depart-setup [role=status]:empty{display:none}
 .depart-tabs{margin-bottom:16px!important}
+.fav-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+#content .fav-chips button,.fav-chips button{min-height:40px;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav-list{list-style:none;margin:0;padding:0}
+.fav-list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 0;border-top:1px solid var(--line)}
+.fav-list li:first-child{border-top:0;padding-top:0}
+.fav-list li>div:first-child{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.fav-list strong{font-size:17px}.fav-list small{display:block;margin-top:3px;color:var(--muted);font-size:14px}
+.fav-list .actions{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+#content .fav-list .actions :is(a,button){display:inline-flex;align-items:center;min-height:44px;margin:0;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none}
+.fav-list .actions a{border:1px solid var(--line);color:var(--text)}
+.fav-form{display:grid;gap:12px}.fav-form label{margin:0}.fav-form p{margin:0}.fav-form p[role=alert]{color:var(--red);font-weight:600}.fav-form .actions{margin:0}
+#content .depart-star{min-height:44px;margin:6px 0 0;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600}
+.depart-saved{color:var(--accent)!important;font-weight:600}
 .depart-tabs button{min-height:44px}
 .depart-trip h3{margin:4px 0 8px;overflow-wrap:anywhere}
 .depart-trip .actions{margin-top:12px}
@@ -1660,7 +1673,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.19.2"><link rel="stylesheet" href="mobile.css?v=1.19.2">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.20.0"><link rel="stylesheet" href="mobile.css?v=1.20.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1883,7 +1896,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.19.2</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.20.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -5033,7 +5046,7 @@ function departSetupHTML(){
  if(!c&&s.status)body='<div class="actions"><button type="button" class="secondary" data-depart-reload'+off+'>Try again</button></div>';
  if(c){
   const d=s.draft,list=departCalendars(c);
-  body='<form novalidate><label>Usually leaving from<input name="origin" maxlength="1000" autocomplete="street-address" placeholder="Street address, city" value="'+esc(d.origin)+'"'+off+'></label>'+
+  body='<form novalidate><label>Usually leaving from<input name="origin" maxlength="1000" autocomplete="street-address" placeholder="Street address, city" value="'+esc(d.origin)+'"'+off+'></label>'+favChips('origin')+
    '<label>Arrive this many minutes early<input name="buffer" type="number" inputmode="numeric" min="0" max="120" step="1" value="'+esc(d.buffer)+'"'+off+'></label>'+
    '<fieldset><legend>Plan trips from</legend>'+(list.length?list.map(x=>'<label class="depart-check"><input type="checkbox" name="calendar" value="'+esc(departCalendarId(x))+'" '+(d.calendars.includes(departCalendarId(x))?'checked':'')+off+'>'+esc(x.summary||'Calendar')+'</label>').join(''):'<p class="muted">Connect Google Calendar to change this. Your saved choice is kept.</p>')+'</fieldset>'+
    '<label class="depart-check"><input type="checkbox" name="alerts" '+(d.alerts?'checked':'')+off+'>Alert me when it’s time to leave</label>'+
@@ -5158,6 +5171,55 @@ function departTripRing(t){
  return ring(tone,part,(mins>60?'<b>'+Math.floor(mins/60)+'h '+mins%60+'m</b>':'<b class="big">'+mins+'</b><span>min to go</span>')+'<small>'+from+at+'</small>');
 }
 const departSaved=address=>{const same=x=>String(x||'').trim().toLowerCase();return (sdSettings().favourites||[]).find(p=>same(p.address)===same(address));};
+// Favourite places: saved once, then one tap wherever an address is typed. Saving them never asks Google Maps.
+const favPlaces=()=>(sdSettings().favourites||[]).filter(p=>p&&String(p.name||'').trim()&&String(p.address||'').trim());
+let favDraft=null;
+const favBlank=()=>({owner:googleOwner,id:'',name:'',address:'',error:''});
+const favForm=()=>favDraft?.owner===googleOwner?favDraft:favDraft=favBlank();
+function favChips(field){
+ const places=favPlaces();
+ return places.length?'<div class="fav-chips" role="group" aria-label="Favourite places">'+places.map(p=>'<button type="button" data-fav-fill="'+esc(field)+'" data-value="'+esc(p.address)+'" title="'+esc(p.address)+'">★ '+esc(p.name)+'</button>').join('')+'</div>':'';
+}
+function favStar(address){
+ const saved=departSaved(address);
+ return saved?'<p class="depart-saved">★ '+esc(saved.name)+'</p>':'<button type="button" class="depart-star" data-fav-new="'+esc(address)+'">☆ Save to favourites</button>';
+}
+function favouritesHTML(){
+ const places=favPlaces(),d=favForm(),names=['Home','Work','School','Gym'].filter(n=>!places.some(p=>p.name.trim().toLowerCase()===n.toLowerCase()));
+ return card('Favourite places',places.length?'<ul class="fav-list">'+places.map(p=>'<li><div><strong>★ '+esc(p.name)+'</strong><small>'+esc(p.address)+'</small></div><div class="actions"><a target="_blank" rel="noopener" href="'+esc('https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',travelmode:'driving',destination:p.address}))+'" aria-label="Directions to '+esc(p.name)+'">Directions</a><button type="button" class="secondary" data-fav-edit="'+esc(p.id)+'" aria-label="Edit '+esc(p.name)+'">Edit</button><button type="button" class="secondary" data-fav-delete="'+esc(p.id)+'" aria-label="Delete '+esc(p.name)+'">Delete</button></div></li>').join('')+'</ul>':'<p class="muted">No favourites yet. Save the places you go to often, then pick them with one tap when you add a stop, an event or your starting address.</p>')+
+  card(d.id?'Edit favourite':'Add a favourite','<form class="fav-form" data-fav-form novalidate>'+(d.id||!names.length?'':'<div class="fav-chips" role="group" aria-label="Common names">'+names.map(n=>'<button type="button" data-fav-fill="name" data-value="'+n+'">'+n+'</button>').join('')+'</div>')+
+  '<label>Name<input name="name" maxlength="40" autocomplete="off" placeholder="Home" value="'+esc(d.name)+'"></label>'+
+  '<label>Address<input name="address" maxlength="300" autocomplete="street-address" placeholder="Street address, city" value="'+esc(d.address)+'"></label>'+
+  '<p class="muted">Use the full street address so Google Maps can find it.</p>'+(d.error?'<p role="alert">'+esc(d.error)+'</p>':'')+
+  '<div class="actions"><button type="submit">'+(d.id?'Save changes':'Save favourite')+'</button>'+(d.id||d.name||d.address?'<button type="button" class="secondary" data-fav-cancel>Cancel</button>':'')+'</div></form>');
+}
+function favStore(list){state.smartDeparture={...(state.smartDeparture||{}),favourites:list};save();}
+function favSave(){
+ const d=favForm(),name=d.name.trim(),address=d.address.trim(),low=x=>String(x).trim().toLowerCase(),all=sdSettings().favourites||[],others=favPlaces().filter(p=>p.id!==d.id);
+ const same=others.find(p=>sdNormAddress(p.address)===sdNormAddress(address));
+ d.error=!name?'Give this place a name.':!address?'Enter the address.':others.some(p=>low(p.name)===low(name))?'You already have a favourite called '+name+'.':same?'That address is already saved as '+same.name+'.':!d.id&&others.length>=30?'You can save up to 30 favourites.':'';
+ if(d.error){render();return;}
+ favStore(d.id&&all.some(p=>p.id===d.id)?all.map(p=>p.id===d.id?{...p,name,address}:p):[...all,{id:uid(),name,address}]);
+ favDraft=null;render();notify(name+' saved.');
+}
+function favDelete(id){
+ const all=sdSettings().favourites||[],at=all.findIndex(p=>p.id===id),place=all[at];if(!place)return;
+ favStore(all.filter(p=>p.id!==id));if(favDraft?.id===id)favDraft=null;render();
+ const text=place.name+' deleted.';if(typeof MyLifeMoves==='undefined')return notify(text);
+ MyLifeMoves.offer(text,()=>{const now=[...(sdSettings().favourites||[])];if(!now.some(p=>p.id===id)){now.splice(at,0,place);favStore(now);render();}notify('Restored.');});
+}
+function favOpen(draft){favDraft={...favBlank(),...draft};sdTab='Favourites';render();const field=document.querySelector('[data-fav-form] [name="name"]');field?.scrollIntoView({block:'center'});field?.focus({preventScroll:true});field?.select();}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-fav-fill],[data-fav-new],[data-fav-edit],[data-fav-delete],[data-fav-cancel]');if(!b||!cloudReady||b.closest('fieldset:disabled'))return;
+ const d=b.dataset;
+ if('favFill' in d){const field=b.closest('form')?.elements.namedItem(d.favFill);if(field&&!field.disabled){field.value=d.value;field.dispatchEvent(new Event('input',{bubbles:true}));}}
+ else if('favNew' in d)favOpen({address:d.favNew});
+ else if('favEdit' in d){const p=favPlaces().find(p=>p.id===d.favEdit);if(p)favOpen({id:p.id,name:p.name,address:p.address});}
+ else if('favDelete' in d)favDelete(d.favDelete);
+ else{favDraft=null;render();}
+});
+document.addEventListener('input',e=>{const form=e.target.closest?.('[data-fav-form]');if(form)Object.assign(favForm(),{name:form.elements.namedItem('name').value,address:form.elements.namedItem('address').value});});
+document.addEventListener('submit',e=>{if(!e.target.matches?.('[data-fav-form]'))return;e.preventDefault();if(cloudReady)favSave();});
 const departShort=address=>departSaved(address)?.name||String(address||'').split(',')[0].trim();
 function departPlace(address){
  const saved=departSaved(address);
@@ -5191,7 +5253,7 @@ function departStopHTML(t){
  if(e?.key!==key)return stops.length<3?'<div class="depart-add"><button type="button" class="secondary" data-depart-stop="'+esc(key)+'" data-index="'+stops.length+'" aria-label="Add a stop on the way to '+esc(t.title||'this event')+'">+ Add '+(stops.length?'another ':'')+'stop</button></div>':'';
  const d=e.draft,off=e.busy?' disabled':'',old=e.index<stops.length;
  return '<div class="depart-add"><form class="depart-stop-form" data-depart-stop-form novalidate><h4>'+(old?'Edit stop':'Add a stop')+'</h4>'+
-  '<label>Where are you stopping?<input name="address" maxlength="300" autocomplete="off" list="departPlaces" placeholder="Street address, city" value="'+esc(d.address)+'"'+off+'></label>'+
+  '<label>Where are you stopping?<input name="address" maxlength="300" autocomplete="off" list="departPlaces" placeholder="Street address, city" value="'+esc(d.address)+'"'+off+'></label>'+favChips('address')+
   '<datalist id="departPlaces">'+(sdSettings().favourites||[]).map(p=>'<option value="'+esc(p.address)+'">'+esc(p.name)+'</option>').join('')+'</datalist>'+
   '<div class="pair"><label>Minutes you’ll be there<input name="stay" type="number" inputmode="numeric" min="0" max="240" step="1" value="'+esc(d.stay)+'"'+off+'></label>'+
   '<label>Get there before (optional)<input name="by" type="time" value="'+esc(d.by)+'"'+off+'></label></div>'+
@@ -5260,7 +5322,7 @@ function departTripsHTML(){
  if(!t)return plain('No trips today or tomorrow','Trips appear here when a calendar event has a start time and a street address.');
  const more=trips.slice(1);
  return '<div class="depart-now"><section class="depart-hero" aria-label="Time until you leave"><div data-depart-ring>'+departTripRing(t)+'</div><div class="actions"><a target="_blank" rel="noopener" data-depart-directions href="'+esc(departDirections(t))+'">Directions</a>'+refresh+'</div></section>'+
-  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p></div><div data-depart-steps>'+departTripSteps(t)+'</div>'+departStopHTML(t)+'<div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
+  '<div class="card depart-plan"><div><h3>'+esc(t.title||'Untitled event')+'</h3><p>'+esc(departDay(t.start)+' · '+departClock(t.start))+'</p><p>'+esc(t.destination)+'</p>'+favStar(t.destination)+'</div><div data-depart-steps>'+departTripSteps(t)+'</div>'+departStopHTML(t)+'<div><div data-depart-checks>'+departTripStatus(t,d)+'</div>'+error+'</div></div></div>'+
   (more.length?'<div class="card"><h2>After that</h2><ul class="depart-more">'+more.map(x=>'<li><span>'+esc(x.title||'Untitled event')+'<small>'+esc(departDay(x.start)+' · '+departClock(x.start)+' · '+x.destination+(x.stops?.length?' · via '+x.stops.map(y=>departShort(y.address)).join(', '):''))+'</small></span><b>'+esc(x.state==='planned'?'Leave '+departClock(x.departureTime):x.state==='later'?'Planned at midnight':x.state==='pending'||x.retryAt?'Being planned':'No route found')+'</b>'+departMoreStops(x)+'</li>').join('')+'</ul></div>':'');
 }
 function departTripsBind(root){
@@ -5306,14 +5368,14 @@ function tickDepartTrips(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('[data-depart-trips]'))void departTripsLoad();});
 function smartDeparture(){
- if(!accessOwner)return departSettingsPage();
- const tab=sdTab==='Settings'?'Settings':'Departure';
- return '<div class="sd28"><div class="sd-preview-tabs depart-tabs" role="group" aria-label="Smart Depart view">'+['Departure','Settings'].map(t=>'<button type="button" data-depart-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'</div></div>'+
-  (tab==='Settings'?departSettingsPage():'<div class="sd28" data-depart-trips>'+departTripsHTML()+'</div>');
+ if(!accessOwner)return departSettingsPage()+favouritesHTML();
+ const tab=['Favourites','Settings'].includes(sdTab)?sdTab:'Departure';
+ return '<div class="sd28"><div class="sd-preview-tabs depart-tabs" role="group" aria-label="Smart Depart view">'+['Departure','Favourites','Settings'].map(t=>'<button type="button" data-depart-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+'</div></div>'+
+  (tab==='Settings'?departSettingsPage():tab==='Favourites'?favouritesHTML():'<div class="sd28" data-depart-trips>'+departTripsHTML()+'</div>');
 }
 function departSettingsPage(){
  const choices=sdSettings().favourites.map(x=>'<option value="'+esc(x.address)+'">'+esc(x.name)+'</option>').join('');
- return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+departSetupCard()+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label><button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
+ return (accessOwner?'<div data-depart-switch>'+sdSwitchHTML()+'</div>':'')+departSetupCard()+manualSyncCard()+card('Manual directions','<form id="directionsOnce"><datalist id="savedStops">'+choices+'</datalist><label>Start (optional)<input name="origin" list="savedStops" placeholder="Current location in Google Maps"></label><label>Destination<input required name="destination" list="savedStops"></label>'+favChips('destination')+'<button type="submit">Open directions in Google Maps</button></form><p class="muted">Opens Google Maps directly without using the MyLife routing API.</p>')+(accessOwner?card('Backend usage','<button data-master-usage type="button">Check usage once</button><p data-master-result></p>'):'');
 }
 function sdEnabledPage(){
  const s=sdSettings(),e=sdRuntime.rows.find(x=>x.key===sdRuntime.selected)||sdEvent(),legacy=sdLegacyDeparture(),holder=document.createElement('div');holder.innerHTML=legacy;
@@ -5554,7 +5616,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.2" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.20.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6466,14 +6528,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.19.2"></script>
-<script src="todo-logic.js?v=1.19.2"></script>
-<script src="todo-files.js?v=1.19.2"></script>
-<script src="todo.js?v=1.19.2"></script>
-<script src="quick-add.js?v=1.19.2"></script>
-<script src="motion.js?v=1.19.2"></script>
-<script src="eclipse.js?v=1.19.2"></script>
-<script src="mobile.js?v=1.19.2"></script>
+<script src="todo-model.js?v=1.20.0"></script>
+<script src="todo-logic.js?v=1.20.0"></script>
+<script src="todo-files.js?v=1.20.0"></script>
+<script src="todo.js?v=1.20.0"></script>
+<script src="quick-add.js?v=1.20.0"></script>
+<script src="motion.js?v=1.20.0"></script>
+<script src="eclipse.js?v=1.20.0"></script>
+<script src="mobile.js?v=1.20.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";

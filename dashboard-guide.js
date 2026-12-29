@@ -15,6 +15,12 @@ export const tutorialTopics = [
         "transaction"
       ],
       [
+        "Favourite places",
+        "Smart Depart has a Favourites tab for places you go to often. They show as one-tap buttons when you add a stop, an event with the + button, manual directions or your starting address. Saving one does not use Google Maps.",
+        "Open Smart Depart, then Favourites. Enter a name and the full street address, then Save favourite. On a trip, Save to favourites keeps that address.",
+        "calendar"
+      ],
+      [
         "Coming up",
         "Seven days including today and empty dates; local events and visible Google calendars, not university assessments or a separate task list.",
         "Connect Google Calendar in Calendar if desired. Tick visible calendars. Return to Home to review dates and event times.",

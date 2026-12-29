@@ -36,7 +36,7 @@ const QuickAdd=(()=>{
    const list=writable();
    return input('What is happening?','title')+input('Date','date','type="date" value="'+(page==='Calendar'&&calAnchor>easternToday()?calAnchor:easternToday())+'"')+
     '<div class="qa-pair">'+input('Starts','time','type="time"')+input('Ends','end','type="time"')+'</div>'+
-    '<p data-qa-times></p>'+input('Location (optional)','location')+
+    '<p data-qa-times></p>'+input('Location (optional)','location')+(typeof favChips==='function'?favChips('location'):'')+
     '<label>Save to<select name="calendar">'+list.map(c=>option(c.id,c.summary,c.primary)).join('')+option('','MyLife only')+'</select></label>'+
     (list.length?'':'<p>Google Calendar isn’t connected, so this will be saved in MyLife only.</p>');
   },
