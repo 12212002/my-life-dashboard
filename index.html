@@ -1232,7 +1232,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.19.0"><link rel="stylesheet" href="quick-add.css?v=1.19.0"><link rel="stylesheet" href="motion.css?v=1.19.0"><link rel="stylesheet" href="eclipse.css?v=1.19.0">
+</style><link rel="stylesheet" href="todo.css?v=1.19.1"><link rel="stylesheet" href="quick-add.css?v=1.19.1"><link rel="stylesheet" href="motion.css?v=1.19.1"><link rel="stylesheet" href="eclipse.css?v=1.19.1">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1660,7 +1660,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.19.0"><link rel="stylesheet" href="mobile.css?v=1.19.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.19.1"><link rel="stylesheet" href="mobile.css?v=1.19.1">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1883,7 +1883,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.19.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.19.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2628,7 +2628,7 @@ async function refreshHomeAgenda(silent=false){
  homeAgendaRows=batches.flatMap((b,i)=>b.status==='fulfilled'?b.value:homeAgendaRows.filter(x=>x.calendarId===googleCalendars[i]?.id&&x.date>=from&&x.date<to));
  homeAgendaStatus=batches.some(b=>b.status==='rejected')?'Some Google calendars could not be loaded. Showing available events for the next 7 days.':'Next 7 days, including today.';
  }catch(e){if(seq===homeAgendaSeq&&session===googleSession){homeAgendaRows=[];homeAgendaStatus='Unable to load Google Calendar events.';}}
- finally{if(seq===homeAgendaSeq){homeAgendaLoading=false;if(page==='Home'&&cloudReady)render();}}
+ finally{if(seq===homeAgendaSeq){homeAgendaLoading=false;if(page==='Home'&&cloudReady)render();else paintSyncCard();}}
 }
 function aiDailyInsights(){
  const now=easternToday(),until=shiftDay(now,7),lines=[],tasks=state.work.filter(t=>t.status!=='Done'),overdue=tasks.filter(t=>t.date&&t.date<now),due=tasks.filter(t=>t.date===now),assessments=state.university.filter(r=>r.grade==null&&r.date&&r.date>=now&&r.date<until).sort((a,b)=>a.date.localeCompare(b.date));
@@ -2684,16 +2684,38 @@ function updateDepartNotice(status){
  const element=document.querySelector('[data-depart-status]');
  if(element)element.innerHTML=departNotice();
 }
+// The sync box only appears when there is something to do: a sync failed, or Google is not connected.
+let calendarSyncFailed=false;
+function syncCardHidden(){
+ if(!cloudReady)return false;
+ if(syncingOnce)return false;
+ // While loading, leave things as they were instead of flashing the box.
+ if(calendarAutoBusy||googleRestoring||googleConnecting||calendarRefreshCount||homeAgendaLoading)return !calendarSyncFailed;
+ if(!googleToken&&!calendarSyncedAt&&calendarPreference()?.enabled)return true;
+ const synced=!!googleToken&&/^(Google Calendar connected|Connected —)/.test(googleMessage)&&!/could not be loaded|^Unable/.test(homeAgendaStatus);
+ calendarSyncFailed=!synced;
+ return synced;
+}
+function syncCardHTML(){
+ const lost=calendarSyncFailed&&!!calendarPreference()?.enabled;
+ return card(lost?'Calendar not synced':'Manual calendar sync','<button type="button" data-sync-once'+(syncingOnce?' disabled':'')+'>'+(syncingOnce?'Syncing…':'Sync Google Calendar now')+'</button><p class="muted">'+(lost?'Your latest Google Calendar changes may be missing. Try again, or reconnect Google in Calendar.':'MyLife syncs when you open it, and when you come back after 5 minutes. Sync now to see a change sooner.')+'</p>');
+}
 function manualSyncCard(){
- return '<div role="status" data-depart-status>'+departNotice()+'</div>'+card('Manual calendar sync','<button type="button" data-sync-once>Sync Google Calendar now</button><p class="muted">MyLife syncs when you open it, and when you come back after 5 minutes. Sync now to see a change sooner.</p>');
+ const hidden=syncCardHidden();
+ return '<div role="status" data-depart-status>'+departNotice()+'</div><div data-sync-card'+(hidden?' hidden':'')+'>'+(hidden?'':syncCardHTML())+'</div>';
+}
+function paintSyncCard(){
+ const box=document.querySelector('[data-sync-card]');if(!box)return;
+ const hidden=syncCardHidden();box.hidden=hidden;box.innerHTML=hidden?'':syncCardHTML();
+ const button=box.querySelector('[data-sync-once]');if(button)button.onclick=()=>syncOnce(button);
 }
 let syncingOnce=false;
 async function syncOnce(button){
  if(syncingOnce)return;
- syncingOnce=true;calendarSyncedAt=Date.now();button.disabled=true;button.textContent='Syncing…';
- try{if(googleToken)await googleRefresh();else await googleRestore();
+ syncingOnce=true;calendarSyncedAt=Date.now();paintSyncCard();
+ try{if(googleToken){await googleRefresh(true);if(googleToken)await refreshHomeAgenda(true);}else await googleRestore();
  if(!googleToken)notify('Open Calendar to connect Google, then sync again.');
- }catch(e){notify(e.message);}finally{syncingOnce=false;button.disabled=false;button.textContent='Sync Google Calendar now';}
+ }catch(e){notify(e.message);}finally{syncingOnce=false;paintSyncCard();if(syncCardHidden())notify('Google Calendar synced.');}
 }
 function home(){
   const t=totals(today().slice(0,7),today());
@@ -3668,6 +3690,7 @@ function googleDisconnect(revoke=true){
   sdMaster={owner:null};++sdSwitchSerial;paintDepartSwitch();
   updateDepartNotice(accessOwner?'disconnected':'unknown');
   if(revoke){rememberCalendar(false);googleForget();}
+  paintSyncCard();
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
 async function googleRequest(path,options={}){
@@ -3748,7 +3771,7 @@ async function googleRefresh(silent=false){
   }catch(e){if(session===googleSession&&seq===googleFetchId)googleMessage=e.message;}
   if(page==='Calendar'&&session===googleSession&&seq===googleFetchId&&(!silent||!calendarEditing()))render();
   if(session===googleSession&&seq===googleFetchId&&googleToken&&!silent)refreshHomeAgenda();
-  }finally{calendarRefreshCount--;}
+  }finally{calendarRefreshCount--;paintSyncCard();}
 }
 let calendarSyncedAt=0,calendarAutoBusy=false,calendarRefreshCount=0;
 function calendarEditing(){const form=document.getElementById('googleEventForm');return !!(googleEdit||document.activeElement?.closest('form')||form&&[...form.elements].some(el=>el.name==='summary'&&el.value.trim()));}
@@ -3762,7 +3785,7 @@ async function calendarAutoSync(opened=false){
   if(!googleToken)await googleRestore();
   else{await googleRefresh(true);if(googleToken)await refreshHomeAgenda(true);}
  }catch(e){console.warn('Calendar sync failed:',e);}
- finally{calendarAutoBusy=false;}
+ finally{calendarAutoBusy=false;paintSyncCard();}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void calendarAutoSync();});
 
@@ -5508,7 +5531,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.19.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6420,14 +6443,14 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.19.0"></script>
-<script src="todo-logic.js?v=1.19.0"></script>
-<script src="todo-files.js?v=1.19.0"></script>
-<script src="todo.js?v=1.19.0"></script>
-<script src="quick-add.js?v=1.19.0"></script>
-<script src="motion.js?v=1.19.0"></script>
-<script src="eclipse.js?v=1.19.0"></script>
-<script src="mobile.js?v=1.19.0"></script>
+<script src="todo-model.js?v=1.19.1"></script>
+<script src="todo-logic.js?v=1.19.1"></script>
+<script src="todo-files.js?v=1.19.1"></script>
+<script src="todo.js?v=1.19.1"></script>
+<script src="quick-add.js?v=1.19.1"></script>
+<script src="motion.js?v=1.19.1"></script>
+<script src="eclipse.js?v=1.19.1"></script>
+<script src="mobile.js?v=1.19.1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
