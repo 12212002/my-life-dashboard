@@ -32,7 +32,7 @@
    ["Music plan",12,"Subscriptions","Expense","Chequing",12],["Fuel",46,"Gas","Expense","Chequing",7],
    ["Phone bill",40,"Other","Expense","Chequing",21],["Card",100,"Transfer","Card repayment","Chequing",23]
  ];
- Object.assign(state,{theme:mode,aiConsent:true,forecastExpenseMode:"scheduled",monthlySpendingBudget:400,
+ Object.assign(state,{theme:mode,aiConsent:true,departHidden:false,forecastExpenseMode:"scheduled",monthlySpendingBudget:400,
    semesters:[{id:"sem",title:"Fall 2026"}],courses:[
    {id:"acct",title:"Managerial Accounting",semesterId:"sem",finalWeight:25,finalExamDateTime:"2026-12-19T09:00"},
    {id:"ops",title:"Business Operations",semesterId:"sem",finalWeight:0}],

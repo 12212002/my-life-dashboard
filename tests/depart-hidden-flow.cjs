@@ -26,6 +26,9 @@ async function run(b,name,width){
  await page.locator('[data-depart-hide]').click();assert.equal(await page.evaluate(()=>state.departHidden),false);await page.evaluate(()=>go('Smart Depart'));assert.equal(await at(),'Smart Depart');
  await page.evaluate(()=>go('Settings'));await page.locator('[data-depart-hide]').click();assert.equal(await page.evaluate(()=>shownSections().length),8);
  assert.equal(await page.evaluate(()=>state.smartDeparture.favourites[0].name),'My gym');
+ // The AI says it is hidden, and other questions are not caught by that answer.
+ const ask=q=>page.evaluate(q=>JSON.stringify(aiQuickAnswer(q,'')||null),q);
+ assert.match(await ask('smart depart'),/is hidden/);assert.equal(await ask('explain photosynthesis'),'null');
  assert.deepEqual(errors,[]);await page.close();console.log('PASS',name);
 }
 (async()=>{const b=await chromium.launch();try{await Promise.all([run(b,'phone',390),run(b,'small',320),run(b,'desktop',1280)])}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
