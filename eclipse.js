@@ -1,4 +1,5 @@
-/* The light and dark switch: a glass lens slides over the track while the moon eclipses the sun.
+/* The light and dark switch. At rest it is a plain switch. Touching it swells the thumb into a glass
+   lens, which slides over the track while the moon eclipses the sun, then settles back.
    Drawn on this device. It makes no requests, saves nothing, and only runs while it is moving. */
 const MyLifeEclipse=(()=>{
  'use strict';
@@ -7,7 +8,7 @@ const MyLifeEclipse=(()=>{
  const last=24,swap=11,duration=2300;
  const vertex='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
  const fragment=`precision highp float;
-uniform vec2 size;uniform float x,i,d,px;uniform vec3 bg;
+uniform vec2 size;uniform float x,i,d,px,g;uniform vec3 bg;
 float box(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float smax(float a,float b,float k){float h=clamp(.5-.5*(b-a)/k,0.,1.);return mix(b,a,h)+k*h*(1.-h);}
 float fill(float s){return clamp(.5-s/px,0.,1.);}
@@ -16,7 +17,8 @@ float ease(float a,float b){return smoothstep(a,b,i);}
 void main(){
  vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*px+vec2(-34.,-24.);
  vec2 c=p-vec2(x,277.);
- float knob=box(c,vec2(205.,249.),198.),track=box(p-vec2(458.,276.5),vec2(365.,135.5),135.5);
+ float G=clamp(g,0.,1.);vec2 area=mix(vec2(119.),vec2(205.,249.),g);
+ float knob=box(c,area,min(mix(119.,198.,g),min(area.x,area.y))),track=box(p-vec2(458.,276.5),vec2(365.,135.5),135.5);
  float gold=ease(8.,10.5)*(1.-ease(17.,19.));
  vec3 glass=mix(vec3(.585,.575,.615),vec3(.125,.125,.142),d),edge=mix(vec3(1.),vec3(.36,.36,.43),d);
  // Track, with light caught along its edge.
@@ -25,7 +27,7 @@ void main(){
  float halo=(1.-d)*.42*exp(-max(track,0.)/13.)*(1.-a);
  col=mix(col,vec3(1.),halo/(halo+a+.0001)*(1.-a));a=max(a,halo);
  // The lens throws a soft shadow.
- float shade=exp(-max(box(c-vec2(6.,26.),vec2(196.,236.),190.),0.)/30.)*mix(.3,.5,d);
+ float shade=exp(-max(box(c-vec2(6.,26.)*G,area-vec2(9.,13.)*G,min(area.x,area.y)-13.),0.)/mix(12.,30.,G))*mix(.3,.5,d)*mix(.45,1.,G);
  float over=shade*(1.-fill(knob));col=mix(col,col*.55,over*a);col=mix(vec3(0.),col,a/(a+over*(1.-a)+.0001));a=a+over*(1.-a);
  // Inside the lens the track bends out to meet the rim, leaving clear glass above and below it.
  float k=fill(knob);
@@ -39,10 +41,11 @@ void main(){
   vec3 low=mix(mix(vec3(.71,.69,.71),bg,.25),mix(vec3(.105,.098,.1),bg,.2),d);
   vec3 through=mix(lit,low,smoothstep(-215.,225.,c.y));
   through+=(1.-d)*.3*exp(-dot((c-vec2(-10.,-212.))/vec2(62.,16.),(c-vec2(-10.,-212.))/vec2(62.,16.)));
-  vec3 lens=mix(body,through,fill(clear));
+  body=mix(mix(vec3(.685,.675,.715),vec3(.235,.235,.265),d),body,G);
+  vec3 lens=mix(body,through,fill(clear)*G);
   vec3 bend=mix(vec3(.97,.97,1.),vec3(.40,.39,.50),d);
-  lens=mix(lens,bend,line(clear,3.)*mix(.85,.62,d));
-  lens=mix(lens,bend,smoothstep(26.,0.,abs(clear-6.))*smoothstep(-46.,-4.,knob)*.28);
+  lens=mix(lens,bend,line(clear,3.)*mix(.85,.62,d)*G);
+  lens=mix(lens,bend,smoothstep(26.,0.,abs(clear-6.))*smoothstep(-46.,-4.,knob)*.28*G);
   vec2 s=c;float R=mix(34.,58.,ease(2.6,6.)),q=length(s);
   // Warm light spills from the ring onto the glass.
   lens+=gold*vec3(.30,.19,.09)*exp(-q/88.);
@@ -70,16 +73,16 @@ void main(){
   vec2 g1=vec2(g.x*.8-g.y*.6,g.x*.6+g.y*.8);
   lens+=flash*(vec3(1.,.96,.88)*2.3*exp(-length(g)/9.)+vec3(1.,.8,.5)*(1.1*exp(-abs(g1.y)/2.2-abs(g1.x)/42.)+.6*exp(-abs(g1.x)/2.2-abs(g1.y)/30.)));
   // Rim of the lens, brighter where the light falls.
-  float rim=line(knob+2.,3.);vec2 n=normalize(c/vec2(205.,249.));
+  float rim=line(knob+2.,3.);vec2 n=normalize(c/area+vec2(.0001));
   vec3 rimColor=mix(vec3(1.),mix(vec3(.38,.37,.40),vec3(.62,.60,.60),smoothstep(.1,-1.,n.y)),d);
-  lens=mix(lens,rimColor,rim*mix(.95,.85,d));
+  lens=mix(lens,rimColor,rim*mix(.95,.85,d)*mix(.35,1.,G));
   lens+=gold*vec3(1.,.72,.38)*rim*1.1*smoothstep(.35,.95,dot(n,vec2(.6,.8)));
-  lens+=mix(.10,.05,d)*smoothstep(-26.,0.,knob);
+  lens+=mix(.10,.05,d)*smoothstep(-26.,0.,knob)*G;
   col=mix(col,lens,k);a=max(a,k);
  }
  gl_FragColor=vec4(clamp(col,0.,1.)*a,a);
 }`;
- let host,canvas,gl,at={},light,dark,step=0,frame=0,failed=false,shade,apply;
+ let host,canvas,gl,at={},light,dark,step=0,frame=0,failed=false,shade,apply,moving=false,shown=false,pressed=false,glass=0,speed=0,before=0;
  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
  function compile(){
@@ -89,7 +92,7 @@ void main(){
   gl.bindAttribLocation(program,0,'a');gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn('Theme switch drawing unavailable:',gl.getProgramInfoLog(program));return false;}
   gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  for(const n of ['size','x','i','d','px','bg'])at[n]=gl.getUniformLocation(program,n);
+  for(const n of ['size','x','i','d','px','bg','g'])at[n]=gl.getUniformLocation(program,n);
   return true;
  }
  function setup(){
@@ -105,6 +108,8 @@ void main(){
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
   canvas.addEventListener('webglcontextrestored',()=>{if(compile())draw()});
   addEventListener('resize',draw);
+  host.addEventListener('pointerdown',e=>{if(e.button||still())return;pressed=true;start()});
+  for(const name of ['pointerup','pointercancel','blur'])addEventListener(name,()=>{if(pressed){pressed=false;start()}});
   return true;
  }
  // Page colour behind the glass. It has to be a plain colour, because the page itself is never copied.
@@ -115,33 +120,41 @@ void main(){
   const ratio=clamp(devicePixelRatio||1,2,3),W=Math.round(w*ratio),H=Math.round(h*ratio);
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const n=Math.min(last-1,Math.floor(step)),place=path[n]+(path[n+1]-path[n])*(step-n),d=smooth(1,8,step);
-  gl.viewport(0,0,W,H);gl.uniform2f(at.size,W,H);gl.uniform1f(at.x,228+459*place);gl.uniform1f(at.i,step);gl.uniform1f(at.d,d);gl.uniform1f(at.px,984/W);gl.uniform3fv(at.bg,page());
+  gl.viewport(0,0,W,H);gl.uniform2f(at.size,W,H);gl.uniform1f(at.x,228+459*place);gl.uniform1f(at.i,step);gl.uniform1f(at.d,d);gl.uniform1f(at.px,984/W);gl.uniform3fv(at.bg,page());gl.uniform1f(at.g,glass);
   gl.drawArrays(gl.TRIANGLES,0,3);
   light.style.opacity=1-smooth(1.5,5,step);dark.style.opacity=smooth(19,22.5,step);
   if(shade)shade.style.opacity=step<swap?.94*smooth(2,swap-1,step):.94*(1-smooth(swap,swap+4,step));
  }
  function settle(){
-  cancelAnimationFrame(frame);frame=0;host?.classList.remove('eclipse-moving');shade?.remove();shade=null;
+  moving=false;host.classList.remove('eclipse-moving');shade?.remove();shade=null;
   const done=apply;apply=null;done?.();
  }
+ // One loop for both parts: the glass swelling under a finger, and the eclipse itself.
+ function tick(now){
+  const time=clamp((now-before)/1000,0,.05),on=state.theme==='dark';before=now;frame=0;
+  const want=pressed||moving?1:0;
+  for(let n=0;n<4;n++){speed+=((want-glass)*300-speed*27)*time/4;glass+=speed*time/4;}
+  if(Math.abs(want-glass)<.004&&Math.abs(speed)<.05){glass=want;speed=0;}
+  if(moving){
+   step=clamp(step+(on?1:-1)*time*1000*last/duration,0,last);
+   const next=step>=swap;if(next!==shown&&next===on){shown=next;apply?.()}
+   if(step===(on?last:0))settle();
+  }
+  host.classList.toggle('eclipse-glass',glass>.02);draw();
+  if(moving||pressed||glass!==0||speed!==0)wake();
+ }
+ function wake(){if(!frame){frame=requestAnimationFrame(tick)}}
+ function start(){if(!frame)before=performance.now();wake()}
  // Match the theme without moving, unless it is already on its way there.
- function sync(on){if(!setup())return false;if(!frame){step=on?last:0;draw()}return true}
+ function sync(on){if(!setup())return false;if(!moving){step=on?last:0;draw()}return true}
  // The page dims with the sun, changes at totality, and comes back up. Tapping again turns it around from where it is.
  function play(update){
   if(!setup()||still()||!host.getClientRects().length)return false;
-  cancelAnimationFrame(frame);apply=update;
+  apply=update;
   if(!shade){shade=document.createElement('div');shade.className='eclipse-shade';shade.setAttribute('aria-hidden','true');document.body.append(shade);}
-  host.classList.add('eclipse-moving');
-  let before=performance.now(),shown=document.body.classList.contains('dark');
-  const tick=now=>{
-   const on=state.theme==='dark';
-   step=clamp(step+(on?1:-1)*Math.min(now-before,50)*last/duration,0,last);before=now;
-   const want=step>=swap;if(want!==shown&&want===on){shown=want;update()}
-   draw();
-   if(step===(on?last:0))settle();else frame=requestAnimationFrame(tick);
-  };
-  host.setAttribute('aria-checked',String(state.theme==='dark'));
-  frame=requestAnimationFrame(tick);return true;
+  if(!moving){moving=true;shown=document.body.classList.contains('dark');}
+  host.classList.add('eclipse-moving');host.setAttribute('aria-checked',String(state.theme==='dark'));
+  start();return true;
  }
- return {play,sync,pose(n){if(setup()){step=n;draw()}}};
+ return {play,sync,pose(n,g=1){if(setup()){step=n;glass=g;draw()}}};
 })();

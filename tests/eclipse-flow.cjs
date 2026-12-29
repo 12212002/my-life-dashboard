@@ -11,11 +11,20 @@ async function run(browser,name,width,options={}){
  const click=()=>page.evaluate(()=>$('theme').click()),until=dark=>page.waitForFunction(d=>document.body.classList.contains('dark')===d&&!document.querySelector('.eclipse-shade,.ml-wipe'),dark,{timeout:15000});
  assert.equal((await look()).glass,!options.plain,'glass or the plain switch');
  assert.equal(await page.getByRole('switch',{name:'Dark mode'}).count(),1);
+ // Plain at rest; glass only under a finger, and holding or sliding off does not change the theme.
+ if(!options.plain){
+  const glass=()=>page.evaluate(()=>$('theme').classList.contains('eclipse-glass')),b=await page.locator('#theme').boundingBox();
+  assert.equal(await glass(),false,'plain at rest');await page.mouse.move(b.x+30,b.y+20);assert.equal(await glass(),false,'hover alone does nothing');
+  await page.mouse.down();await page.waitForTimeout(350);assert.equal(await glass(),!options.still,'glass while held');
+  await page.mouse.move(b.x-120,b.y+200);await page.mouse.up();await page.waitForFunction(()=>!$('theme').classList.contains('eclipse-glass'));
+  assert.equal((await look()).dark,false);assert.equal((await look()).saves,0);
+ }
  await click();
  if(options.still)assert.equal((await look()).dark,true,'no motion: changes at once');
  else if(!options.plain){const x=await look();assert.equal(x.dark,false,'changes at totality, not on tap');assert.equal(x.shade,1);assert.equal(x.checked,'true','says so straight away');}
  await until(true);assert.deepEqual(await look(),{dark:true,checked:'true',shade:0,glass:!options.plain,saves:1});
  await page.evaluate(()=>render());assert.equal((await look()).dark,true,'redraw keeps it');
+ if(!options.plain)await page.waitForFunction(()=>!$('theme').classList.contains('eclipse-glass'));
  // Tapping again partway turns it around.
  await click();await page.waitForTimeout(250);await click();await until(true);assert.equal((await look()).checked,'true');
  // From the keyboard, and back to light.
