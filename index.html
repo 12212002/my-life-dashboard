@@ -879,19 +879,6 @@ body.dark .google-details-description a{color:#9abaff}
 @media(max-width:480px){.google-details-panel{padding:16px;border-radius:20px}.google-details-row{grid-template-columns:22px minmax(0,1fr);gap:12px}.google-details-content h2{font-size:20px}}
 
 
-.scenario-chart{display:block;width:100%;height:auto;max-height:390px;min-width:0;margin:12px 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.scenario-chart *{user-select:none;-webkit-user-select:none}.scenario-chart.fc-dragging{cursor:grabbing!important}.fc-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}.fc-controls label{display:flex;align-items:center;gap:6px;margin:0}.fc-controls input[type=checkbox]{width:auto}.fc-reliability{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}.fc-reliability p{margin:4px 0 0}.fc-selected{min-width:0}.fc-selected .forecast-stat strong{overflow-wrap:anywhere}@media(max-width:480px){.fc-controls{gap:8px}.fc-selected .forecast-stat small{font-size:10px}.fc-selected .forecast-stat strong{font-size:12px}}
-.forecast-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-.forecast-stat{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:5px;overflow-wrap:anywhere}
-.forecast-stat strong{font-size:clamp(13px,2.1vw,22px);font-variant-numeric:tabular-nums}
-.forecast-horizons,.forecast-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.forecast-horizons button{flex:1;min-width:44px;padding:8px}
-.forecast-legend{justify-content:center;font-size:13px}
-.forecast-legend span{display:flex;align-items:center;gap:5px}
-.forecast-legend i{display:inline-block;width:16px;height:3px;border-radius:3px}
-.forecast-explore,.forecast-settings{border:1px solid var(--line);padding:12px;border-radius:12px;margin:16px 0}
-.forecast-settings summary{cursor:pointer;font-weight:600}
-.forecast-settings form{margin-top:12px}
-@media(max-width:480px){.forecast-stat{padding:8px}.forecast-stat strong{font-size:12px}.forecast-stat small{font-size:11px}.forecast-horizons{gap:4px}.forecast-horizons button{padding:7px 5px}}
 
 .event-search-table tbody tr{cursor:pointer}.event-search-table tbody tr:hover,.event-search-table tbody tr:focus-within{background:var(--bg)}.event-search-table button.event-search-link{background:transparent;color:var(--text);border:0;padding:0;margin:0;text-align:left;font:inherit;white-space:normal}.event-search-table button.event-search-link:hover{text-decoration:underline}
 /* Dashboard user guide */
@@ -1178,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.25.0"><link rel="stylesheet" href="quick-add.css?v=1.25.0"><link rel="stylesheet" href="motion.css?v=1.25.0"><link rel="stylesheet" href="eclipse.css?v=1.25.0">
+</style><link rel="stylesheet" href="forecast.css?v=1.26.0"><link rel="stylesheet" href="todo.css?v=1.26.0"><link rel="stylesheet" href="quick-add.css?v=1.26.0"><link rel="stylesheet" href="motion.css?v=1.26.0"><link rel="stylesheet" href="eclipse.css?v=1.26.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1638,7 +1625,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.25.0"><link rel="stylesheet" href="university.css?v=1.25.0"><link rel="stylesheet" href="mobile.css?v=1.25.0"><link rel="stylesheet" href="colour-themes.css?v=1.25.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.26.0"><link rel="stylesheet" href="university.css?v=1.26.0"><link rel="stylesheet" href="mobile.css?v=1.26.0"><link rel="stylesheet" href="colour-themes.css?v=1.26.0">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1843,7 +1830,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.25.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.26.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2530,9 +2517,6 @@ function latePanel(late){
   ${late.length>1?`<button type="button" class="bank-link" data-late="all:in">Yes, all ${late.length} were included</button>`:''}</section>`;
 }
 
-function netBalanceLabel(accounts){
-  return accounts?'Cash after Mastercard'+(accounts.missing?' (incomplete)':''):'Estimated balance';
-}
 // Keep the original account keys in transactions, snapshots, and form values.
 const bankDefaults={'Chequing':'Savings','Budget account':'Budget account'};
 function bankNames(input){
@@ -2704,6 +2688,8 @@ function validateFinanceBackup(data){
   const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
   if(data.lateAnswers!=null&&!(plain(data.lateAnswers)&&Object.values(data.lateAnswers).every(row=>plain(row)&&Object.entries(row).every(([k,a])=>
     financeAccounts.includes(k)&&plain(a)&&typeof a.counted==='boolean'&&(a.by===undefined||typeof a.by==='string')))))throw Error('Invalid balance answers.');
+  if(data.forecastPlan!=null&&!plain(data.forecastPlan))throw Error('Invalid forecast plans.');
+  if(data.forecastLog!=null&&(!Array.isArray(data.forecastLog)||data.forecastLog.length>400))throw Error('Invalid forecast history.');
   for(const a of data.transactions){
     if(!financeDateValid(a.date)||a.end&&(!financeDateValid(a.end)||a.end<a.date)||
        !Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||
@@ -3295,10 +3281,9 @@ function finance(){
  const nav=`<div class="bank-nav"><div role="group" aria-label="Finance view">${['tracking','forecast'].map(v=>`<button type="button" data-bank-view="${v}" aria-pressed="${financeView===v}">${v==='tracking'?'Tracking':'Forecast'}</button>`).join('')}</div>
   ${tracking?`<button class="bank-add" type="button" data-add-tx="Expense">${bankIcon('plus')}Add transaction</button>`:''}</div>`;
  if(!tracking){
-   const projection=buildCashForecast();
-   return nav+metric('Month-end forecast'+(projection.accounts?.missing?' (incomplete)':''),money(projection.rows[0].Average.balance))+forecastPanel(projection);
+   return nav+(typeof MyLifeForecast==='undefined'?'':MyLifeForecast.view());
  }
- return nav+`<div id="financeSummary">${financeSummary()}</div>
+ return nav+`<div id="lowCash"></div><div id="financeSummary">${financeSummary()}</div>
    <div class="bank-body">${transactionRegisterCard()}<div id="bankAside">${bankMonth()}${bankUpcoming()}</div></div>
    <details id="bankReports" class="card" ${financeReportsOpen?'open':''}><summary>Monthly details</summary>${bankReports()}</details>
    ${transactionFormCard(current('transactions'))}`;
@@ -3310,8 +3295,6 @@ function bankReports(){
   return `${card('Select month',`<div class="formgrid">${field('Select month','financeMonth',month,'month')}</div>`)}${upcomingPaymentsCard(month)}${monthlyBreakdownCard()}${card('Budget recommendation',`<p class="muted">Based on the selected month's entered income and expenses. Adjust your savings target in Settings.</p>${table(['Category','Recommended','Planned'],[['Essentials',money(essential),money(essential)],['Discretionary spending',money(allowed),money(discretionary)],['Savings ('+state.budget+'%)',money(target),money(net)]])}<p>${budgetIncome<=0?'Add income to receive a meaningful budget recommendation.':essential+target>budgetIncome?'Your essential expenses and savings target exceed income. Consider reducing obligations or adjusting your savings target.':discretionary>allowed?'Reduce discretionary spending by '+money(discretionary-allowed)+' to reach your savings target.':'Your entered spending fits your savings target. You have '+money(allowed-discretionary)+' of additional discretionary room.'}</p>`)}`
 }
 const forecastCases=['Best','Average','Worst'];
-const forecastLabel=k=>({Best:'Higher Income',Average:'Expected Forecast',Worst:'Lower Income'}[k]||k);
-const forecastColors={Best:'#16a34a',Average:'#3b82f6',Worst:'#ef4444'};
 // Forecasts are read-only: known occurrences take precedence over inferred cash flows.
 function fcMean(v){return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;}
 function fcWeighted(v,decay){let w=0,t=0;v.forEach((x,i)=>{const z=decay**(v.length-1-i);w+=z;t+=x*z;});return w?t/w:0;}
@@ -3355,12 +3338,6 @@ function fcEvidence(past,day){
  let supported=0,contiguous=true;const metrics=[];for(const h of [7,30,90,180,365,730,1825,3650]){const errors=[],vol=[],step=Math.max(7,h),max=length-h;for(let i=Math.max(30,h,max-step*15);i<=max;i+=step){const n=Math.min(i,Math.max(30,h)),m=Math.min(i,30),pred=((a[i]-a[i-n])/n+(a[i]-a[i-m])/m)*h/2;errors.push(a[i+h]-a[i]-pred);vol.push(b[i+h]-b[i]);}const count=errors.length,mae=count?fcMean(errors.map(Math.abs)):null,scale=fcMean(vol),ratio=scale>0&&mae!==null?mae/scale:null;let status=count<4||ratio===null?'Insufficient evidence':ratio<=.12&&count>=6?'High':ratio<=.25?'Moderate':'Low';if(duplicates||gaps){if(status==='High')status='Moderate';else if(status==='Moderate')status='Low';}if(contiguous&&['High','Moderate'].includes(status))supported=h;else contiguous=false;metrics.push({h,count,mae,ratio,status,errors});}
  return {supported,metrics,span,warnings,duplicates,refunds,gaps};
 }
-function fcRange(e,i){if(!i)return {low:0,high:0};if(i>e.supported)return null;const m=e.metrics.find(x=>x.h>=i&&x.count>=6&&['High','Moderate'].includes(x.status)&&x.errors.length>=6&&x.errors.every(Number.isFinite));if(!m)return null;const f=Math.sqrt(i/m.h);return {low:Math.min(0,fcQuantile(m.errors,.1)*f),high:Math.max(0,fcQuantile(m.errors,.9)*f)};}
-function fcRangeSeries(e,daily,plot,trend){
- const points=[];for(let i=0;i<daily.length;i++){const z=daily[i],b=fcRange(e,i);if(!b)break;const center=trend?fcTrendPoint(plot,z.date).Average:z.Average;points.push({date:z.date,low:center+b.low,high:center+b.high});}
- const available=points.length>1&&points.some(z=>z.high-z.low>.005);
- return {available,points:available?points:[],reason:available?'':points.length>1?'Historical benchmark errors do not establish a measurable range.':'Not enough reliable historical test windows to estimate a range (at least six are required).'};
-}
 const fcGap=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
 const fcIdentity=t=>{const title=String(t.title||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');if(t.type==='Income'&&t.category==='Paycheck'){const n=title.replace(/\bpay[\s-]?cheque\b/g,'paycheck').replace(/\bpay[\s-]?check\b/g,'paycheck').replace(/\bpayroll\b/g,'paycheck');return /^(?:paycheck|salary|wages|pay|)$/.test(n)?'paycheck':n.replace(/^paycheck\s*[:–—-]?\s*/,'').replace(/\s*[:–—-]?\s*paycheck$/,'').trim()||'paycheck';}return title;};
 const fcOneOffExpense=t=>/\b(windshield wipers?|one[- ]time|replacement|repair|installation|setup fee)\b/i.test(t.title||'');
@@ -3372,8 +3349,9 @@ function fcPayGroups(groups,isPay,day,warnings){const all=[...groups.values()].f
 function fcCadence(rows){const dates=[...new Set(rows.map(t=>t.date))].sort();if(dates.length<3)return null;const recent=dates.slice(-9),gaps=recent.slice(1).map((d,i)=>fcGap(recent[i],d));const c=[['Weekly',7,2],['Biweekly',14,3],['Monthly',30.44,4],['Yearly',365.25,8]].map(([repeat,days,tol])=>({repeat,days,ratio:gaps.filter(g=>Math.abs(g-days)<=tol).length/gaps.length}));const dom=recent.map(d=>Number(d.slice(-2))),early=dom.filter(d=>d<=15),late=dom.filter(d=>d>15);if(recent.length>=5&&early.length>=2&&late.length>=2&&dom.slice(1).every((v,i)=>(v<=15)!==(dom[i]<=15))&&Math.max(...early)-Math.min(...early)<=2&&Math.max(...late)-Math.min(...late)<=3&&gaps.every(g=>g>=10&&g<=20))c.push({repeat:'Semimonthly',days:15.2,ratio:1,anchors:[Math.round(fcQuantile(early,.5)),Math.round(fcQuantile(late,.5))],monthEnd:recent.filter(d=>Number(d.slice(-2))>15).every(d=>fcGap(d,monthEnd(d.slice(0,7)))<=2)});c.sort((a,b)=>b.ratio-a.ratio||(a.repeat==='Semimonthly'?-1:b.repeat==='Semimonthly'?1:0));return c[0].ratio>=.67?c[0]:null;}
 function fcAdvance(date,repeat,i){return repeat==='Monthly'?addMonths(date,i):repeat==='Yearly'?addMonths(date,i*12):shiftDay(date,i*(repeat==='Weekly'?7:14));}
 function fcDateRange(anchor,repeat,day,end,cadence){const out=[];if(repeat==='Semimonthly'){for(let m=day.slice(0,7)+'-01';m<=end;m=addMonths(m,1)){const last=monthEnd(m.slice(0,7)),limit=Number(last.slice(-2));for(const [i,v] of cadence.anchors.entries()){const d=m.slice(0,7)+'-'+String(i===1&&cadence.monthEnd?limit:Math.min(v,limit)).padStart(2,'0');if(d>day&&d>=anchor&&d<=end)out.push(d);}}return out;}for(let i=0;i<20000;i++){const d=fcAdvance(anchor,repeat,i);if(d>end)break;if(d>day)out.push(d);}return out;}
-function buildCashForecast(){
- const day=today(),month=day.slice(0,7),first=month+'-01',horizon=[3,6,12,24,60,120].includes(Number(state.projection))?Number(state.projection):12;
+// The earlier forecast. It still runs so the Forecast tab can compare it with the new engine.
+function buildCashForecast(day=today()){
+ const month=day.slice(0,7),first=month+'-01',horizon=[3,6,12,24,60,120].includes(Number(state.projection))?Number(state.projection):12;
  const end=monthEnd(addMonths(first,horizon).slice(0,7)),register=registerOccurrences(end),entries=reportingRows(register),past=entries.filter(t=>t.date<=day),future=entries.filter(t=>t.date>day);
  const isPay=t=>t.type==='Income'&&t.category==='Paycheck',isVariable=t=>transactionCategoryMatches(t,'Variable Expenses'),isFixed=t=>transactionCategoryMatches(t,'Fixed Expenses');
  const checks=past.filter(t=>isPay(t)&&t.repeat==='Once'&&!fcRefund(t)&&!fcExceptional(t)&&Number(t.amount)>0).sort((a,b)=>a.date.localeCompare(b.date)),n=checks.length;
@@ -3445,59 +3423,6 @@ function fcDaily(p){
  }
  return out;
 }
-function fcZero(points,k){if(points[0][k]<=0)return {date:points[0].date,index:0,already:true,value:points[0][k]};for(let i=1;i<points.length;i++)if(points[i][k]<=0&&points[i-1][k]>0)return {date:points[i].date,index:i,already:false,value:points[i][k]};return null;}
-// Find the first zero crossing of the actual displayed polyline, independently of the daily cash-flow warning.
-function fcPlotZero(points,k){
- if(!points.length||points[0][k]<=0)return null;
- for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(a[k]>0&&b[k]<=0){const fraction=a[k]/(a[k]-b[k]);return {from:a.date,to:b.date,fraction,offset:fcGap(a.date,b.date)*fraction};}}
- return null;
-}
-function fcDateLabel(date){return dateObj(date).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});}
-function fcHorizonName(h){return ({180:'6 months',365:'1 year',730:'2 years',1825:'5 years',3650:'10 years'}[h]||h+' days');}
-// Interpolate the exact plotted trend segments; daily cash-flow calculations remain unchanged.
-function fcTrendPoint(plot,date){
- if(date<=plot[0].date)return {...plot[0],date};
- if(date>=plot.at(-1).date)return {...plot.at(-1),date};
- let lo=0,hi=plot.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(plot[mid].date<=date)lo=mid;else hi=mid;}
- const a=plot[lo],b=plot[hi],f=fcGap(a.date,date)/fcGap(a.date,b.date);
- return {date,...Object.fromEntries(forecastCases.map(k=>[k,a[k]+(b[k]-a[k])*f]))};
-}
-function forecastChart(p){
- const W=760,H=280,L=68,R=20,T=20,B=32,daily=fcDaily(p),history=p.history.map(a=>({date:monthEnd(a.label),b:a.b})),start=history[0]?.date||p.day,end=daily.at(-1).date,span=Math.max(1,fcGap(start,end)),X=d=>L+fcGap(start,d)*(W-L-R)/span;
- const supportedScenarios=daily.some(z=>Math.abs(z.Best-z.Worst)>.005),active=state.forecastShowScenarios===false||!supportedScenarios?['Average']:forecastCases,trend=state.forecastView!=='Daily',supported=Math.min(p.evidence.supported,daily.length-1),boundary=daily[supported].date,plot=trend?daily.filter((z,i)=>i===0||z.date===monthEnd(z.date.slice(0,7))||i===supported):daily;
- const range=fcRangeSeries(p.evidence,daily,plot,trend),rangeOn=range.available&&state.forecastShowRange===true,bands=rangeOn?range.points:[];
- const values=[0,...history.map(a=>a.b),...daily.flatMap(r=>active.map(k=>r[k])),...bands.flatMap(z=>[z.low,z.high])];let lo=Math.min(...values),hi=Math.max(...values),raw=(hi-lo||100)/4,pow=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(x=>x*pow).find(x=>x>=raw)||pow*10;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi===lo)hi=lo+step;const Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
- const line=(pts,color,dash=false,width=2)=>'<polyline points="'+pts.map(a=>X(a.date).toFixed(2)+','+Y(a.v).toFixed(2)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" '+(dash?'stroke-dasharray="5 4" ':'')+'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
- const axis=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0,notation:Math.abs(v)>=10000?'compact':'standard'}).format(v);
- let grids='';for(let v=lo;v<=hi+step*.0001;v+=step){const y=Y(v);grids+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y+4)+'" text-anchor="end" fill="var(--muted)" font-size="12">'+esc(axis(v))+'</text>';}
- const labels=[{date:p.day,label:'Today'},...p.rows.filter((r,i)=>i===p.rows.length-1||i>0&&i%Math.max(1,Math.ceil(p.rows.length/4))===0).map(r=>({date:monthEnd(r.m),label:dateObj(r.m+'-01').toLocaleDateString('en-CA',{month:'short',year:'2-digit'})}))];
- const labelHTML=labels.map((z,i)=>'<text x="'+X(z.date)+'" y="'+(H-9)+'" fill="var(--muted)" font-size="12" text-anchor="'+(i===labels.length-1?'end':'middle')+'">'+esc(z.label)+'</text>').join('');
- const zeros=Object.fromEntries(forecastCases.map(k=>[k,fcZero(daily,k)])),markers=active.map(k=>{const z=fcPlotZero(plot,k);if(!z)return '';const x=X(z.from)+(X(z.to)-X(z.from))*z.fraction;const date=shiftDay(z.from,Math.ceil(z.offset-1e-9));return '<circle cx="'+x.toFixed(4)+'" cy="'+Y(0)+'" r="4.5" fill="none" stroke="'+forecastColors[k]+'" stroke-width="2"><title>'+esc(forecastLabel(k)+(trend?' trend reaches zero approximately ':' plotted daily balance crosses zero around ')+fcDateLabel(date))+'</title></circle>';}).join('');
- let index=daily.findIndex(z=>z.date===forecastSelectedDate);if(index<0)index=daily.length-1;const displayed=daily.map(z=>trend?fcTrendPoint(plot,z.date):z);forecastGraphModel={daily,displayed,trend,X,Y,L,R,W,T,B,H,start,span};
- const selected=displayed[index],dots=active.map(k=>'<circle data-fc-dot="'+k+'" cx="'+X(selected.date)+'" cy="'+Y(selected[k])+'" r="3.5" fill="'+forecastColors[k]+'"/>').join('');
- const curves=active.map(k=>line(plot.filter(z=>z.date<=boundary).map(z=>({date:z.date,v:z[k]})),forecastColors[k],false,k==='Average'?2.5:1.5)+line(plot.filter(z=>z.date>=boundary).map(z=>({date:z.date,v:z[k]})),forecastColors[k],true,k==='Average'?2.5:1.5)).join('');
- const band=bands.length>1?'<polygon points="'+[...bands.map(z=>X(z.date)+','+Y(z.high)),...bands.slice().reverse().map(z=>X(z.date)+','+Y(z.low))].join(' ')+'" fill="#3b82f6" fill-opacity=".20" stroke="#3b82f6" stroke-opacity=".45" stroke-width=".8" vector-effect="non-scaling-stroke"/>':'';
- return '<div class="fc-reliability"><strong>'+(p.evidence.supported?'Supported forecast: up to '+fcHorizonName(p.evidence.supported):'Reliable horizon not yet established')+'</strong><p class="muted">Based on historical net cash-flow benchmark tests; not a guarantee.</p></div><div class="fc-controls"><label>Chart view<select id="fcView"><option value="Trend" '+(trend?'selected':'')+'>Trend</option><option value="Daily" '+(!trend?'selected':'')+'>Daily</option></select></label><span class="muted" style="font-size:12px">'+(trend?'Monthly direction · smoothed between closing balances':'Day-by-day cash flow · estimated payment timing')+'</span><label><input type="checkbox" id="fcScenarios" '+(active.length>1?'checked':'')+(!supportedScenarios?' disabled':'')+'> Income scenarios</label><label><input type="checkbox" id="fcRange" '+(state.forecastShowRange===true?'checked':'')+'> Estimated range</label></div>'+(!range.available?'<p class="muted" role="status" style="margin:4px 0 12px">Estimated range unavailable: '+esc(range.reason)+' Income scenarios remain separate. '+(state.forecastShowRange===true?'Range enabled: it will appear automatically when supported by your records.':'Range disabled: check the box to show it automatically when supported by your records.')+'</p>':rangeOn?'<p class="muted" style="margin:4px 0 12px">Estimated range shown through '+esc(fcDateLabel(bands.at(-1).date))+'. Based on historical net cash-flow benchmark errors, not a calibrated probability interval.</p>':'')+'<div class="fc-selected"><p class="muted" id="fcSelectedDate">'+(trend?'Trend estimate on ':'Projected daily balance on ')+esc(fcDateLabel(selected.date))+'</p><div class="forecast-stats" style="grid-template-columns:repeat('+active.length+',minmax(0,1fr))">'+active.map(k=>'<div class="forecast-stat"><small>'+forecastLabel(k)+'</small><strong data-fc-value="'+k+'" style="color:'+forecastColors[k]+'">'+money(selected[k])+'</strong></div>').join('')+'</div></div><svg id="fcInteractiveChart" class="scenario-chart" style="touch-action:pan-y;cursor:crosshair" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cash flow projections; drag or use the date slider">'+grids+'<rect x="'+X(boundary)+'" y="'+T+'" width="'+Math.max(0,W-R-X(boundary))+'" height="'+(H-T-B)+'" fill="var(--muted)" opacity=".055"/>'+band+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"/>'+line([...history,{date:p.day,b:p.now}].map(a=>({date:a.date,v:a.b})),'var(--text)')+curves+markers+'<circle cx="'+X(p.day)+'" cy="'+Y(p.now)+'" r="4" fill="var(--text)"/><line id="fcCursor" x1="'+X(selected.date)+'" x2="'+X(selected.date)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--text)" stroke-dasharray="3 3" pointer-events="none"/>'+dots+labelHTML+'</svg><div class="forecast-legend"><span><i style="background:var(--text)"></i>Actual</span>'+active.map(k=>'<span><i style="background:'+forecastColors[k]+'"></i>'+forecastLabel(k)+'</span>').join('')+'<span>Dashed: greater uncertainty</span>'+(band?'<span>Shaded blue: historical-error range</span>':'')+'</div><label>'+ (trend?'Explore trend estimate':'Explore daily balance')+'<input id="fcDateSlider" type="range" min="0" max="'+(daily.length-1)+'" step="1" value="'+index+'" style="width:100%"></label><label>Jump to date<input id="fcJumpDate" type="date" min="'+p.day+'" max="'+end+'" value="'+selected.date+'"></label><p class="muted">'+(trend?'Trend connects month-end balances; selected values between those points are interpolated estimates, not daily cash balances. Circles mark where the displayed trend crosses zero; the daily zero-balance dates below may be earlier. ':'Daily view includes dated payments and estimated spending timing; selected values are projected daily closing balances. Circles mark plotted zero crossings; the table reports the first non-positive daily closing date. ')+'Drag the graph or slider.'+'</p><details class="forecast-settings"><summary>Daily zero-balance dates</summary>'+table(['Scenario','First daily closing balance at or below $0'],active.map(k=>[forecastLabel(k),zeros[k]?(zeros[k].already?'Already at or below $0 today':esc(fcDateLabel(zeros[k].date))+' · '+money(zeros[k].value)):'Not reached within forecast']))+'</details><details class="forecast-settings"><summary>Forecast reliability by horizon</summary>'+table(['Horizon','Evidence','Test windows','Mean absolute error'],p.evidence.metrics.map(m=>[fcHorizonName(m.h),m.status,String(m.count),m.mae===null?'—':money(m.mae)]))+'<p class="muted">Historical net cash-flow benchmark with non-overlapping test windows. Data completeness and future changes are uncertain.</p></details>'+(forecastCases.every(k=>daily.every(z=>Math.abs(z[k]-z.Average)<.005))?'<p class="muted">Income scenarios overlap when estimated income has no supported variation.</p>':'');
-}
-function bindForecastGraph(){
- const chart=$('fcInteractiveChart'),slider=$('fcDateSlider'),g=forecastGraphModel;if(!chart||!slider||!g)return;
- function select(index){index=Math.max(0,Math.min(g.daily.length-1,Math.round(index)));const z=g.displayed[index];forecastSelectedDate=z.date;slider.value=String(index);if($('fcJumpDate'))$('fcJumpDate').value=z.date;$('fcSelectedDate').textContent=(g.trend?'Trend estimate on ':'Projected daily balance on ')+fcDateLabel(z.date);const x=g.X(z.date),cursor=$('fcCursor');cursor.setAttribute('x1',x);cursor.setAttribute('x2',x);for(const k of forecastCases){const value=document.querySelector('[data-fc-value="'+k+'"]'),dot=chart.querySelector('[data-fc-dot="'+k+'"]');if(value)value.textContent=money(z[k]);if(dot){dot.setAttribute('cx',x);dot.setAttribute('cy',g.Y(z[k]));}}}
- function fromPointer(e){const matrix=chart.getScreenCTM();if(!matrix)return;const p=chart.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const x=p.matrixTransform(matrix.inverse()).x;const offset=Math.round((x-g.L)*g.span/(g.W-g.L-g.R));select(offset-fcGap(g.start,g.daily[0].date));}
- let drag=null;slider.oninput=()=>select(Number(slider.value));if($('fcJumpDate'))$('fcJumpDate').onchange=e=>{const i=fcGap(g.daily[0].date,e.target.value);if(Number.isFinite(i))select(i);};for(const [id,key,read] of [['fcView','forecastView',e=>e.target.value],['fcScenarios','forecastShowScenarios',e=>e.target.checked],['fcRange','forecastShowRange',e=>e.target.checked]])if($(id))$(id).onchange=e=>{state[key]=read(e);save();render();};chart.addEventListener('selectstart',e=>e.preventDefault());chart.addEventListener('dragstart',e=>e.preventDefault());chart.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;if(e.pointerType==='mouse')e.preventDefault();window.getSelection()?.removeAllRanges();drag=e.pointerId;chart.classList.add('fc-dragging');chart.setPointerCapture(e.pointerId);fromPointer(e);});chart.addEventListener('pointermove',e=>{if(drag===e.pointerId){if(e.pointerType==='mouse')e.preventDefault();fromPointer(e);}});for(const name of ['pointerup','pointercancel','lostpointercapture'])chart.addEventListener(name,e=>{if(drag===e.pointerId){drag=null;chart.classList.remove('fc-dragging');}});
-}
-function forecastPanel(p){
- const scenario=forecastCases.includes(state.forecastScenario)?state.forecastScenario:'Average',last=p.rows.at(-1),horizons=[[3,'3M'],[6,'6M'],[12,'1Y'],[24,'2Y'],[60,'5Y'],[120,'10Y']];
- const options=(items,value)=>items.map(([v,label])=>'<option value="'+esc(String(v))+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(label)+'</option>').join('');
- const cards=forecastCases.map(k=>'<div class="forecast-stat"><small>'+forecastLabel(k)+'</small><strong style="color:'+forecastColors[k]+'">'+money(last[k].balance)+'</strong></div>').join('');
- const selected=p.rows[Math.min(Math.max(0,forecastFocus),p.rows.length-1)],d=selected[scenario];
- const controls='<div class="forecast-horizons">'+forecastCases.map(k=>'<button type="button" data-forecast-case="'+k+'" class="'+(scenario===k?'':'secondary')+'">'+forecastLabel(k)+'</button>').join('')+'</div>';
- const breakdown=table(['Calculation','Amount'],[['Opening balance',money(d.opening)],['Income',money(d.income)],['Expenses',money(-d.expense)],['Net change',money(d.income-d.expense)],['Closing balance',money(d.balance)]]);
- const details=table(['Date','Category / transaction','Source','Amount'],d.details.map(t=>[esc(t.date||'Estimated'),esc(t.category+' · '+t.title),esc(t.source),money(t.type==='Income'?t.amount:-t.amount)]));
- const modelRows=p.models.map(t=>[esc(t.label),esc(t.method),String(t.n),money(t.value),t.error===null?'Not enough history':money(t.error)]);
- return card('Financial projections','<p class="muted">'+(p.accounts?netBalanceLabel(p.accounts):'Actual balance today')+'</p><div class="metric">'+money(p.now)+'</div><div class="forecast-horizons">'+horizons.map(([v,l])=>'<button type="button" class="'+(p.horizon===v?'':'secondary')+'" data-forecast-horizon="'+v+'">'+l+'</button>').join('')+'</div>'+forecastChart(p)+'<p class="muted" style="font-size:13px;line-height:1.5;margin:8px 0 16px"><strong>Forecast accuracy:</strong> More transaction data improves forecast accuracy. Record your income and expenses consistently for more reliable projections. Forecasts are estimates and may differ from actual future balances.</p><p class="muted">'+p.transactionCount+' historical transaction occurrences · '+p.complete+' complete historical months · '+(p.complete>=6?'More historical coverage':p.complete>=3?'Moderate historical coverage':'Limited historical coverage')+'</p>'+(p.warnings.length?'<details class="forecast-settings"><summary>Forecast limitations ('+p.warnings.length+')</summary><ul>'+p.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+(p.insights.length?'<details class="forecast-settings"><summary>Forecast insights</summary><ul>'+p.insights.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'<details class="forecast-settings"><summary>Explore monthly calculations</summary><div class="forecast-explore"><label>Explore projected month<select id="forecastFocus">'+options(p.rows.map((r,i)=>[i,r.m+(i===0?' (remaining month)':'')]),Math.min(forecastFocus,p.rows.length-1))+'</select></label><div class="forecast-stats">'+forecastCases.map(k=>'<div class="forecast-stat"><small>'+forecastLabel(k)+'</small><strong style="color:'+forecastColors[k]+'">'+money(selected[k].balance)+'</strong></div>').join('')+'</div>'+controls+breakdown+'<p class="muted">'+selected.count+' estimated + '+selected.confirmedCount+' scheduled paychecks · '+money(d.extra)+' estimated expenses</p><details class="forecast-settings"><summary>All projected transactions and estimates</summary>'+details+'</details></div></details><details class="forecast-settings" '+(forecastSettingsOpen?'open':'')+' id="forecastSettings"><summary>Forecast settings</summary><form id="forecastSettingsForm"><div class="formgrid"><input type="hidden" name="forecastSample" value="all"><label>Historical paycheck sample<input value="All recorded paychecks — adaptive" readonly></label><label>Pay frequency<input value="'+esc(p.payCadence)+'" readonly></label><label>Next payday override<input type="date" name="forecastPayday" min="'+shiftDay(p.day,1)+'" value="'+esc(p.override)+'"></label><label>Variable expense estimation<select name="forecastExpenseMode">'+options([['history','Adaptive historical spending'],['budget','Monthly spending budget'],['scheduled','Scheduled expenses only']],p.mode)+'</select></label></div><p class="muted">Estimated next payday: '+esc(p.next||'Not enough history')+' · Known recurring series take priority. Forecasts never create transactions.</p><button type="submit">Apply settings</button></form></details><h3>Historical models</h3><p class="muted">Models compare historical forecasting errors and adapt to persistent changes. Higher and lower income scenarios vary estimated income only; expenses and scheduled income stay identical. These are scenarios, not guaranteed bounds.</p><details class="forecast-settings"><summary>Model details and historical validation</summary>'+table(['Category / pattern','Method','Observations','Estimate','Historical error'],modelRows)+'</details><h3>Monthly projection breakdown</h3>'+controls+table(['Month','Income','Expenses','Ending balance'],p.rows.map(r=>[r.m+(r===p.rows[0]?' (remaining)':''),money(r[scenario].income),money(r[scenario].expense),'<span style="color:'+forecastColors[scenario]+'">'+money(r[scenario].balance)+'</span>']))+(p.rows.some(r=>r.Worst.balance<0)?'<p class="red">Warning: a lower-income month-end balance is negative.</p>':''));
-}
-
-let forecastFocus=0,forecastSettingsOpen=false,forecastSelectedDate='',forecastGraphModel=null;
 function coursePassingTarget(c){
  const v=c.passingTarget;
  return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100?v:50;
@@ -5835,7 +5760,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.25.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.26.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6299,8 +6224,6 @@ function bind(){
       b.closest('.bank-late').inert=true;void answerLate(items,answer==='out').finally(()=>{const box=root.querySelector('.bank-late');if(box)box.inert=false;});
       return;
     }
-    if(b.hasAttribute('data-forecast-horizon')){state.projection=Number(b.dataset.forecastHorizon);forecastFocus=0;forecastSelectedDate='';save();render();return;}
-    if(b.hasAttribute('data-forecast-case')){state.forecastScenario=b.dataset.forecastCase;save();render();return;}
     if(b.hasAttribute('data-toggle-completed')){state.hideCompletedTasks=!state.hideCompletedTasks;save();render();$('content').querySelector('[data-toggle-completed]')?.focus();return;}
     if(b.hasAttribute('data-clear-work')){workFilter='All';workCategoryFilter='All';render();return;}
     if(b.hasAttribute('data-clear-tx')){
@@ -6382,15 +6305,7 @@ function bind(){
       render()
     }
   };
-  bindForecastGraph();
-  if($('forecastFocus'))$('forecastFocus').onchange=e=>{forecastFocus=Number(e.target.value);render();};
-  if($('forecastSettings'))$('forecastSettings').ontoggle=e=>{if(e.target.isConnected)forecastSettingsOpen=e.target.open;};
-  if($('forecastSettingsForm'))$('forecastSettingsForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);state.forecastSample=String(f.get('forecastSample'));state.forecastPayday=String(f.get('forecastPayday')||'');state.forecastExpenseMode=String(f.get('forecastExpenseMode'));forecastSettingsOpen=false;save();render();};
-  if($('horizon'))$('horizon').onchange=e=>{
-    state.projection=Number(e.target.value);
-    save();
-    render()
-  };
+  if(typeof MyLifeForecast!=='undefined')MyLifeForecast.bind();
   if($('noteSearch'))$('noteSearch').oninput=e=>$('noteList').innerHTML=notesHTML(e.target.value);
   if($('settingsForm'))$('settingsForm').onsubmit=e=>{
     e.preventDefault();
@@ -6725,15 +6640,17 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.25.0"></script>
-<script src="todo-logic.js?v=1.25.0"></script>
-<script src="todo-files.js?v=1.25.0"></script>
-<script src="todo.js?v=1.25.0"></script>
-<script src="quick-add.js?v=1.25.0"></script>
-<script src="university.js?v=1.25.0"></script>
-<script src="motion.js?v=1.25.0"></script>
-<script src="eclipse.js?v=1.25.0"></script>
-<script src="mobile.js?v=1.25.0"></script>
+<script src="todo-model.js?v=1.26.0"></script>
+<script src="todo-logic.js?v=1.26.0"></script>
+<script src="todo-files.js?v=1.26.0"></script>
+<script src="todo.js?v=1.26.0"></script>
+<script src="quick-add.js?v=1.26.0"></script>
+<script src="forecast-engine.js?v=1.26.0"></script>
+<script src="forecast.js?v=1.26.0"></script>
+<script src="university.js?v=1.26.0"></script>
+<script src="motion.js?v=1.26.0"></script>
+<script src="eclipse.js?v=1.26.0"></script>
+<script src="mobile.js?v=1.26.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7088,7 +7005,7 @@ function aiMdSection(title,...blocks){return ['### '+title,...blocks.filter(Bool
 function aiCount(n,one,many=one+'s'){return n+' '+(n===1?one:many);}
 
 function aiAdvancedQuery(p,d){
- const {state:s,now,semesterId,occurrences,balance,forecast,passModel,shiftDay,money}=d;
+ const {state:s,now,semesterId,occurrences,passModel,shiftDay,money}=d;
  const norm=x=>String(x??'').toLowerCase().trim(),sum=a=>a.reduce((n,x)=>n+Number(x),0),pct=n=>n.toFixed(2)+'%',cash=n=>money(n),T=aiMdText;
  const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
  const number=(x,min,max)=>{if(typeof x!=='number'||!Number.isFinite(x)||x<min||x>max)throw Error('Specify a valid scenario amount.');return x;};
@@ -7106,20 +7023,7 @@ function aiAdvancedQuery(p,d){
    aiMdTable(['Category','Spent',...(share?['Share']:[])],list.map(([k,v])=>[T(k),cash(v),...(share?[Math.round(v/total*100)+'%']:[])]))]:['No recorded expenses.']));
  }
  if(p.metric==='afford'||p.metric==='payment_scenario'||p.metric==='savings_goal'){
-  const amount=number(p.amount,0,1e9),f=forecast(),base=Number(balance(now)),scenario=['Best','Average','Worst'].includes(p.scenario)?p.scenario:'Average';
-  if(p.metric==='savings_goal'){const hit=f.rows.find(r=>r[scenario].balance>=amount);return aiMdSection('Savings goal · '+cash(amount),
-   base>=amount?'You’re already there, based on your estimated balance of **'+cash(base)+'**.':hit?'On track to reach it by **'+aiMdMonth(hit.m)+'** in the '+scenario.toLowerCase()+' scenario.':'You don’t reach it within the forecast in the '+scenario.toLowerCase()+' scenario.',
-   base<amount?'- Balance now: **'+cash(base)+'**\n- Still to go: **'+cash(amount-base)+'**':'','_Uses your current paycheck and spending assumptions. It isn’t a guarantee._');}
-  if(p.metric==='afford'){
-   const end=p.to||shiftDay(now,30);if(end<now||!validDate(end)||(Date.parse(end)-Date.parse(now))/86400000>366)throw Error('Choose a date within the next year.');
-   const schedule=occurrences(end).filter(r=>r.date>now),byDay=new Map();for(const r of schedule)byDay.set(r.date,(byDay.get(r.date)||0)+(r.type==='Income'?Number(r.amount):-Number(r.amount)));
-   let running=base-amount,min=running,low=now;for(const [day,v] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){running+=v;if(running<min){min=running;low=day;}}
-   return aiMdSection('Can you afford '+cash(amount)+'?',min<0?'**Probably not right now.** This could leave you short of funds.':'**Yes, on paper.** Your balance stays above zero with everything that’s scheduled.',
-    aiMdTable(['','Amount'],[['Balance now',cash(base)],['After buying it',cash(base-amount)],['Lowest point ('+aiMdDay(low,now)+')',cash(min)]]),
-    '_Counts only transactions scheduled through '+aiMdDay(end,now)+'. Everyday spending and expected paychecks that aren’t scheduled are left out._');
-  }
-  const months=number(p.months??6,1,120);if(!Number.isInteger(months))throw Error('Use a whole number of months.');
-  const rows=f.rows.slice(0,months);return aiMdSection('Adding '+cash(amount)+' a month',aiMdTable(['Month','Balance'],rows.map((r,i)=>[aiMdMonth(r.m),cash(r[scenario].balance-amount*(i+1))])),'_'+scenario+' scenario, starting this month. Your forecast isn’t changed._');
+  return MyLifeForecast.answer(p.metric,{amount:number(p.amount,0,1e9),to:p.to,months:p.months});
  }
  if(['grade_scenario','semester_average','priorities','study_plan'].includes(p.metric)){
   if(!courses.length)return 'No matching courses in the selected semester.';
@@ -7155,7 +7059,7 @@ async function aiReadDashboard(plans){
    const open=snapshot.work.filter(t=>t.status!=='Done'&&t.date&&t.date<=now).sort((a,b)=>a.date.localeCompare(b.date));
    out.push(aiMdSection('Your day at a glance',aiDailyInsights().map(x=>'- '+T(x.replaceAll('(s)','s'))).join('\n'),open.length?'**Start with these**\n\n'+open.slice(0,5).map((t,i)=>(i+1)+'. '+T(t.title)+' · '+(t.date<now?'overdue since '+day(t.date):'due today')).join('\n'):''));continue;
   }
-  if(advancedMetrics[domain]?.includes(metric)){out.push(aiAdvancedQuery(p,{state:snapshot,now,semesterId,occurrences,balance,forecast:buildCashForecast,passModel,shiftDay,money}));continue;}
+  if(advancedMetrics[domain]?.includes(metric)){out.push(aiAdvancedQuery(p,{state:snapshot,now,semesterId,occurrences,passModel,shiftDay,money}));continue;}
   const allowed={finance:['list','sum','average','count','balance','budget','forecast','paycheck_average'],university:['list','count','courses','course_count','semesters','semester_count','grades','passing'],tasks:['list','count'],calendar:['list','count'],agenda:['list','count'],vehicle:['list','count','sum','latest'],workspace:['list','count'],settings:['list']};
   if(!allowed[domain]?.includes(metric))throw Error('Unsupported query operation. Please rephrase.');
   if(domain==='finance'&&p.type&&!['Income','Expense'].includes(p.type))throw Error('Invalid transaction type.');
@@ -7186,7 +7090,7 @@ async function aiReadDashboard(plans){
     out.push(!b.configured?aiMdSection('Your budget','No monthly budget is set yet. Add one in Settings.'):aiMdSection('Your budget this month',b.remaining<0?'You’re **'+cash(-b.remaining)+' over** budget.':'You have **'+cash(b.remaining)+' left**, or about '+cash(b.remaining/left)+' a day for the next '+aiCount(left,'day')+'.',
      aiMdTable(['','Amount'],[['Budget',cash(b.limit)],['Spent so far',cash(b.spent)+' ('+Math.round(b.percent)+'%)'],['On pace to spend',cash(b.spent/dayNo*b.days)]]),'_Fixed costs like subscriptions and car payments aren’t counted. The pace is an estimate._'));
    }
-   else if(metric==='forecast'){const f=buildCashForecast(),r=f.rows.find(x=>x.m===to.slice(0,7));out.push(r?aiMdSection('Forecast · end of '+aiMdMonth(r.m),'Your projected balance is **'+cash(r.Average.balance)+'** in the average scenario.',aiMdTable(['Scenario','Balance'],[['Best',cash(r.Best.balance)],['Average',cash(r.Average.balance)],['Worst',cash(r.Worst.balance)]]),'_Based on '+aiCount(f.n,'recorded paycheck')+' and your forecast settings._'):aiMdSection('Forecast','That month is outside the forecast.'));}
+   else if(metric==='forecast')out.push(MyLifeForecast.answer('forecast',{to}));
    else if(metric==='paycheck_average'){const pay=snapshot.transactions.filter(t=>t.type==='Income'&&t.category==='Paycheck'&&t.repeat==='Once'&&within(t.date)&&t.date<=now);out.push(aiMdSection('Average paycheck',pay.length?'Your average paycheck is **'+cash(sum(pay.map(t=>Number(t.amount)))/pay.length)+'** across '+aiCount(pay.length,'one-time paycheck')+'.':'No one-time paychecks recorded in that period.'));}
    else if(metric==='list')out.push(aiMdSection((type==='Income'?'Income':type==='Expense'?'Expenses':'Transactions')+about,rows.length?aiCount(rows.length,'transaction')+'.':'Nothing recorded.',rows.length?bullets(rows.sort((a,b)=>b.date.localeCompare(a.date)),r=>'**'+cash(r.amount)+'** '+T(r.title)+' · '+T(r.category)+(type?'':' · '+T(r.type))+' · '+day(r.date)):'',future));
    else if(metric==='count')out.push(aiMdSection('Transactions'+about,'**'+aiCount(rows.length,'matching transaction')+'**.',future));
@@ -7275,7 +7179,7 @@ async function aiReadDashboard(plans){
   else if(domain==='workspace'){let pages=[];try{pages=JSON.parse(snapshot.workspace?.['workspaceFinalTest.pages']||'[]');}catch{}const rows=[];for(const p of Array.isArray(pages)?pages:[])for(const b of p.elements||[]){if(b.type==='knowledge')for(const n of b.notes||[])rows.push({title:n.title,text:n.text,category:n.category,tab:p.name,box:b.label});if(b.type==='links')for(const n of b.links||[])rows.push({title:n.title,text:n.url,category:n.category,tab:p.name,box:b.label});}if(!rows.length){for(const n of snapshot.knowledge||[])rows.push({title:n.title,text:n.notes,category:n.category});for(const n of snapshot.links||[])rows.push({title:n.title,text:n.url,category:n.category});}
    const found=q?rows.filter(r=>matches(r,q,['title','text','category','tab','box'])):[];
    out.push(aiMdSection('Workspace'+(q?' · “'+T(q)+'”':''),!q?'Tell me what to search for.':found.length?'**'+aiCount(found.length,'match','matches')+'**.':'No matching notes or links.',metric==='count'||!found.length?'':bullets(found,r=>'**'+T(r.title)+'**'+(r.tab?' · '+T(r.tab):'')+'\n  - '+aiMdText(String(r.text||'(empty)').slice(0,600)))));}
-  else if(domain==='settings')out.push(aiMdSection('Your settings','- Monthly spending budget: **'+cash(snapshot.monthlySpendingBudget)+'**\n- Theme: '+T(snapshot.theme)+'\n- Forecast sample: '+T(snapshot.forecastSample)+'\n- Forecast expenses: '+T(snapshot.forecastExpenseMode)));
+  else if(domain==='settings')out.push(aiMdSection('Your settings','- Monthly spending budget: **'+cash(snapshot.monthlySpendingBudget)+'**\n- Theme: '+T(snapshot.theme)));
  }
  if(snapshot!==state||owner!==googleOwner||!aiAvailable())throw Error('Dashboard changed during lookup. Try again.');
  if(plans.length===2&&sums.length===2&&sums[0].type===sums[1].type){

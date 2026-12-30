@@ -1,0 +1,85 @@
+/* The Forecast tab. Uses the theme's own colours, so every theme and dark mode work without extra rules. */
+#forecastView{display:grid;gap:16px;min-width:0;margin-top:16px}
+#forecastView>*{margin:0;min-width:0}
+#forecastView .card{padding:20px;border-radius:20px}
+#forecastView h2{font-size:18px;letter-spacing:-.4px;margin:0}
+#forecastView h3{font-size:15px;margin:22px 0 4px}
+#forecastView h3 small{font-weight:450;color:var(--muted);margin-left:6px}
+#forecastView .muted{font-size:14px;line-height:1.45;margin:6px 0}
+.fc-pair{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.fc-pair>.card{margin:0}
+.fc-head>span{font-size:14px;color:var(--muted);font-weight:500}
+.fc-head em,.fc-tag{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:3px 9px;margin-left:6px;color:var(--text);white-space:nowrap}
+.fc-tag{margin:0 4px 0 0}
+#forecastView .fc-head h2{font-size:clamp(23px,3vw,32px);letter-spacing:-.9px;line-height:1.15;margin:8px 0 4px}
+.fc-head p{margin:0;color:var(--muted);font-size:15px}
+.fc-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0;padding:14px 0}
+.fc-now>div{display:grid;gap:4px;padding:0 14px;border-left:1px solid var(--line);min-width:0}
+.fc-now>div:first-child{padding-left:0;border:0}
+.fc-now span,.fc-tile span{font-size:13px;color:var(--muted);font-weight:500}
+.fc-now strong{font-size:clamp(16px,2vw,22px);letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fc-tile{display:grid;gap:4px;align-content:start;background:var(--bg);border-radius:14px;padding:13px 14px;min-width:0}
+.fc-tile strong{font-size:21px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.fc-tile small{font-size:12px;color:var(--muted);line-height:1.35}
+.fc-chart{position:relative;min-height:250px;margin-top:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:10px}
+.fc-chart svg{display:block;max-width:100%;overflow:visible}
+.fc-grid{stroke:var(--line);stroke-width:1;opacity:.6}
+.fc-zero{stroke:var(--text);stroke-width:1.5}
+.fc-tick{font-size:12px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.fc-zero-label{fill:var(--text);font-weight:600}
+.fc-band{fill:var(--accent);opacity:.17}
+.fc-line-mid{fill:none;stroke:var(--accent);stroke-width:2.25;stroke-linejoin:round}
+.fc-if{fill:none;stroke:var(--text);stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round}
+.fc-hit{stroke:var(--red);stroke-width:1.5;stroke-dasharray:3 3}
+.fc-hit-dot{fill:var(--red);stroke:var(--panel);stroke-width:2}
+.fc-hit-label{font-size:13px;font-weight:600;fill:var(--text)}
+.fc-mark path{stroke:var(--panel);stroke-width:1.5;fill:var(--text)}
+.fc-mark-pay path{fill:var(--green)}
+.fc-mark-guess path{fill:var(--panel);stroke:var(--text)}
+.fc-cross line{stroke:var(--muted);stroke-width:1}
+.fc-cross circle{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.fc-cross[hidden]{display:none}
+.fc-tip{position:absolute;top:6px;pointer-events:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;display:grid;gap:3px;box-shadow:0 6px 20px #0002;max-width:230px}
+.fc-tip[hidden]{display:none}
+.fc-tip span{display:flex;justify-content:space-between;gap:14px}
+.fc-tip small{color:var(--muted)}
+.fc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:10px 0 12px}
+.fc-legend span{display:inline-flex;align-items:center;gap:6px}
+.fc-k-line,.fc-k-if{width:18px;border-top:2.5px solid var(--accent)}
+.fc-k-if{border-top:2px dashed var(--text)}
+.fc-k-band{width:18px;height:11px;border-radius:3px;background:var(--accent);opacity:.25}
+#forecastView summary{cursor:pointer;font-weight:600;min-height:28px}
+.fc-more>summary>span{font-size:17px;letter-spacing:-.3px}
+.fc-more>summary>small{color:var(--muted);font-weight:450;font-size:13px;margin-left:8px}
+.fc-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:12px 0}
+.fc-fields label{min-width:0;font-size:13px}
+.fc-fields [hidden]{display:none}
+.fc-fields input,.fc-fields select{width:100%;box-sizing:border-box}
+.fc-edit{padding:4px 0 6px}
+.fc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.fc-actions .bank-link{min-height:36px}
+.fc-line{flex-wrap:wrap;border-top:1px solid var(--line);padding:11px 0;font-size:14px;gap:4px 14px}
+.fc-line>span{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
+.fc-line strong{font-weight:600}
+.fc-line small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.fc-line b{font-variant-numeric:tabular-nums;font-weight:600}
+.fc-line .fc-actions{flex-basis:100%}
+.fc-off .fc-line>span,.fc-off .fc-line>b{opacity:.62;text-decoration:line-through;text-decoration-thickness:1px}
+.fc-scroll{overflow-x:auto;max-width:100%}
+.fc-compare{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:10px;min-width:0!important}
+.fc-compare th,.fc-compare td{text-transform:none;letter-spacing:normal;white-space:normal;font-size:inherit;min-width:0;padding:9px 8px;border-top:1px solid var(--line);text-align:right;background:none;color:var(--text)}
+.fc-compare th:first-child{text-align:left;padding-left:0;font-weight:500}
+.fc-compare thead th{border:0;color:var(--muted);font-weight:500;font-size:13px}
+.fc-best th,.fc-best td{font-weight:650!important}
+.fc-notes ul{margin:10px 0 0;padding-left:19px;display:grid;gap:7px;font-size:14px;line-height:1.45}
+@media(max-width:800px){
+ .fc-pair{grid-template-columns:minmax(0,1fr)}
+ .fc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+ #forecastView{gap:12px}#forecastView .card{padding:16px}
+ .fc-now>div{padding:0 9px}.fc-now strong{font-size:16px}.fc-now span{font-size:12px}
+ .fc-tile{padding:11px 12px}.fc-tile strong{font-size:19px}
+ .fc-compare{font-size:13px}.fc-compare th,.fc-compare td{padding:8px 5px}
+}

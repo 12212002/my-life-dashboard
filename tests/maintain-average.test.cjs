@@ -67,6 +67,7 @@ function check(html,id,value,estimate=false){
  // The semester average is worked out by the University page, so both always agree.
  const back=[['QuickAdd.close();Uni.reset();','QuickAdd.close();'],["const semester=Uni.semesterAverage(courses,s.university),vals=semester.rows;","const vals=models.filter(({m})=>m.valid&&m.average!==null);"],["pct(semester.average)","pct(sum(vals.map(x=>x.m.average))/vals.length)"],
   ["vals.sort((a,b)=>b.average-a.average).map(({c,average})=>[T(c.title),pct(average)])","vals.sort((a,b)=>b.m.average-a.m.average).map(({c,m})=>[T(c.title),pct(m.average)])"],["'_Graded work only, '+(semester.credits?'weighted by credits':'with every course counted equally')+'. It isn’t an official GPA._'","'_Graded coursework only, with every course counted equally. It isn’t an official GPA._'"]];
+ // Forecast, affordability and savings answers now come from forecast.js, so the pinned hash changed with 1.26.0.
  // The assistant can draft a transfer between the two cash accounts, and stamps entries it adds.
  const between=(t,a,b)=>{const i=t.indexOf(a),j=t.indexOf(b,i);assert(i>0&&j>i,a);return t.slice(i,j);};
  back.push([between(whole,"    case 'transfer':{","    case 'expense':case 'income':{"),''],["...(key==='transactions'?{addedAt:stamp()}:{})",''],
@@ -76,6 +77,6 @@ function check(html,id,value,estimate=false){
  const forget='calendarColourForget();';assert.equal(reverted.split(forget).length,3,'both sign-out buttons clear the saved colours');
  const moduleText=reverted.replaceAll(forget,'').replace(added,'').replaceAll(school,"['Work','Personal','All']");
  const digest=require('node:crypto').createHash('sha256').update(moduleText).digest('hex');
- assert.equal(digest,'8739973f4204ee26fc945b03a80360b575480cbe269d20ba1f2473eaa1c925cd','unexpected Firebase module change');
+ assert.equal(digest,'6d750968e784f03bfa87aaa5b39b92f30428d2410b37698182a1ed04ad9065b9','unexpected Firebase module change');
  console.log('PASS: Firebase module matches the approved dashboard baseline');
 })().catch(e=>{console.error(e);process.exitCode=1});
