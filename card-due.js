@@ -70,7 +70,7 @@ const CardDue=(()=>{
  // The same reminder as one short line, for the list on Home.
  function need(){
   const s=statement(),i=info(),owed=total();if(owed<=0||!i)return null;
-  if(s&&s.due)return !s.left||s.days>EARLY?null:{late:s.days<=1,title:s.days<0?'Your Mastercard statement was due '+when(s.days):'Pay your Mastercard statement',text:(s.guess?'About ':'')+money(s.left/100)+' · '+(s.days<0?'was due '+long(s.due):'due '+when(s.days))};
+  if(s&&s.due)return !s.left||s.days>EARLY?null:{late:s.days<=1,title:s.days<0?'Your Mastercard statement was due '+when(s.days):'Pay your Mastercard statement',text:(s.guess?'About ':'')+money(s.left/100)+' · '+(s.days<0?'was due '+long(s.due):'due '+when(s.days)+', '+long(s.due))};
   return i.days>EARLY?null:{late:i.days<=1,title:'Your Mastercard payment is due '+when(i.days),text:'Add your statement balance to see how much'};
  }
 

@@ -2816,12 +2816,12 @@ function homeAgendaTime(a){
  return (e?s.clock+(s.period!==e.period?' '+s.period:'')+' – '+e.clock+' '+e.period:s.clock+' '+s.period)+span;
 }
 function homeAgendaEventHTML(a){
- if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+'University · worth '+Number(a.weight)+'%</div></div></button>';
+ if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+'University · worth '+Number(a.weight)+'% of the class</div></div></button>';
  if(a.homeTask){
   const category=['School','Work','Personal','All'].includes(a.category)?a.category:'Work',cls=category.toLowerCase();
   return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do · '+esc(category)+'</div></div></div>';
  }
- const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+'</div></div>';
+ const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+(a.calendarId&&a.notes?' · '+esc(a.notes):'')+'</div></div>';
  if(a.calendarId)return '<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+accent+'"></span>'+details+'</div>';
  return '<div class="home-agenda-event home-agenda-local" style="--agenda-local-accent:'+accent+'"><span class="home-agenda-local-icon" aria-hidden="true">'+localCalendarIcon()+'</span>'+details+'</div>';
 }
@@ -2835,14 +2835,14 @@ async function completeHomeTask(id,button){
  try{await saver(JSON.parse(JSON.stringify(state)),true);if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;render();notify('Task completed.');}
  catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.work.includes(task)&&task.status==='Done')task.status=old;render();notify('Could not save task completion. Try again.');}
 }
-function homeAgendaHTML(upcoming){
+function homeAgendaHTML(upcoming,more=false){
  const message=homeAgendaLoading?'Loading Google Calendar events…':homeAgendaStatus||(!googleToken?'Connect Google Calendar to see your upcoming Google events.':'Next 7 days, including today.');
  const from=easternToday(),all=homeAgendaGroups(upcoming,from),groups=homeAgendaLoading?all:all.filter(([,events])=>events.length);
  const year=homeDateHeader(from).replace(/^Date - /,'');
- return '<div class="home-agenda-meta"><span class="muted">'+esc(message.replace(/^Next 7 days, including today\.$/,'Including today'))+'</span><span class="muted"> '+esc(year)+'</span></div>'+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
- const d=dateObj(day),month=d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),weekday=d.toLocaleDateString('en-US',{weekday:'long'});
- return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(month)+'</span><strong>'+Number(day.slice(-2))+'</strong><small>'+esc(weekday)+'</small></div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):homeAgendaLoading?'<span class="ml-bone" aria-hidden="true"></span>':'<div class="home-agenda-empty muted">'+esc(!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
- }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':'No calendar events in the next 7 days.')+'</div>');
+ return '<div class="home-agenda-meta"><h3>Next 7 days</h3><span class="muted">'+esc(year)+'</span></div>'+(/^Next 7 days, including today\.$/.test(message)?'':'<p class="muted">'+esc(message)+'</p>')+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
+ const d=dateObj(day),month=day.slice(0,7)===from.slice(0,7)?'':d.toLocaleDateString('en-US',{month:'short'}),weekday=d.toLocaleDateString('en-US',{weekday:'short'});
+ return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(weekday)+'</span><strong>'+Number(day.slice(-2))+'</strong>'+(month?'<small>'+month+'</small>':'')+'</div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):homeAgendaLoading?'<span class="ml-bone" aria-hidden="true"></span>':'<div class="home-agenda-empty muted">'+esc(!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
+ }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':more?'Nothing else in the next 7 days.':'No calendar events in the next 7 days.')+'</div>');
 }
 async function refreshHomeAgenda(silent=false){
  if(!cloudReady||!googleToken||homeAgendaLoading)return;
@@ -2957,11 +2957,12 @@ function homeNext(rows){
  const now=easternParts(new Date()),here=now.date+'T'+now.time;
  return rows.filter(a=>a.time&&!a.all&&a.kind!=='work'&&(a.date+'T'+a.time>=here||a.endTime&&(a.endDate||a.date)+'T'+a.endTime>here)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]||null;
 }
-function homeNextHTML(rows){
- const a=homeNext(rows);if(!a)return '';
+function homeNextHTML(a){
+ if(!a)return '';
  const now=Date.now(),start=Date.parse(easternInstant(a.date+'T'+a.time)),mins=Math.ceil((start-now)/6e4),day=easternToday();
- const when=mins<=0?'On now':a.date===day?(mins<60?'in '+mins+' min':'in '+Math.floor(mins/60)+' hr'+(mins%60?' '+mins%60+' min':'')):a.date===shiftDay(day,1)?'tomorrow':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long'});
- return '<button type="button" class="card home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><small>'+(mins<=0?when:'Next up · '+when)+'</small><strong>'+esc(a.title)+'</strong><small>'+esc(homeAgendaTime(a))+(a.location?' · '+esc(a.location):'')+'</small></button>';
+ const when=mins<=0?'On now':a.date===day?(mins<60?'in '+mins+' min':mins%60?'in '+Math.floor(mins/60)+' hr '+mins%60+' min':mins===60?'in 1 hour':'in '+mins/60+' hours'):a.date===shiftDay(day,1)?'tomorrow':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long'});
+ const place=a.calendarId?a.notes:'';
+ return '<button type="button" class="home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><span class="home-pill">'+(mins<=0?when:'Next up · '+when)+'</span><strong>'+esc(a.title)+'</strong><small>'+(a.date===day?'Today':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))+', '+esc(homeAgendaTime(a))+'</small>'+(place?'<small>'+esc(place)+'</small>':'')+'</button>';
 }
 // Things only the owner of the account can settle. Nothing here changes any data by itself.
 function homeNeeds(accounts){
@@ -2969,12 +2970,12 @@ function homeNeeds(accounts){
  if(due)list.push({late:due.late,title:due.title,text:due.text,go:'card',button:'Open'});
  if(late)list.push({title:late===1?'Already included?':'Already included? ('+late+')',text:late===1?accounts.late[0].title+' · '+homeDateLabel(accounts.late[0].date):late+' entries need a yes or no',go:'late',button:'Answer'});
  if(accounts?.missing)list.push({title:accounts.missing===1?'1 entry has no account':accounts.missing+' entries have no account',text:'Your balances are incomplete until you choose one',go:'account',button:'Fix'});
- if(label.length)list.push({title:label.length===1?'Label a purchase':label.length+' purchases need a label',text:(label.length===1?'':'Latest: ')+money(label[0].amount)+' · '+homeDateLabel(label[0].date),go:'label',id:label[0].id,button:'Label'});
+ if(label.length)list.push({title:label.length===1?'Label a purchase':label.length+' purchases need a label',text:(label.length===1?'':'Latest: ')+money(label[0].amount)+' on '+homeDateLabel(label[0].date),go:'label',id:label[0].id,button:'Label'});
  return list;
 }
 function homeNeedsHTML(accounts){
  const list=homeNeeds(accounts);if(!list.length)return '';
- return '<section class="card home-needs"><h2>'+(list.length===1?'1 thing needs you':list.length+' things need you')+'</h2>'+list.map(x=>'<div class="home-line"><i class="home-dot'+(x.late?' late':'')+'" aria-hidden="true"></i><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.text)+'</small></div><button type="button" class="secondary" data-home-need="'+x.go+'"'+(x.id!=null?' data-id="'+esc(String(x.id))+'"':'')+' aria-label="'+esc(x.button+': '+x.title)+'">'+x.button+'</button></div>').join('')+'</section>';
+ return '<div class="home-needs"><h3>Needs you</h3>'+list.map(x=>'<div class="home-line"><i class="home-dot'+(x.late?' late':'')+'" aria-hidden="true"></i><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.text)+'</small></div><button type="button" class="secondary" data-home-need="'+x.go+'"'+(x.id!=null?' data-id="'+esc(String(x.id))+'"':'')+' aria-label="'+esc(x.button+': '+x.title)+'">'+x.button+'</button></div>').join('')+'</div>';
 }
 function homeNeedOpen(b){
  const what=b.dataset.homeNeed;
@@ -2984,38 +2985,38 @@ function homeNeedOpen(b){
  if(what==='late'){document.querySelector('.bank-late-answers')?.closest('section').scrollIntoView({block:'center'});return;}
  if(what==='account')document.querySelector('[data-find-unassigned]')?.click();
 }
+// The graph is drawn by forecast.js once the page is up, from the same forecast as the Finances page.
 function homeMoneyHTML(accounts,t){
- const net=t.income-t.expense;
- return '<button type="button" class="card home-money" data-go="Finances" aria-label="Open Finances"><span class="home-sum"><small>'+(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance')+'</small><strong class="metric">'+money(accounts?accounts.cash/100:balance(today()))+'</strong></span><span class="home-sum"><small>This month’s net</small><strong class="metric">'+money(net)+'</strong></span></button>';
+ const net=t.income-t.expense,cast=typeof MyLifeForecast!=='undefined'&&state.transactions.length;
+ return '<section class="card home-money" data-home-go="Finances">'+homeHead('Money','Finances','Open Finances')+'<div class="home-sums"><div><small>'+(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance')+'</small><strong class="metric">'+money(accounts?accounts.cash/100:balance(today()))+'</strong></div><div><small>This month’s net</small><strong class="metric '+(net<0?'home-down':net>0?'home-up':'')+'">'+(net>0?'+':'')+money(net)+'</strong></div>'+(cast?'<div id="homeChance"><small>Chance of reaching $0 in 90 days</small><strong>…</strong></div>':'')+'</div>'+
+  (cast?'<div class="home-cast" data-home-go="Forecast"><div class="home-cast-head"><h3>Cash forecast</h3><small>Next 90 days</small></div><div id="homeForecast" class="fc-chart" role="img" aria-label="Cash forecast"><span class="ml-bone"></span></div><div class="home-key" aria-hidden="true"><span><i class="k-mid"></i>Most likely</span><span><i class="k-range"></i>Likely range</span><span><i class="k-pay"></i>Payday</span></div></div>':'<p class="home-cast">Add transactions in Finances to see your forecast here.</p>')+'</section>';
 }
 // Today's tasks and anything past due. Later ones are in the next 7 days.
-function homeTasksHTML(day=easternToday()){
- const open=state.work.filter(a=>a.status!=='Done'),late=open.filter(a=>a.date&&a.date<day).sort((a,b)=>a.date.localeCompare(b.date)),now=open.filter(a=>a.date===day),max=5;
- const line=a=>{const past=a.date<day;return '<div class="home-line"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><strong>'+esc(a.title)+'</strong><small'+(past?' class="red"':'')+'>'+(past?'Was due '+homeDateLabel(a.date):'Today')+(a.category&&a.category!=='All'?' · '+esc(a.category):'')+'</small></div></div>';};
- // Today always keeps some room, even with a long past-due list.
- const old=late.slice(0,Math.max(max-now.length,2)),fresh=now.slice(0,max-old.length),more=open.length-old.length-fresh.length;
- return '<section class="card home-tasks">'+homeHead('To do','To Do',more>0?(old.length+fresh.length?'See '+more+' more':'See all '+open.length):'Open')+(old.length?'<h3>Past due</h3>'+old.map(line).join(''):'')+(fresh.length?'<h3>Today</h3>'+fresh.map(line).join(''):'')+(old.length+fresh.length?'':'<p class="muted">Nothing due today.</p>')+'</section>';
+function homeTasksHTML(day,accounts){
+ const open=state.work.filter(a=>a.status!=='Done'),late=open.filter(a=>a.date&&a.date<day).sort((a,b)=>a.date.localeCompare(b.date)),now=open.filter(a=>a.date===day);
+ const line=a=>{const past=a.date<day;return '<div class="home-line"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><strong>'+esc(a.title)+'</strong><small'+(past?' class="red"':'')+'>'+(past?'Was due '+homeDateLabel(a.date):'Due today')+(a.category&&a.category!=='All'?' · '+esc(a.category):'')+'</small></div></div>';};
+ return '<section class="card home-tasks">'+homeHead('To do','To Do',open.length>1?'See all '+open.length+' tasks':'Open To Do')+(late.length?'<h3>Past due</h3>'+late.map(line).join(''):'')+(now.length?'<h3>Today</h3>'+now.map(line).join(''):'')+(late.length+now.length?'':'<p class="muted">Nothing due today.</p>')+homeNeedsHTML(accounts)+'</section>';
 }
 // The semester chosen on the University page, with each class's average so far.
 function homeClassesHTML(){
  const list=state.courses.filter(c=>c.semesterId===semesterId);
- return '<section class="card home-classes">'+homeHead('Classes','University','Open University')+(list.length?list.map(c=>{const average=typeof Uni==='undefined'?null:Uni.numbers(c).average;return '<button type="button" class="home-class" data-open-course="'+esc(c.id)+'"><span>'+esc(c.title)+'</span><strong>'+(average===null?'No grades yet':(Math.round(average*10)/10)+'%')+'</strong></button>';}).join(''):'<p class="muted">Add a class in University to see its average.</p>')+'</section>';
+ const ring=c=>{const v=typeof Uni==='undefined'?null:Uni.numbers(c).average,part=v===null?0:Math.max(0,Math.min(100,v))*2.953;return '<button type="button" class="home-class" data-open-course="'+esc(c.id)+'"><span class="home-ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="ring-back" cx="56" cy="56" r="47"/>'+(part?'<circle class="ring" cx="56" cy="56" r="47" stroke-dasharray="'+part.toFixed(1)+' 296" transform="rotate(-90 56 56)"/>':'')+'</svg><strong>'+(v===null?'–':(Math.round(v*10)/10)+'%')+'</strong></span><span class="home-name">'+esc(c.title)+'</span>'+(v===null?'<small>No grades yet</small>':'')+'</button>';};
+ return '<section class="card home-classes">'+homeHead('Classes','University','Open University')+(list.length?'<div class="home-rings">'+list.map(ring).join('')+'</div>':'<p class="muted">Add a class in University to see its average.</p>')+'</section>';
 }
 // The highest reading in the maintenance records, and the day it was recorded.
 function homeVehicleHTML(){
  const rows=state.vehicle.filter(a=>Number.isFinite(a.mileage)).sort((a,b)=>b.mileage-a.mileage||String(b.date||'').localeCompare(String(a.date||''))),a=rows[0];
- return '<button type="button" class="card home-vehicle" data-go="Vehicle" aria-label="Open Vehicle"><span class="home-sum"><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></span><small>'+(a?.date?'Last updated '+dateObj(a.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Add it with a service record')+'</small></button>';
+ return '<section class="card home-vehicle" data-home-go="Vehicle">'+homeHead('Vehicle','Vehicle','Open Vehicle')+'<div class="home-odo"><div><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></div><small>'+(a?.date?'Last updated<br>'+dateObj(a.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'Add it with a service record')+'</small></div></section>';
 }
-function homeHead(title,to,text){return '<div class="home-head"><h2>'+title+'</h2><button type="button" class="bank-link" data-go="'+to+'">'+text+'</button></div>';}
+function homeHead(title,to,text){return '<div class="home-head">'+navMonoIcons[to]+'<h2>'+title+'</h2><button type="button" class="bank-link" data-go="'+to+'">'+text+'</button></div>';}
 function home(){
   const day=easternToday(),t=totals(today().slice(0,7),today()),upcoming=homeUpcoming(),accounts=displayBalances(today());
-  // Today's tasks have their own box.
-  const week=upcoming.filter(a=>!(a.kind==='work'&&a.date===day));
-  const depart=sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):'';
-  // Two columns on a computer, one on a phone, where the week comes last.
-  return manualSyncCard()+'<div class="home-page"><div>'+homeNextHTML(upcoming)+homeNeedsHTML(accounts)+
-    '<section class="card home-week" data-home-week>'+homeHead('Next 7 days','Calendar','Open Calendar')+homeAgendaHTML(week)+'</section></div><div>'+
-    homeMoneyHTML(accounts,t)+homeTasksHTML(day)+homeClassesHTML()+homeVehicleHTML()+depart+'</div></div>';
+  // Today's tasks are under To do, and the next event has its own spot above the list.
+  const next=homeNext(upcoming),week=upcoming.filter(a=>a!==next&&!(a.kind==='work'&&a.date===day));
+  const depart=sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>').replace('class="card','class="home-depart card'):'';
+  return manualSyncCard()+'<div class="home-page">'+homeMoneyHTML(accounts,t)+
+    '<section class="card home-week" data-home-go="Calendar">'+homeHead('Calendar','Calendar','Open Calendar')+homeNextHTML(next)+homeAgendaHTML(week,!!next)+'</section>'+
+    homeTasksHTML(day,accounts)+homeClassesHTML()+homeVehicleHTML()+depart+'</div>';
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -6281,7 +6282,7 @@ function bind(){
     const b=e.target.closest('button');
     if(!b&&e.target.closest('.bank-credit')&&typeof CardDue!=='undefined'){CardDue.openCard();return;}
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
-    if(!b){if(e.target.closest('[data-home-week]'))go('Calendar');return;}
+    if(!b){const to=e.target.closest('[data-home-go]')?.dataset.homeGo;if(to==='Forecast'){go('Finances');financeView='forecast';render();}else if(to)go(to);return;}
     if(b.dataset.bankView){
       if(financeView!==b.dataset.bankView){
         financeView=b.dataset.bankView;render();

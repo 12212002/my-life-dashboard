@@ -5,7 +5,7 @@ export const tutorialTopics = [
       [
         "Overview and navigation",
         "Total cash adds both chequing accounts. Mastercard stays separate. Before account setup, the estimated balance uses your opening balance and dated entries. This month shows income less spending to date.",
-        "Open Home. Review the four summary cards. Click a section tile to navigate.",
+        "Open Home. Money shows your cash, this month's net and the cash forecast. Calendar shows your next event and the next 7 days. To do has past due and today's tasks, plus anything that needs you. Classes shows each average, and Vehicle shows your odometer. Tap a block to open its page.",
         "metrics"
       ],
       [
