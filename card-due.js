@@ -78,9 +78,9 @@ const CardDue=(()=>{
     (s.fresh>=0?row('New since your statement',money(s.fresh/100),'Goes on your next statement'):''):'';
   const check=s&&s.fresh<0?`<p class="card-due-hint">Your total is lower than what’s left on this statement. A refund can cause that, or a missing purchase. Check your bank app.</p>`:'';
   const guess=s?.guess?`<p class="card-due-hint">MyLife worked out this statement from your entries. Add the real balance when your bank posts it.</p>`:'';
-  return `<dialog id="cardDialog" class="card-due-dialog" aria-labelledby="cardTitle"><div class="bank-row"><h2 id="cardTitle">Mastercard</h2><button type="button" aria-label="Close" class="secondary" data-card-close>${bankIcon('close')}</button></div>
+  return `<dialog id="cardDialog" class="card-due-dialog card-skin" aria-labelledby="cardTitle"><div class="bank-row"><h2 id="cardTitle">Mastercard<span class="bank-mark" aria-hidden="true"></span></h2><button type="button" aria-label="Close" class="secondary" data-card-close>${bankIcon('close')}</button></div>
    <div data-card-view>${top}<div class="card-rows">${rows}${row(owed<0?'Total credit':'Total balance',money(Math.abs(owed)/100),'Everything on the card today',' card-total')}</div>${check}${guess}
-   <div class="card-actions"><button type="button" data-card-edit>${old?'Update statement':'Add statement balance'}</button><button type="button" class="secondary" data-add-tx="Card repayment">Record payment</button><button type="button" class="secondary" data-card-due>${i?'Change due date':'Add due date'}</button></div></div>
+   <div class="card-actions"><button type="button" data-card-edit>${old?'Update statement':'Add statement balance'}</button><button type="button" class="secondary" data-add-tx="Card repayment">Record payment</button><button type="button" class="secondary" data-card-due>${i?'Due date':'Add due date'}</button></div></div>
    <form id="cardStatementForm" novalidate hidden><label>Statement balance (CAD)<input name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></label><p class="card-due-hint">Your bank may call it “New balance”. Don’t use your current or total balance.</p>
    <label>Statement closing date<input name="date" type="date" required></label><p class="card-due-hint">The last day the statement covers. It’s not the due date.</p>
    <label>Minimum payment (optional)<input name="min" inputmode="decimal" autocomplete="off" placeholder="0.00"></label><p class="red" role="alert" hidden></p>
@@ -137,7 +137,7 @@ const CardDue=(()=>{
 
  // ---- The form ------------------------------------------------------------------------------------------------------
  function dialog(){
-  return `<dialog id="cardDueDialog" class="card-due-dialog" aria-labelledby="cardDueTitle"><div class="bank-row"><h2 id="cardDueTitle">Mastercard due date</h2><button type="button" aria-label="Close" class="secondary" data-due-close>${bankIcon('close')}</button></div>
+  return `<dialog id="cardDueDialog" class="card-due-dialog card-skin" aria-labelledby="cardDueTitle"><div class="bank-row"><h2 id="cardDueTitle">Due date<span class="bank-mark" aria-hidden="true"></span></h2><button type="button" aria-label="Close" class="secondary" data-due-close>${bankIcon('close')}</button></div>
    <form id="cardDueForm" novalidate><label>Next due date<input name="date" type="date" required></label><p class="card-due-hint">It repeats on this day every month. If a statement shows a different date, change it here.</p>
    <label class="card-due-check"><input name="phone" type="checkbox"><span>Phone alert 1 week before<small data-due-phone></small></span></label>
    <p class="card-due-hint" data-due-when></p><p class="red" role="alert" hidden></p>

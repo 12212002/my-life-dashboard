@@ -25,7 +25,9 @@ body.eclipse-theme.theme-forest :is(#quickAdd,.qa-chips button[aria-pressed="tru
 body.eclipse-theme.theme-forest :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
 body.eclipse-theme.theme-forest #content[data-page="Finances"],body.eclipse-theme.theme-forest #correctionDialog{--bank-quiet:#566256;--bank-link:#317050;--bank-tint:#e1f1e9}
 body.eclipse-theme.theme-forest.dark #content[data-page="Finances"],body.eclipse-theme.theme-forest.dark #correctionDialog{--bank-quiet:#abbbab;--bank-link:#86d6ae;--bank-tint:#203229}
+body.eclipse-theme.theme-forest{--card-bg:linear-gradient(118deg,#151815,#222f29 61%,#2f5944)}
 body.eclipse-theme.theme-forest .bank-credit{background:linear-gradient(118deg,#151815,#222f29 61%,#2f5944);box-shadow:0 7px 17px #0f170f1c}
+body.eclipse-theme.theme-forest{--card-tint:#d0eadd}
 body.eclipse-theme.theme-forest .bank-credit .bank-card-label{color:#d0eadd}
 body.eclipse-theme.theme-forest .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
 body.eclipse-theme.theme-forest .cal-scroll .week-head.is-today{color:var(--accent)}
@@ -109,7 +111,9 @@ body.eclipse-theme.theme-ocean :is(#quickAdd,.qa-chips button[aria-pressed="true
 body.eclipse-theme.theme-ocean :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
 body.eclipse-theme.theme-ocean #content[data-page="Finances"],body.eclipse-theme.theme-ocean #correctionDialog{--bank-quiet:#556068;--bank-link:#266d7e;--bank-tint:#e0f0f4}
 body.eclipse-theme.theme-ocean.dark #content[data-page="Finances"],body.eclipse-theme.theme-ocean.dark #correctionDialog{--bank-quiet:#aab9c3;--bank-link:#7fd2e7;--bank-tint:#1e3237}
+body.eclipse-theme.theme-ocean{--card-bg:linear-gradient(118deg,#151719,#202f33 61%,#285763)}
 body.eclipse-theme.theme-ocean .bank-credit{background:linear-gradient(118deg,#151719,#202f33 61%,#285763);box-shadow:0 7px 17px #0e161c1c}
+body.eclipse-theme.theme-ocean{--card-tint:#cee9f0}
 body.eclipse-theme.theme-ocean .bank-credit .bank-card-label{color:#cee9f0}
 body.eclipse-theme.theme-ocean .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
 body.eclipse-theme.theme-ocean .cal-scroll .week-head.is-today{color:var(--accent)}
@@ -193,7 +197,9 @@ body.eclipse-theme.theme-graphite :is(#quickAdd,.qa-chips button[aria-pressed="t
 body.eclipse-theme.theme-graphite :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
 body.eclipse-theme.theme-graphite #content[data-page="Finances"],body.eclipse-theme.theme-graphite #correctionDialog{--bank-quiet:#5c5f64;--bank-link:#5f656c;--bank-tint:#ecedee}
 body.eclipse-theme.theme-graphite.dark #content[data-page="Finances"],body.eclipse-theme.theme-graphite.dark #correctionDialog{--bank-quiet:#b4b7bd;--bank-link:#c2c6cb;--bank-tint:#2d2f31}
+body.eclipse-theme.theme-graphite{--card-bg:linear-gradient(118deg,#161718,#2c2d2e 61%,#4e5156)}
 body.eclipse-theme.theme-graphite .bank-credit{background:linear-gradient(118deg,#161718,#2c2d2e 61%,#4e5156);box-shadow:0 7px 17px #1315191c}
+body.eclipse-theme.theme-graphite{--card-tint:#e3e4e6}
 body.eclipse-theme.theme-graphite .bank-credit .bank-card-label{color:#e3e4e6}
 body.eclipse-theme.theme-graphite .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
 body.eclipse-theme.theme-graphite .cal-scroll .week-head.is-today{color:var(--accent)}

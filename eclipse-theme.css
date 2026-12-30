@@ -29,7 +29,9 @@ body.eclipse-theme :is(#quickAdd,.qa-chips button[aria-pressed="true"],#quickAdd
 body.eclipse-theme :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
 body.eclipse-theme #content[data-page="Finances"],body.eclipse-theme #correctionDialog{--bank-quiet:#665d56;--bank-link:#8a5a1f;--bank-tint:#f6ecdd}
 body.eclipse-theme.dark #content[data-page="Finances"],body.eclipse-theme.dark #correctionDialog{--bank-quiet:#c0b5ab;--bank-link:#f0bd78;--bank-tint:#3a2c1c}
+body.eclipse-theme{--card-bg:linear-gradient(118deg,#1a1617,#372a20 61%,#6b4a24)}
 body.eclipse-theme .bank-credit{background:linear-gradient(118deg,#1a1617,#372a20 61%,#6b4a24);box-shadow:0 7px 17px #1a140f1c}
+body.eclipse-theme{--card-tint:#f3e2cb}
 body.eclipse-theme .bank-credit .bank-card-label{color:#f3e2cb}
 /* Calendar */
 body.eclipse-theme .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
