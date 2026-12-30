@@ -1,0 +1,40 @@
+/* Home: what's next, what needs you, money, tasks, classes, the car, then the next 7 days. */
+.home-page{display:flex;flex-direction:column;gap:16px}
+.home-page>div{display:contents}
+#content .home-page>div>*{margin:0}
+.home-week{order:1}
+.home-page strong{font-weight:650}
+.home-page small{display:block;font-size:13.5px;line-height:1.4;color:var(--muted);font-weight:450}
+.home-page small.red{color:var(--red)}
+#content .home-page>div>button.card{display:block;width:100%;text-align:left;border-radius:20px;color:var(--text);background:var(--panel);border:1px solid var(--line);padding:18px;white-space:normal;cursor:pointer}
+#content .home-page>div>button.home-next{background:var(--card-bg);color:#fff;border-color:transparent}
+.home-next small{color:var(--card-tint)}
+.home-next strong{display:block;font-size:24px;line-height:1.2;letter-spacing:-.6px;margin:5px 0;overflow-wrap:anywhere;color:#fff}
+#content .home-page>div>button.home-money{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.home-sum{min-width:0}.home-sum+.home-sum{border-left:1px solid var(--line);padding-left:18px}
+#content .home-sum .metric{display:block;margin:3px 0 0;font-size:clamp(20px,5.4vw,27px);letter-spacing:-.8px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+#content .home-head .bank-link{color:var(--accent);white-space:nowrap;text-decoration:none}
+.home-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.home-page h2{margin:0;font-size:18px;letter-spacing:-.3px}
+.home-page h3{margin:12px 0 0;font-size:13.5px;font-weight:600;color:var(--muted)}
+.home-line{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.home-page :is(h2,h3)+.home-line{border-top:0}
+.home-page .card>.home-line:last-child{padding-bottom:0}
+.home-line>div{flex:1;min-width:0}.home-line strong{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.home-line>button.secondary{flex:none;min-height:44px}
+#content .home-tasks .home-task-check{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:-6px -8px -6px -11px;background:none;border:0;box-shadow:none;color:var(--accent)}
+#content .home-needs{background:color-mix(in srgb,var(--accent) 9%,var(--panel));border-color:color-mix(in srgb,var(--accent) 26%,var(--line))}
+.home-tasks .home-task-tick{opacity:0}.home-tasks .home-task-check:is(:hover,:focus-visible,:disabled) .home-task-tick{opacity:1}
+.home-dot{width:9px;height:9px;border-radius:50%;background:#d08a1e;flex:none}.home-dot.late{background:var(--red)}
+.home-week{cursor:pointer}
+.home-week .home-agenda-day{padding:14px 0}
+#content .home-page .home-class{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:44px;padding:9px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--text);text-align:left;white-space:normal;font-size:15px;font-weight:500}
+#content .home-page .home-head+.home-class{border-top:0}
+.home-class span{min-width:0;overflow-wrap:anywhere}.home-class strong{font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+#content .home-page>div>button.home-vehicle{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.home-vehicle strong{white-space:nowrap;display:block;font-size:19px;letter-spacing:-.4px;margin-top:2px}.home-vehicle>small{text-align:right}
+@media(hover:hover){#content .home-page>div>button:is(.home-money,.home-vehicle):hover,.home-week:hover{border-color:var(--accent)}#content .home-page .home-class:hover{color:var(--accent);background:none}#content .home-page>div>button.home-next:hover{filter:brightness(1.12)}}
+@media(min-width:1000px){
+ .home-page{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+ .home-page>div{display:grid;gap:20px;min-width:0}
+}

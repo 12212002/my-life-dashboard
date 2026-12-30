@@ -54,17 +54,24 @@ const CardDue=(()=>{
   if(!s.left)return button(s.amount?'Statement paid'+(i?' · next due '+bankDate(s.next):''):'Nothing due on your statement');
   return button((s.guess?'About ':'')+money(s.left/100)+' due'+(s.due?' '+long(s.due)+' · '+when(s.days):' on your statement'));
  }
- // Shown on Home and Tracking for the last week, and after it, while the statement isn't paid.
- function notice(home=false){
-  const s=statement(),i=info(),owed=total(),open=home?' <button type="button" class="bank-link" data-go="Finances">Open Finances</button>':'';
+ // Shown on Tracking for the last week, and after it, while the statement isn't paid.
+ function notice(){
+  const s=statement(),i=info(),owed=total();
   if(owed<=0||!i)return '';
   if(s&&s.due){
    if(!s.left||s.days>EARLY)return '';
    const amount=(s.guess?'about ':'')+money(s.left/100);
-   return `<p class="notice card-due-notice" role="status"><strong>${s.days<0?'Your Mastercard statement was due '+when(s.days):'Your Mastercard statement is due '+when(s.days)}</strong>${s.days>1||s.days<-1?' ('+long(s.due)+')':''}. ${s.days<0?'MyLife still shows '+amount+' unpaid.':'Pay '+amount+'.'}${s.paid?' You’ve paid '+money(s.paid/100)+' since it closed.':''}${open}</p>`;
+   return `<p class="notice card-due-notice" role="status"><strong>${s.days<0?'Your Mastercard statement was due '+when(s.days):'Your Mastercard statement is due '+when(s.days)}</strong>${s.days>1||s.days<-1?' ('+long(s.due)+')':''}. ${s.days<0?'MyLife still shows '+amount+' unpaid.':'Pay '+amount+'.'}${s.paid?' You’ve paid '+money(s.paid/100)+' since it closed.':''}</p>`;
   }
   if(i.days>EARLY)return '';
-  return `<p class="notice card-due-notice" role="status"><strong>Your Mastercard payment is due ${when(i.days)}</strong>${i.days>1?' ('+long(i.date)+')':''}. Your total balance is ${money(owed/100)}. Add your statement balance to see how much of it is due.${open}</p>`;
+  return `<p class="notice card-due-notice" role="status"><strong>Your Mastercard payment is due ${when(i.days)}</strong>${i.days>1?' ('+long(i.date)+')':''}. Your total balance is ${money(owed/100)}. Add your statement balance to see how much of it is due.</p>`;
+ }
+
+ // The same reminder as one short line, for the list on Home.
+ function need(){
+  const s=statement(),i=info(),owed=total();if(owed<=0||!i)return null;
+  if(s&&s.due)return !s.left||s.days>EARLY?null:{late:s.days<=1,title:s.days<0?'Your Mastercard statement was due '+when(s.days):'Pay your Mastercard statement',text:(s.guess?'About ':'')+money(s.left/100)+' · '+(s.days<0?'was due '+long(s.due):'due '+when(s.days))};
+  return i.days>EARLY?null:{late:i.days<=1,title:'Your Mastercard payment is due '+when(i.days),text:'Add your statement balance to see how much'};
  }
 
  // ---- Card details --------------------------------------------------------------------------------------------------
@@ -197,5 +204,5 @@ const CardDue=(()=>{
   });
   d.showModal();
  }
- return {next,info,line,notice,dialog:()=>dialog()+details(),open,openCard,statement,valid,validStatement,event};
+ return {need,next,info,line,notice,dialog:()=>dialog()+details(),open,openCard,statement,valid,validStatement,event};
 })();
