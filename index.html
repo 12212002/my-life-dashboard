@@ -2999,7 +2999,7 @@ function homeTasksHTML(day=easternToday()){
 // The semester chosen on the University page, with each class's average so far.
 function homeClassesHTML(){
  const list=state.courses.filter(c=>c.semesterId===semesterId);
- return '<section class="card home-classes">'+homeHead('Classes','University','Open University')+(list.length?list.map(c=>{const average=Uni.numbers(c).average;return '<button type="button" class="home-class" data-open-course="'+esc(c.id)+'"><span>'+esc(c.title)+'</span><strong>'+(average===null?'No grades yet':(Math.round(average*10)/10)+'%')+'</strong></button>';}).join(''):'<p class="muted">Add a class in University to see its average.</p>')+'</section>';
+ return '<section class="card home-classes">'+homeHead('Classes','University','Open University')+(list.length?list.map(c=>{const average=typeof Uni==='undefined'?null:Uni.numbers(c).average;return '<button type="button" class="home-class" data-open-course="'+esc(c.id)+'"><span>'+esc(c.title)+'</span><strong>'+(average===null?'No grades yet':(Math.round(average*10)/10)+'%')+'</strong></button>';}).join(''):'<p class="muted">Add a class in University to see its average.</p>')+'</section>';
 }
 // The highest reading in the maintenance records, and the day it was recorded.
 function homeVehicleHTML(){
