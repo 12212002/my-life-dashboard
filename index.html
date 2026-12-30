@@ -740,8 +740,8 @@ body.dark .cal-scroll{--calendar-grid:#3c4043;--calendar-bg:#202124;--calendar-t
 .cal-scroll .is-today .cal-date{background:#1a73e8;color:white}
 .cal-scroll .week-head.is-today{color:#1a73e8}
 .cal-scroll .week-all{border:0;border-right:1px solid var(--calendar-grid);border-bottom:1px solid var(--calendar-grid);background:var(--calendar-bg);padding:2px}
-.cal-scroll .week-hours,.cal-scroll .week-day{height:1440px;border-right:1px solid var(--calendar-grid);background-color:var(--calendar-bg)}
-.cal-scroll .week-day{background-image:repeating-linear-gradient(to bottom,var(--calendar-grid) 0px,var(--calendar-grid) 1px,transparent 1px,transparent 60px)}
+.cal-scroll .week-hours,.cal-scroll .week-day{height:calc(1440 * var(--minute-px,1px));border-right:1px solid var(--calendar-grid);background-color:var(--calendar-bg)}
+.cal-scroll .week-day{background-image:repeating-linear-gradient(to bottom,var(--calendar-grid) 0px,var(--calendar-grid) 1px,transparent 1px,transparent calc(60 * var(--minute-px,1px)))}
 .cal-scroll .hour-label{font-size:10px;color:var(--calendar-muted);transform:translateY(-50%);right:8px;white-space:nowrap}
 .cal-scroll .hour-label:first-child{transform:none}
 .cal-scroll .cal-event{border:0;border-radius:5px;box-sizing:border-box;text-align:left;line-height:1.18;font-family:inherit;font-size:12px;font-weight:400;box-shadow:none;margin:2px 0;padding:3px 6px;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.29.1"><link rel="stylesheet" href="todo.css?v=1.29.1"><link rel="stylesheet" href="quick-add.css?v=1.29.1"><link rel="stylesheet" href="motion.css?v=1.29.1"><link rel="stylesheet" href="eclipse.css?v=1.29.1">
+</style><link rel="stylesheet" href="forecast.css?v=1.30.0"><link rel="stylesheet" href="todo.css?v=1.30.0"><link rel="stylesheet" href="quick-add.css?v=1.30.0"><link rel="stylesheet" href="motion.css?v=1.30.0"><link rel="stylesheet" href="eclipse.css?v=1.30.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1656,8 +1656,8 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.29.1"><link rel="stylesheet" href="university.css?v=1.29.1">
-<link rel="stylesheet" href="home.css?v=1.29.1"><link rel="stylesheet" href="mobile.css?v=1.29.1"><link rel="stylesheet" href="colour-themes.css?v=1.29.1">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.30.0"><link rel="stylesheet" href="university.css?v=1.30.0">
+<link rel="stylesheet" href="home.css?v=1.30.0"><link rel="stylesheet" href="mobile.css?v=1.30.0"><link rel="stylesheet" href="colour-themes.css?v=1.30.0">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1747,6 +1747,39 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
  .cal-week-scroll .week-event .event-location{display:none}
  .cal-week-scroll .now-line:before{width:6px;height:6px;top:-2px;left:-3px}
  #content>.card:has(.cal-week-scroll){padding:10px}
+}
+
+/* Computer: the Calendar page keeps its header to one line so the whole calendar fits on the screen. */
+@media(min-width:761px){
+ body[data-page="Calendar"] main{padding-top:16px}
+ body[data-page="Calendar"] .top{margin-bottom:12px}
+ #content[data-page="Calendar"]>.card:has(.cal-scroll){padding-top:12px}
+ #content[data-page="Calendar"]>.card:has(.cal-scroll)>h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+ #content[data-page="Calendar"] .cal-toolbar{margin-top:0;margin-bottom:10px}
+ .cal-week-scroll .week-fixed .week-head{display:flex;align-items:center;justify-content:center;gap:7px;padding:4px}
+ .cal-week-scroll .week-fixed .week-head br{display:none}
+ .cal-week-scroll .week-fixed .cal-date{width:32px;height:32px;font-size:19px;margin:0}
+ .cal-scroll .month-grid>.month-week{box-sizing:border-box;overflow:hidden}
+ .month-more{display:block;width:100%;min-height:0;height:18px;padding:0 6px;border:0;border-radius:5px;background:none;color:var(--calendar-text);font:600 11px/18px Arial,Helvetica,sans-serif;text-align:left}
+ #content .month-more:hover{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--calendar-text)}
+ .cal-scroll .week-event.compact{line-height:1.1;padding:3px 6px;white-space:nowrap;text-overflow:ellipsis}
+ .cal-week-scroll .week-event.compact .event-title{margin-right:5px}
+ .cal-week-scroll .week-event.compact .event-location{display:none}
+ .cal-scroll .week-event.slim{min-height:15px!important;padding:0 4px;line-height:13px}
+ .cal-week-scroll .week-event.slim :is(.event-title,.event-time){font-size:10.5px;line-height:13px}
+}
+@media(min-width:1000px){
+ body[data-page="Calendar"] main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:22px;align-items:center;align-content:start}
+ body[data-page="Calendar"] .top{display:contents}
+ body[data-page="Calendar"] #cloudBar{grid-column:2;grid-row:1;margin:0}
+ body[data-page="Calendar"] #theme{grid-column:3;grid-row:1}
+ body[data-page="Calendar"] .dashboard-heading-group{grid-column:1;grid-row:1}
+ body[data-page="Calendar"] #content{grid-column:1/-1;grid-row:2;min-width:0;margin-top:12px}
+}
+/* The floating buttons sit under the menu here, so they never cover an evening. */
+@media(min-width:761px) and (min-height:590px){
+ body[data-page="Calendar"] #quickAdd#quickAdd{left:16px;right:auto}
+ body[data-page="Calendar"] #mylifeAiOpen#mylifeAiOpen{left:150px;right:auto}
 }
 
 /* Avoid flashing the public login page while Firebase restores an existing session. */
@@ -1862,7 +1895,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.29.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.30.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1983,7 +2016,50 @@ function go(p){
 
 }
 const navMonoIcons={"Home":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 10 9-7 9 7M5 9v11h14V9M9 20v-7h6v7\"/></svg>","University":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m2 9 10-5 10 5-10 5-10-5ZM6 11v6c3 3 9 3 12 0v-6M22 9v6\"/></svg>","To Do":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2\"/><rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1.3\"/><path d=\"m7 10 1.5 1.5L11 9M7 15l1.5 1.5L11 14M13 10.5h4M13 15.5h4\"/></svg>","Calendar":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01\"/></svg>","Finances":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"6\"/><path d=\"M9 6v6M15.5 9.5a6 6 0 1 1-6 6M16 14v5\"/></svg>","Vehicle":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 11 2-6h10l2 6M3 15v-2a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M3 15h18v4H3zM5 19v2M19 19v2M7 15h.01M17 15h.01\"/></svg>","Smart Depart":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 11 18-8-8 18-2-8-8-2Z\"/></svg>","Workspace":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"13\" rx=\"2\"/><path d=\"m4 17-2 3h20l-2-3\"/></svg>","Settings":"<svg class=\"nav-mono-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10 3 4 0 .7 2.5 2 .9 2.3-1.2 2 3.5-1.9 1.7v3.2l1.9 1.7-2 3.5-2.3-1.2-2 .9L14 21h-4l-.7-2.5-2-.9L5 18.8l-2-3.5 1.9-1.7v-3.2L3 8.7l2-3.5 2.3 1.2 2-.9L10 3Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"};
-function weekStartScroll(){return matchMedia('(max-width:760px)').matches?256:480;}
+function weekStartScroll(){return matchMedia('(max-width:760px)').matches?256:calendarFitTop;}
+// On a computer the calendar takes exactly the space left on the screen. The week shows 8 AM to 10 PM, or more when
+// something is earlier or later, and the remaining hours are a scroll away inside it. Phones have their own fixed size.
+let calendarFitTop=480;
+function calendarFit(){
+ const box=document.querySelector('#content .cal-scroll');if(!box||matchMedia('(max-width:760px)').matches)return;
+ const room=innerHeight-(box.getBoundingClientRect().top+window.scrollY)-14,time=box.querySelector('.week-time-scroll');
+ if(!time){
+  monthFit(box,room);return;
+ }
+ const events=[...time.querySelectorAll('.week-event')].map(el=>({el,from:Number(el.style.getPropertyValue('--event-top')),long:Number(el.style.getPropertyValue('--event-duration'))||35}));
+ const space=room-box.querySelector('.week-fixed').offsetHeight-18;
+ let first=Math.min(8,...events.map(e=>Math.floor(e.from/60))),last=Math.max(22,...events.map(e=>Math.min(24,Math.ceil((e.from+e.long)/60))));
+ if(space/24>=40){first=0;last=24;}
+ // Whole pixels keep the hour lines sharp.
+ const hour=Math.max(18,Math.floor(space/(last-first)));
+ box.style.setProperty('--minute-px',hour/60+'px');
+ time.style.height=hour*(last-first)+16+'px';calendarFitTop=Math.max(0,hour*first-8);
+ for(const e of events){const tall=e.long*hour/60;e.el.classList.toggle('compact',tall<38);e.el.classList.toggle('slim',tall<20);}
+}
+// Positions are measured from the top of each week. Quiet weeks give their space to busy ones. What still doesn't fit goes behind "+3 more", which opens that week.
+function monthFit(box,room){
+ const weeks=[...box.querySelectorAll('.month-week')];if(!weeks.length)return;
+ box.querySelectorAll('.month-more').forEach(b=>b.remove());
+ box.querySelectorAll('.month-week-timed .cal-event').forEach(e=>e.style.display='');
+ weeks.forEach(w=>{w.style.height='';w.style.minHeight='0';});
+ const rows=weeks.map(w=>{const lists=[...w.querySelectorAll('.month-week-timed')],top=lists[0].offsetTop;return {w,lists,top,need:Math.max(50,w.offsetHeight),least:Math.max(50,top+(lists.some(l=>l.children.length)?20:4))};});
+ let left=room-box.querySelector('.weekday').offsetHeight-4,count=rows.length;
+ for(const r of [...rows].sort((a,b)=>a.need-b.need)){r.high=Math.max(r.least,Math.min(r.need,Math.floor(left/count)));left-=r.high;count--;}
+ // Anything left over evens out the quiet weeks.
+ while(left>=1){const low=Math.min(...rows.map(r=>r.high)),same=rows.filter(r=>r.high===low),next=Math.min(...rows.filter(r=>r.high>low).map(r=>r.high)),add=Math.min(Math.floor(left/same.length),next-low);if(add<1)break;same.forEach(r=>r.high+=add);left-=add*same.length;}
+ for(const r of rows){
+  if(r.high<r.need)for(const list of r.lists){
+   const events=[...list.children],end=e=>e.offsetTop+e.offsetHeight;
+   if(!events.length||end(events.at(-1))<=r.high-1)continue;
+   const keep=events.filter(e=>end(e)<=r.high-20).length,more=document.createElement('button');
+   events.slice(keep).forEach(e=>e.style.display='none');
+   more.type='button';more.className='month-more';more.textContent='+'+(events.length-keep)+' more';more.setAttribute('aria-label',more.textContent+' on '+homeDateLabel(list.dataset.day)+', open that week');
+   more.onclick=()=>{calView='Week';calAnchor=list.dataset.day;render();};list.append(more);
+  }
+  r.w.style.height=r.high+'px';
+ }
+}
+if(typeof addEventListener==='function'){let wait=0;addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(()=>{if(page!=='Calendar')return;calendarFit();const time=document.querySelector('#content .week-time-scroll');if(time&&!matchMedia('(max-width:760px)').matches)time.scrollTop=calendarFitTop;},120);});}
 function updateMobileNav(){
   const sidebar=$('dashboardSidebar'),nav=$('nav');
   if(!sidebar||!nav||!matchMedia('(max-width:760px)').matches)return;
@@ -2059,7 +2135,9 @@ function render(){
   if(typeof Todo!=="undefined")Todo.mount();
   if($('transactionHistoryDialog')?.open){if(page==='Finances'&&cloudReady){if(!txHistoryEditing)renderTransactionHistory(true);}else closeTransactionHistory();}
   finishMotion();
-  const newWeek=document.querySelector('#content .cal-week-scroll');
+  const newWeek=document.querySelector('#content .cal-week-scroll'),fitTop=calendarFitTop;calendarFit();
+  // Stay where you scrolled to, unless the hours were resized.
+  if(weekPosition&&fitTop!==calendarFitTop)weekPosition.key=null;
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
 }
 $('theme').onclick=()=>{
@@ -4510,7 +4588,7 @@ function monthWeekHTML(days,month){
     const todayClass=day===easternToday()?'is-today':'';
     const outside=day.slice(0,7)!==month?'outside':'';
     const timed=calItems(day).filter(a=>!bannerEvent(a));
-    return '<div class="month-week-cell '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1 / '+(lanes+3)+'"></div><div class="month-week-date '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1"><span class="cal-date">'+Number(day.slice(-2))+'</span></div><div class="month-week-timed '+outside+'" style="grid-column:'+(i+1)+';grid-row:'+(lanes+2)+'">'+timed.map(a=>calEvent(a)).join('')+'</div>';
+    return '<div class="month-week-cell '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1 / '+(lanes+3)+'"></div><div class="month-week-date '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1"><span class="cal-date">'+Number(day.slice(-2))+'</span></div><div class="month-week-timed '+outside+'" data-day="'+day+'" style="grid-column:'+(i+1)+';grid-row:'+(lanes+2)+'">'+timed.map(a=>calEvent(a)).join('')+'</div>';
   }).join('');
   const banners=bars.map(b=>{
     const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local||['work','school'].includes(a.kind)?'button':'div';
@@ -4609,9 +4687,10 @@ function refreshCalendarVisibility(checkbox){
   const top=checkbox.getBoundingClientRect().top;
   const x=scroll.scrollLeft,y=scroll.scrollTop,timeY=scroll.querySelector('.week-time-scroll')?.scrollTop;
   const pageX=window.scrollX;
-  scroll.innerHTML=calendarGrid().grid;
+  const fitTop=calendarFitTop;
+  scroll.innerHTML=calendarGrid().grid;calendarFit();
   scroll.scrollLeft=x;scroll.scrollTop=y;
-  const timeScroll=scroll.querySelector('.week-time-scroll');if(timeScroll&&timeY!=null)timeScroll.scrollTop=timeY;
+  const timeScroll=scroll.querySelector('.week-time-scroll');if(timeScroll&&timeY!=null)timeScroll.scrollTop=fitTop===calendarFitTop?timeY:calendarFitTop;
   clockLine();
   const delta=checkbox.getBoundingClientRect().top-top;
   if(Math.abs(delta)>0.5)window.scrollTo({left:pageX,top:window.scrollY+delta,behavior:'instant'});
@@ -5920,7 +5999,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.29.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.30.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6256,7 +6335,7 @@ function bind(){
   if(sdAllowed())sdBind(root);
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.29.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.30.0');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -6805,18 +6884,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.29.1"></script>
-<script src="todo-logic.js?v=1.29.1"></script>
-<script src="todo-files.js?v=1.29.1"></script>
-<script src="todo.js?v=1.29.1"></script>
-<script src="quick-add.js?v=1.29.1"></script>
-<script src="card-due.js?v=1.29.1"></script>
-<script src="forecast-engine.js?v=1.29.1"></script>
-<script src="forecast.js?v=1.29.1"></script>
-<script src="university.js?v=1.29.1"></script>
-<script src="motion.js?v=1.29.1"></script>
-<script src="eclipse.js?v=1.29.1"></script>
-<script src="mobile.js?v=1.29.1"></script>
+<script src="todo-model.js?v=1.30.0"></script>
+<script src="todo-logic.js?v=1.30.0"></script>
+<script src="todo-files.js?v=1.30.0"></script>
+<script src="todo.js?v=1.30.0"></script>
+<script src="quick-add.js?v=1.30.0"></script>
+<script src="card-due.js?v=1.30.0"></script>
+<script src="forecast-engine.js?v=1.30.0"></script>
+<script src="forecast.js?v=1.30.0"></script>
+<script src="university.js?v=1.30.0"></script>
+<script src="motion.js?v=1.30.0"></script>
+<script src="eclipse.js?v=1.30.0"></script>
+<script src="mobile.js?v=1.30.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7586,7 +7665,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.29.1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.30.0');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

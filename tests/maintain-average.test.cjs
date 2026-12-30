@@ -79,6 +79,6 @@ function check(html,id,value,estimate=false){
  const forget='calendarColourForget();';assert.equal(reverted.split(forget).length,3,'both sign-out buttons clear the saved colours');
  const moduleText=reverted.replaceAll(forget,'').replace(added,'').replaceAll(school,"['Work','Personal','All']");
  const digest=require('node:crypto').createHash('sha256').update(moduleText).digest('hex');
- assert.equal(digest,'3eb17475b601830763c1dc8e20ebdacc669d6607fbc5f70310c276fe28f5cc93','unexpected Firebase module change');
+ assert.equal(digest,'9fa7487f4ac16469c83f0890a903d29f3404a2208b27b384c59793b9dceb2cbf','unexpected Firebase module change');
  console.log('PASS: Firebase module matches the approved dashboard baseline');
 })().catch(e=>{console.error(e);process.exitCode=1});
