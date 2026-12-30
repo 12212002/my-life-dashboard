@@ -67,6 +67,10 @@ function check(html,id,value,estimate=false){
  // The semester average is worked out by the University page, so both always agree.
  const back=[['QuickAdd.close();Uni.reset();','QuickAdd.close();'],["const semester=Uni.semesterAverage(courses,s.university),vals=semester.rows;","const vals=models.filter(({m})=>m.valid&&m.average!==null);"],["pct(semester.average)","pct(sum(vals.map(x=>x.m.average))/vals.length)"],
   ["vals.sort((a,b)=>b.average-a.average).map(({c,average})=>[T(c.title),pct(average)])","vals.sort((a,b)=>b.m.average-a.m.average).map(({c,m})=>[T(c.title),pct(m.average)])"],["'_Graded work only, '+(semester.credits?'weighted by credits':'with every course counted equally')+'. It isn’t an official GPA._'","'_Graded coursework only, with every course counted equally. It isn’t an official GPA._'"]];
+ // The assistant can draft a transfer between the two cash accounts, and stamps entries it adds.
+ const between=(t,a,b)=>{const i=t.indexOf(a),j=t.indexOf(b,i);assert(i>0&&j>i,a);return t.slice(i,j);};
+ back.push([between(whole,"    case 'transfer':{","    case 'expense':case 'income':{"),''],["...(key==='transactions'?{addedAt:stamp()}:{})",''],
+  [between(whole," if(out.kind==='transfer'){"," if(['expense','income'].includes(out.kind)){"),''],['{...record,id,}','{...record,id}']);
  const reverted=back.reduce((t,[now,old])=>{assert.equal(t.split(now).length,2,now);return t.replace(now,()=>old);},whole);
  // Signing out also clears the calendar colours saved in the browser.
  const forget='calendarColourForget();';assert.equal(reverted.split(forget).length,3,'both sign-out buttons clear the saved colours');

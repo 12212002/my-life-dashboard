@@ -1366,6 +1366,17 @@ body.dark #content[data-page="Finances"]{--bank-quiet:#b6c4db;--bank-link:#a5b8f
 .bank-mark{width:43px;height:26px;display:block;position:relative}
 .bank-mark::before,.bank-mark::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#ff484b;left:0}
 .bank-mark::after{left:17px;background:#ffb02eeb}
+.bank-yours{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px;font-size:14px;font-weight:600}
+.bank-yours small,.bank-late small{display:block;font-size:12px;font-weight:450;color:var(--bank-quiet);margin-top:3px}
+.bank-yours strong.metric{font-size:clamp(16px,1.65vw,21px);letter-spacing:-.6px;margin:0;font-variant-numeric:tabular-nums}
+.bank-late{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:17px;background:var(--panel);padding:16px 18px;margin:14px 0 4px}
+.bank-late h2{font-size:17px;margin:0}
+.bank-late p{font-size:14px;color:var(--bank-quiet);margin:6px 0 4px;line-height:1.45}
+.bank-late .bank-row{flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--line);font-size:14px;gap:8px 12px}
+.bank-late .bank-row>span{flex:1 1 170px;overflow-wrap:anywhere}
+.bank-late-answers{display:flex;gap:8px;flex:0 1 auto}
+.bank-late-answers button{min-height:40px;font-size:13px;padding:8px 12px;border-radius:11px}
+.tx-duplicate{display:grid;gap:3px;border:1px solid var(--line);border-left:4px solid #d08a1e;border-radius:12px;background:var(--bg);color:var(--text);padding:11px 13px;font-size:14px;line-height:1.4;flex-basis:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 .bank-caption{align-items:baseline;flex-wrap:wrap;padding:8px 2px 15px;gap:0 14px;line-height:1.45}
 .bank-caption>span{margin-right:auto}
 .bank-link,.bank-setup>summary,.bank-month summary{color:var(--bank-link);padding:7px 0;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:13px}
@@ -1449,7 +1460,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 #correctionForm>.bank-row{margin-top:16px}
 #correctionForm button[type=submit]{flex:1;background:#385bde;color:white;border-radius:12px;min-height:44px}
 .correction-modes,.correction-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.correction-modes{padding:4px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.correction-modes{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
 .correction-modes button{background:transparent;color:var(--bank-quiet);font-size:14px;padding:6px;border-radius:10px}
 .correction-modes button[aria-pressed=true]{background:var(--panel);color:var(--bank-link);box-shadow:0 1px 4px #0c1e3817}
 @media(max-width:440px){
@@ -2140,8 +2151,11 @@ function registerOccurrences(end){
 const cashAccounts=['Chequing','Budget account'];
 const financeAccounts=[...cashAccounts,'Mastercard'];
 const cardTypes=['Card repayment','Card refund'];
+// Moves between your own accounts: never income, never spending.
+const transferTypes=['Card repayment','Account transfer'];
+const accountTypes=[...cardTypes,'Account transfer'];
 function reportingRows(rows){
-  return rows.filter(t=>t.type!=='Card repayment').map(t=>
+  return rows.filter(t=>!transferTypes.includes(t.type)).map(t=>
     t.type==='Card refund'?{...t,type:'Expense',amount:-t.amount}:t);
 }
 function occurrences(end){
@@ -2152,6 +2166,15 @@ function openingIncludes(t,opening,ids=new Set(opening.cutoffIncludedIds||[])){
   return t.date<opening.cutoff || (t.date===opening.cutoff &&
     (!Array.isArray(opening.cutoffIncludedIds)||ids.has(t.id)));
 }
+// What one entry does to each account, in cents. Null when its account is unknown.
+function transactionEffects(t){
+  const cents=Math.round(t.amount*100);
+  if(t.type==='Card refund')return {Mastercard:-cents};
+  if(t.type==='Expense'&&t.account==='Mastercard')return {Mastercard:cents};
+  if(!cashAccounts.includes(t.account))return null;
+  if(t.type==='Account transfer')return {[t.account]:-cents,[t.toAccount]:cents};
+  return {[t.account]:t.type==='Income'?cents:-cents,...(t.type==='Card repayment'?{Mastercard:-cents}:{})};
+}
 function trackedBalances(end,rows){
   const opening=state.accountOpening;
   if(!opening||end<opening.cutoff)return null;
@@ -2160,12 +2183,9 @@ function trackedBalances(end,rows){
   const included=new Set(opening.cutoffIncludedIds||[]);
   for(const t of rows||registerOccurrences(end)){
     if(openingIncludes(t,opening,included)||t.date>end)continue;
-    const cents=Math.round(t.amount*100);
-    if(t.type==='Card refund'){balances.Mastercard-=cents;continue;}
-    if(t.type==='Expense'&&t.account==='Mastercard'){balances.Mastercard+=cents;continue;}
-    if(!cashAccounts.includes(t.account)){missing++;continue;}
-    balances[t.account]+=t.type==='Income'?cents:-cents;
-    if(t.type==='Card repayment')balances.Mastercard-=cents;
+    const effects=transactionEffects(t);
+    if(!effects){missing++;continue;}
+    for(const [k,cents] of Object.entries(effects))balances[k]+=cents;
   }
   const cash=balances.Chequing+balances['Budget account'];
   return {balances,cash,net:cash-balances.Mastercard,missing};
@@ -2190,7 +2210,7 @@ function parseOpening(values){
   }
   return opening;
 }
-// Only current account displays use corrections. Forecast and reports use the original ledger.
+// Balances on screen and the forecast start from corrections. Spending reports use the original ledger.
 function validateCorrections(rows,opening){
  if(rows==null)return;
  if(!opening||!Array.isArray(rows))throw Error('Corrections require starting balances.');
@@ -2199,11 +2219,49 @@ function validateCorrections(rows,opening){
  for(const r of rows){
    if(!r||typeof r.id!=='string'||!r.id||ids.has(r.id)||!financeDateValid(r.date)||
       !financeAccounts.includes(r.account)||typeof r.payment!=='boolean'||(r.payment&&r.account==='Mastercard')||
-      !Number.isSafeInteger(r.cents)||!r.cents||typeof r.note!=='string'||r.note.length>80||
-      (r.included!==undefined&&typeof r.included!=='boolean'))throw Error('Invalid balance correction.');
+      !Number.isSafeInteger(r.cents)||(!r.cents&&r.checked!==true)||typeof r.note!=='string'||r.note.length>80||
+      (r.included!==undefined&&typeof r.included!=='boolean')||(r.at!==undefined&&!stampValid(r.at))||
+      (r.group!==undefined&&typeof r.group!=='string'))throw Error('Invalid balance correction.');
    if(!r.included)balances=changeBalances(balances,r).balances;
    ids.add(r.id);
  }
+}
+const stamp=()=>new Date().toISOString();
+const stampValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v);
+// Entries added after a balance was corrected, but dated on or before that correction. The corrected balance may
+// already contain them. Earlier dates wait for an answer; the same day counts straight away and is still asked about.
+// Each account is judged on its own. Entries saved before this feature have no added time and keep counting.
+function lateEntries(day,rows){
+ const opening=state.accountOpening,out=[];
+ if(!opening||day<opening.cutoff)return out;
+ const fixes=activeCorrections(day);
+ if(!fixes.length)return out;
+ const included=new Set(opening.cutoffIncludedIds||[]);
+ for(const t of rows||registerOccurrences(day)){
+   const at=t.movedAt||t.addedAt;
+   if(!at||t.date>day||openingIncludes(t,opening,included))continue;
+   for(const [account,cents] of Object.entries(transactionEffects(t)||{})){
+     const after=fixes.filter(r=>(r.account===account||r.payment&&account==='Mastercard')&&t.date<=r.date&&(r.at||'')<at);
+     if(!after.length)continue;
+     const answer=state.lateAnswers?.[t.id]?.[account];
+     out.push({id:t.id,title:t.title,type:t.type,date:t.date,account,cents,answered:!!answer,
+       counted:answer?answer.counted:!after.some(r=>t.date<r.date)});
+   }
+ }
+ return out;
+}
+function withLateAnswers(answers,items,counted,by){
+ const next={...answers};
+ for(const x of items)next[x.id]={...next[x.id],[x.account]:{counted:counted??x.counted,...(by?{by}:{})}};
+ return next;
+}
+function withoutLateAnswers(answers,by){
+ const next={};
+ for(const [id,row] of Object.entries(answers||{})){
+   const keep=Object.fromEntries(Object.entries(row).filter(([,a])=>a.by!==by));
+   if(Object.keys(keep).length)next[id]=keep;
+ }
+ return next;
 }
 function activeCorrections(day){
  return (state.balanceCorrections||[]).filter(r=>!r.included&&r.date<=day&&r.date>=state.accountOpening.cutoff);
@@ -2218,12 +2276,12 @@ function changeBalances(before,r,sign=1){
  return {balances,cash};
 }
 function displayBalances(day){
- const base=trackedBalances(day);
- if(!base)return null;
- const rows=activeCorrections(day);
+ if(!state.accountOpening||day<state.accountOpening.cutoff)return null;
+ const entries=registerOccurrences(day),base=trackedBalances(day,entries),rows=activeCorrections(day),late=lateEntries(day,entries);
  let {balances,cash}=base;
  for(const r of rows)({balances,cash}=changeBalances(balances,r));
- return {balances,cash,missing:base.missing,correctionCount:rows.length};
+ for(const x of late)if(!x.counted){balances={...balances,[x.account]:balances[x.account]-x.cents};if(x.account!=='Mastercard')cash-=x.cents;}
+ return {balances,cash,missing:base.missing,correctionCount:new Set(rows.map(r=>r.group||r.id)).size,late:late.filter(x=>!x.answered)};
 }
 function correctionEntry(account,action,amount,note,balances){
  const payment=action==='pay'||action==='reverse';
@@ -2248,19 +2306,24 @@ function correctionTitle(r){
 function correctionDialog(){
  return `<dialog id="correctionDialog" aria-labelledby="correctionTitle">
    <div class="bank-row"><h2 id="correctionTitle">Correct balance</h2><button type="button" class="secondary" aria-label="Close" data-correction-close>${bankIcon('close')}</button></div>
-   <p>Only the displayed balances change. Your forecast, spending and transactions stay the same.</p>
+   <p>Make MyLife match your banking app. Your balances and forecast use the corrected amounts. Your transactions and spending reports stay the same.</p>
    <form id="correctionForm" novalidate>
      <div data-fields>
        <div class="correction-modes" role="group" aria-label="Correction type">
-         <button type="button" data-mode="single" aria-pressed="true">One account</button>
+         <button type="button" data-mode="all" aria-pressed="true">All accounts</button>
+         <button type="button" data-mode="single" aria-pressed="false">One account</button>
          <button type="button" data-mode="payment" aria-pressed="false">Card payment</button>
        </div>
+       <div data-all>${financeAccounts.map(k=>`<label>${k==='Mastercard'?'Mastercard amount owed':esc(financeLabel(k))}<input name="all_${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}
+         <small>Enter what your bank shows now. Leave a box empty to leave that account alone. Use a negative amount for a card credit.</small></div>
+       <div data-one>
        <label><span id="correctionAccountLabel">Account</span><select name="account" required></select></label>
        <div class="correction-fields">
          <label>Action<select name="action"></select></label>
          <label>Amount (CAD)<input name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off"></label>
        </div>
        <small id="correctionHint"></small>
+       </div>
        <label>Note (optional)<input name="note" maxlength="80" placeholder="Reason for the difference" autocomplete="off"></label>
      </div>
      <div data-preview role="status"></div>
@@ -2270,54 +2333,74 @@ function correctionDialog(){
    <section data-correction-list></section>
  </dialog>`;
 }
+// One correction per filled-in account. A balance that already matches is still recorded as checked.
+function matchBalances(values,balances,note=''){
+ const rows=financeAccounts.filter(k=>String(values[k]??'').trim()).map(k=>{
+   const cents=Math.round(parseAmount(values[k])*100)-balances[k];
+   if(!Number.isSafeInteger(cents))throw Error('This amount is too large.');
+   return {account:k,payment:false,cents,note:note.trim(),...(cents?{}:{checked:true})};
+ });
+ if(!rows.length)throw Error('Enter at least one balance.');
+ return rows;
+}
 function openCorrection(review=false){
  const d=$('correctionDialog'),f=$('correctionForm'),q=s=>d.querySelector(s);
  const {account,action,amount,note}=f.elements,preview=q('[data-preview]'),alert=q('[role=alert]');
  const list=q('[data-correction-list]'),submit=q('[type=submit]'),back=q('[data-back]'),close=q('[data-correction-close]');
  const owner=googleOwner,saver=cloudSave,date=today(),before=displayBalances(date),rows=activeCorrections(date);
- let undo=null,pending=false;
- function entry(){return undo||correctionEntry(account.value,action.value,amount.value,note.value,before.balances);}
+ // Corrections saved together are listed and undone together.
+ const groups=[...rows.reduce((m,r)=>{const k=r.group||r.id;m.set(k,[...(m.get(k)||[]),r]);return m;},new Map())].map(([key,items])=>({key,items}));
+ let undo=null,pending=false,kind='all';
+ const typed=()=>Object.fromEntries(financeAccounts.map(k=>[k,f.elements['all_'+k].value]));
+ function entry(){return undo?undo.items:kind==='all'?matchBalances(typed(),before.balances,note.value):[correctionEntry(account.value,action.value,amount.value,note.value,before.balances)];}
+ const apply=changes=>changes.reduce((b,r)=>changeBalances(b.balances,r,undo?-1:1),before);
+ const groupTitle=g=>g.items.length>1?'Balances matched':correctionTitle(g.items[0]);
  function update(){
    alert.hidden=true;preview.textContent='';
-   const isCard=account.value==='Mastercard';
+   const isCard=account.value==='Mastercard',all=kind==='all'&&!undo;
    $('correctionHint').textContent=action.value==='pay'?'Lowers both cash and the amount owed. No money moves at your bank.':
      action.value==='reverse'?'Restores cash and increases the amount owed. The original payment stays in history.':
      isCard?(action.value==='set'?'Enter the amount owed. Use a negative number for a credit.':'Adding increases the amount owed. Subtracting reduces it.'):'';
-   if(!undo&&!account.value)return;
-   let row,next;
-   try{row=entry();next=changeBalances(before.balances,row,undo?-1:1);}
+   if(all?!Object.values(typed()).some(v=>v.trim()):!undo&&!account.value)return;
+   let changes,next;
+   try{changes=entry();next=apply(changes);}
    catch(err){
-     if(amount.value.trim()){alert.textContent=err.message;alert.hidden=false;}
+     if(all||amount.value.trim()){alert.textContent=err.message;alert.hidden=false;}
    }
-   const keys=[row?.account||account.value];
-   if(undo?undo.payment:['pay','reverse'].includes(action.value))keys.push('Mastercard');
-   const heading=undo?'Undo '+correctionTitle(undo)+' · '+money(Math.abs(undo.cents)/100):next?'Balance preview':'Current balance';
-   preview.innerHTML='<strong>'+esc(heading)+'</strong>'+keys.map(k=>`<div class="bank-row"><span>${esc(financeLabel(k))}</span><b>${correctionText(k,before.balances[k])}${next?' → '+correctionText(k,next.balances[k]):''}</b></div>`).join('');
+   const keys=changes?changes.map(r=>r.account):all?[]:[account.value];
+   if(undo?undo.items.some(r=>r.payment):!all&&['pay','reverse'].includes(action.value))keys.push('Mastercard');
+   if(!keys.length)return;
+   const heading=undo?'Undo '+groupTitle(undo):next?'Balance preview':'Current balance';
+   preview.innerHTML='<strong>'+esc(heading)+'</strong>'+[...new Set(keys)].map(k=>`<div class="bank-row"><span>${esc(financeLabel(k))}</span><b>${correctionText(k,before.balances[k])}${next?(next.balances[k]===before.balances[k]?' · matches':' → '+correctionText(k,next.balances[k])):''}</b></div>`).join('');
  }
- function mode(payment){
-   f.reset();
-   d.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='payment')===payment)));
+ function mode(value){
+   f.reset();kind=value;
+   const payment=kind==='payment';
+   d.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===kind)));
+   q('[data-all]').hidden=kind!=='all';q('[data-one]').hidden=kind==='all';
+   for(const k of financeAccounts)f.elements['all_'+k].placeholder=(before.balances[k]/100).toFixed(2);
    $('correctionAccountLabel').textContent=payment?'Chequing account':'Account';
    account.innerHTML='<option value="" disabled selected>Choose account</option>'+(payment?cashAccounts:financeAccounts).map(k=>`<option value="${k}">${esc(financeLabel(k))} · ${correctionText(k,before.balances[k])}</option>`).join('');
    action.innerHTML=payment?'<option value="pay">Add payment</option><option value="reverse">Reverse payment</option>':
      '<option value="set">Set balance</option><option value="add">Add</option><option value="subtract">Subtract</option>';
    update();
  }
- function setUndo(row){
-   undo=row;
+ function setUndo(group){
+   undo=group;
    q('[data-fields]').hidden=list.hidden=!!undo;
    back.hidden=!undo;
    $('correctionTitle').textContent=undo?'Undo correction':'Correct balance';
    submit.textContent=undo?'Confirm undo':'Save correction';
    update();d.scrollTop=0;
  }
- list.innerHTML=rows.length?'<h3>Corrections</h3>'+[...rows].reverse().map(r=>`<div class="bank-row"><span>${esc(correctionTitle(r))}<small>${bankDate(r.date,true)}${r.note?' · '+esc(r.note):''}</small></span><b>${r.cents<0?'−':'+'}${money(Math.abs(r.cents)/100)}</b><button class="bank-link" type="button" data-undo="${esc(r.id)}">Undo</button></div>`).join(''):'';
- list.onclick=e=>{const row=rows.find(r=>r.id===e.target.closest('button')?.dataset.undo);if(row){setUndo(row);back.focus();}};
+ const change=r=>(r.cents<0?'−':r.cents?'+':'')+money(Math.abs(r.cents)/100);
+ list.innerHTML=groups.length?'<h3>Corrections</h3>'+[...groups].reverse().map(g=>`<div class="bank-row"><span>${esc(groupTitle(g))}<small>${bankDate(g.items[0].date,true)}${g.items[0].note?' · '+esc(g.items[0].note):''}${g.items.length>1?'<br>'+g.items.map(r=>esc(financeLabel(r.account))+' '+change(r)).join(' · '):''}</small></span>${g.items.length>1?'':'<b>'+change(g.items[0])+'</b>'}<button class="bank-link" type="button" data-undo="${esc(g.key)}">Undo</button></div>`).join(''):'';
+ list.onclick=e=>{const id=e.target.closest('button')?.dataset.undo,group=id&&groups.find(g=>g.key===id);if(group){setUndo(group);back.focus();}};
  back.onclick=()=>setUndo(null);
  close.onclick=()=>d.close();
  d.oncancel=e=>{if(pending)e.preventDefault();};
  d.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
-   if(b.getAttribute('aria-pressed')!=='true')mode(b.dataset.mode==='payment');
+   if(b.getAttribute('aria-pressed')!=='true')mode(b.dataset.mode);
  });
  f.oninput=f.onchange=update;
  f.onsubmit=async e=>{
@@ -2325,29 +2408,126 @@ function openCorrection(review=false){
    if(pending||!d.isConnected||!cloudReady||!saver||owner!==googleOwner||saver!==cloudSave)return;
    try{
      if(today()!==date||JSON.stringify(displayBalances(date))!==JSON.stringify(before))throw Error('Your balances changed. Reopen the correction to review them.');
-     const row=entry(),previous=state.balanceCorrections;
-     const next=undo?previous.filter(r=>r.id!==row.id):[...(previous||[]),{...row,date,id:uid()}];
+     const changes=entry(),at=stamp(),group=uid(),sets=!undo&&(kind==='all'||action.value==='set');
+     apply(changes);
+     const next=undo?(state.balanceCorrections||[]).filter(r=>(r.group||r.id)!==undo.key):
+       [...(state.balanceCorrections||[]),...changes.map(r=>({...r,date,at,id:uid(),group}))];
      validateCorrections(next,state.accountOpening);
-     changeBalances(before.balances,row,undo?-1:1);
-     const data={...state,balanceCorrections:next};
-     if(!undo)TodoModel.checkSize(data);
+     // Matching a balance settles any open "Already included?" question for that account. Undoing it asks again.
+     const settled=sets?before.late.filter(x=>changes.some(r=>r.account===x.account)):[];
      pending=true;f.inert=list.inert=submit.disabled=close.disabled=true;
-     state.balanceCorrections=next;
-     try{await saver(JSON.parse(JSON.stringify(data)),true);}
-     catch{
-       if(state.balanceCorrections===next){
-         if(previous===undefined)delete state.balanceCorrections;
-         else state.balanceCorrections=previous;
-       }
-       throw Error('Could not save this correction. Please try again.');
-     }
+     try{await commitFinance(()=>{
+       state.balanceCorrections=next;
+       if(settled.length)state.lateAnswers=withLateAnswers(state.lateAnswers,settled,undefined,group);
+       else if(undo&&state.lateAnswers)state.lateAnswers=withoutLateAnswers(state.lateAnswers,undo.key);
+     });}
+     catch{throw Error('Could not save this correction. Please try again.');}
      if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;
-     d.close();render();notify(undo?'Correction undone.':'Balance corrected.');
+     d.close();render();notify(undo?'Correction undone.':changes.length>1?'Balances matched.':'Balance corrected.');
    }catch(err){alert.textContent=err.message;alert.hidden=false;}
    finally{pending=false;f.inert=list.inert=submit.disabled=close.disabled=false;}
  };
- mode(false);setUndo(null);d.showModal();d.scrollTop=0;
+ mode('all');setUndo(null);d.showModal();d.scrollTop=0;
  if(review)list.querySelector('button')?.focus();
+}
+// ---- Saving entries. Nothing is reported as saved until the cloud confirms it; a failure puts the old records back.
+let financeSaving=false;
+async function commitFinance(change){
+ if(financeSaving)throw Error('Still saving your last change. Try again in a moment.');
+ if(!cloudReady||!cloudSave)throw Error('Cloud not connected. Nothing was saved.');
+ const keys=['transactions','balanceCorrections','lateAnswers','forecastPlan'],target=state,saver=cloudSave;
+ const before=keys.map(k=>state[k]);
+ financeSaving=true;
+ try{
+   change();
+   const after=keys.map(k=>state[k]);
+   try{
+     if(typeof TodoModel!=='undefined')TodoModel.checkSize(state);
+     await saver(JSON.parse(JSON.stringify(state)),true);
+   }catch(err){
+     if(state===target)keys.forEach((k,i)=>{if(state[k]!==after[i])return;if(before[i]===undefined)delete state[k];else state[k]=before[i];});
+     throw err;
+   }
+ }finally{financeSaving=false;}
+}
+async function saveTransaction(a,old){
+ let entry=old?a:{...a,id:uid(),addedAt:stamp()};
+ // Moving an entry to another account counts as adding it there now.
+ const moved=old&&((old.account||'')!==(a.account||'')||(old.toAccount||'')!==(a.toAccount||''));
+ if(moved)entry={...entry,movedAt:stamp()};
+ try{await commitFinance(()=>{
+   state.transactions=old?state.transactions.map(x=>x===old?entry:x):[...state.transactions,entry];
+   if(moved&&state.lateAnswers?.[old.id]){const rest={...state.lateAnswers};delete rest[old.id];state.lateAnswers=rest;}
+ });}
+ catch(err){throw Error(/^(Still saving|Cloud not connected)/.test(err.message)?err.message:'Not saved: the cloud didn’t confirm it. What you typed is still here, so you can try again.');}
+ return entry;
+}
+// Same amount, account and type within two days, including scheduled entries.
+function likelyDuplicate(a,skip){
+ const cents=Math.round(a.amount*100),from=shiftDay(a.date,-2),gap=t=>Math.abs(Date.parse(t.date)-Date.parse(a.date));
+ return registerOccurrences(shiftDay(a.date,2)).filter(t=>t.id!==skip&&t.date>=from&&t.type===a.type&&Math.round(t.amount*100)===cents&&
+   (t.account||'')===(a.account||'')&&(t.toAccount||'')===(a.toAccount||'')).sort((x,y)=>gap(x)-gap(y))[0]||null;
+}
+const duplicateKey=a=>JSON.stringify([a.date,Math.round(a.amount*100),a.type,a.account||'',a.toAccount||'']);
+// Used by the full form, the history editor and the + button. The first try shows the warning; the second saves.
+function duplicateCleared(f,a,old,button){
+ const key=duplicateKey(a);
+ if(old&&duplicateKey(old)===key||f.dataset.duplicateOk===key)return true;
+ const hit=likelyDuplicate(a,old?.id);
+ if(!hit)return true;
+ duplicateReset(f);f.dataset.duplicateOk=key;
+ const box=document.createElement('div');box.className='tx-duplicate';box.setAttribute('role','alert');
+ box.innerHTML='<strong>This may be a duplicate</strong><span>'+esc(hit.title)+' · '+money(hit.amount)+' · '+bankDate(hit.date,true)+(hit.repeat!=='Once'?' · repeats '+esc(hit.repeat.toLowerCase()):hit.date>today()?' · scheduled':'')+'</span><span>Save it only if it’s a separate transaction.</span>';
+ button.before(box);f.dataset.duplicateLabel=button.textContent;button.textContent='Save anyway';
+ box.scrollIntoView?.({block:'nearest'});
+ return false;
+}
+function duplicateReset(f){
+ const box=f.querySelector('.tx-duplicate');delete f.dataset.duplicateOk;
+ if(box){const button=box.nextElementSibling;box.remove();if(button?.textContent==='Save anyway')button.textContent=f.dataset.duplicateLabel;}
+}
+// Disables the form while the cloud save is on its way.
+function savingForm(f,button){
+ const label=button.textContent;f.inert=button.disabled=true;button.textContent='Saving…';
+ const slow=setTimeout(()=>{button.textContent='Still saving… keep this open';},10000);
+ return ()=>{clearTimeout(slow);f.inert=button.disabled=false;button.textContent=label;};
+}
+async function submitTransaction(f,values){
+ const error=f.querySelector('.form-error'),button=f.querySelector('[data-save-form]'),owner=googleOwner;
+ const old=edit?.key==='transactions'?state.transactions.find(x=>x.id===edit.id):undefined;
+ let done;
+ try{
+   if(edit?.key==='transactions'&&!old)throw Error('This entry was removed on another device.');
+   const a=transactionRecord(values,old);
+   if(!duplicateCleared(f,a,old,button))return;
+   done=savingForm(f,button);
+   const entry=await saveTransaction(a,old);
+   if(owner!==googleOwner||!cloudReady)return;
+   edit=null;month=a.date.slice(0,7);breakdownMonth=null;breakdownDay=null;
+   render();if(!old)MyLifeMotion.newAmount(entry.id);
+   notify(transactionSavedMessage(entry));
+ }catch(err){done?.();done=null;error.textContent=err.message;error.hidden=false;error.scrollIntoView?.({block:'nearest'});}
+ finally{done?.();}
+}
+async function answerLate(items,counted){
+ const before=state.lateAnswers;
+ try{await commitFinance(()=>{state.lateAnswers=withLateAnswers(state.lateAnswers,items,counted);});}
+ catch{notify('Could not save your answer. Try again.');return;}
+ const after=state.lateAnswers;render();
+ const undo=async()=>{
+   if(state.lateAnswers!==after)throw Error('Your answers changed since then.');
+   await commitFinance(()=>{if(before===undefined)delete state.lateAnswers;else state.lateAnswers=before;});render();notify('Answer undone.');
+ };
+ if(typeof MyLifeMoves==='undefined')notify('Answer saved.');else MyLifeMoves.offer('Answer saved.',undo);
+}
+function latePanel(late){
+ if(!late?.length)return '';
+ const shown=late.slice(0,6);
+ return `<section class="bank-late" aria-labelledby="bankLateTitle"><h2 id="bankLateTitle">Already included?</h2>
+  <p>You corrected a balance, then ${late.length===1?'an entry was':'these entries were'} added with an earlier or same date. Was ${late.length===1?'it':'each one'} already in the balance you typed?</p>
+  ${shown.map((x,i)=>`<div class="bank-row"><span><strong>${esc(x.title)}</strong><small>${bankDate(x.date)} · ${esc(financeLabel(x.account))} · ${x.counted?'counted for now':'not counted yet'}</small></span><b>${x.cents<0?'−':'+'}${money(Math.abs(x.cents)/100)}</b>
+   <div class="bank-late-answers"><button type="button" class="secondary" data-late="${i}:in">Yes, included</button><button type="button" class="secondary" data-late="${i}:out">No, count it</button></div></div>`).join('')}
+  ${late.length>1?`<button type="button" class="bank-link" data-late="all:in">Yes, all ${late.length} were included</button>`:''}</section>`;
 }
 
 function netBalanceLabel(accounts){
@@ -2438,7 +2618,7 @@ function accountPanel(b){
  const fields=field('Balance date','cutoff',opening?.cutoff||today(),'date','required max="'+today()+'"')+
     financeAccounts.map(k=>number(k==='Mastercard'?'Mastercard amount owed':esc(financeLabel(k)),k,opening?opening.balances[k]/100:'')).join('');
  const setup=`<details class="bank-setup"><summary>${opening?'Adjust starting balances':'Set up manual account tracking'}</summary>
-  <p>${opening?'Changing starting balances recalculates your forecast. To fix tracking alone, choose Correct balance. ':''}Use the three balances from your banking app for the same date. For today, include everything already recorded. For a past date, use end-of-day balances. Enter a negative amount for a card credit. Your history stays intact.</p>
+  <p>${opening?'Changing starting balances recalculates your forecast. If MyLife is just out of step with your bank, choose Correct balance instead. ':''}Use the three balances from your banking app for the same date. For today, include everything already recorded. For a past date, use end-of-day balances. Enter a negative amount for a card credit. Your history stays intact.</p>
   ${form('accountOpening',fields).replace('Add entry',opening?'Update opening balances':'Use verified balances')}</details>`;
  if(!b)return `<section class="card bank-start"><button type="button" class="bank-link" data-bank-rename>Rename accounts</button><div class="muted">Balance as of today</div><div class="metric">${money(balance(today()))}</div>
   <p>Enter starting balances to track two chequing accounts and your Mastercard separately.</p>${setup}</section>${nameEditor(b)}`;
@@ -2449,12 +2629,13 @@ function accountPanel(b){
  return `<div class="bank-accounts">
    <section class="bank-cash"><div class="bank-cash-head"><span>Total cash</span><time datetime="${today()}">${bankDate(today(),true)}</time></div>
    <div class="metric bank-total">${money(b.cash/100)}</div>
-   <div class="bank-split">${cashAccounts.map(account).join('')}</div></section>
+   <div class="bank-split">${cashAccounts.map(account).join('')}</div>
+   <div class="bank-yours"><span>Actually yours<small>Cash minus what you owe on Mastercard</small></span><strong class="metric${b.cash<owed?' red':''}">${money((b.cash-owed)/100)}</strong></div></section>
    <section class="bank-credit"><div class="bank-card-name">Mastercard<span class="bank-mark" aria-hidden="true"></span></div>
    <div class="bank-card-label">${owed<0?'Mastercard credit':'Amount owed'}</div>
    <div class="metric bank-total">${money(Math.abs(owed)/100)}</div>
    <button type="button" data-add-tx="Card repayment">${bankIcon('swap')}Record payment</button></section>
-   </div>${warning}<div class="bank-caption">
+   </div>${warning}${latePanel(b.late)}<div class="bank-caption">
     <span>${b.correctionCount?'<button type="button" class="bank-link" data-correct-balance="review">Review corrections ('+b.correctionCount+')</button>':'Card purchases affect cash only when you record a payment.'}</span>
     <button type="button" data-correct-balance class="bank-link">Correct balance</button>
     <button type="button" data-bank-rename class="bank-link">Rename accounts</button>${setup}</div>${nameEditor(b)}${correctionDialog()}`;
@@ -2464,22 +2645,39 @@ function accountChoices(type,value){
  return (refund?'':'<option value="" disabled '+(!value?'selected':'')+'>Choose account</option>')+
    names.filter(k=>!repayment||k!=='Unassigned').map(k=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(financeLabel(k))}</option>`).join('');
 }
+function toAccountChoices(value){
+ return '<option value="">Choose account</option>'+cashAccounts.map(k=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(financeLabel(k))}</option>`).join('');
+}
+// With two cash accounts, choosing one side of a transfer settles the other.
+function syncTransfer(f,changed){
+ const from=f.elements.namedItem('account'),to=f.elements.namedItem('toAccount');
+ if(!to)return;
+ const on=f.elements.namedItem('type').value==='Account transfer',other=k=>cashAccounts.find(x=>x!==k)||'';
+ to.closest('label').hidden=!on;
+ if(!on){to.value='';return;}
+ if(changed==='toAccount'&&to.value)from.value=other(to.value);
+ else if(cashAccounts.includes(from.value))to.value=other(from.value);
+}
 function accountPrompt(type){
- return type==='Card repayment'?'Pay from':type==='Card refund'?'Refund to':type==='Income'?'Deposit to':'Paid with';
+ return type==='Account transfer'?'Move from':type==='Card repayment'?'Pay from':type==='Card refund'?'Refund to':type==='Income'?'Deposit to':'Paid with';
 }
 
 function accountOptions(type){
   if(type==='Card refund')return ['Mastercard'];
+  if(type==='Account transfer')return [...cashAccounts];
   return ['Unassigned',...cashAccounts,...(type==='Expense'?['Mastercard']:[])];
 }
 function transactionFields(x){
   const type=x.type||'Expense';
   if(!state.accountOpening)return select('Type','type',['Expense','Income'],type);
-  return select('Type','type',['Expense','Income',...cardTypes],type)+
-    '<label>'+accountPrompt(type)+'<select name="account" required>'+accountChoices(type,x.account||(x.id!=null?'Unassigned':''))+'</select></label>';
+  return select('Type','type',['Expense','Income',...accountTypes],type)+
+    '<label>'+accountPrompt(type)+'<select name="account" required>'+accountChoices(type,x.account||(x.id!=null?'Unassigned':''))+'</select></label>'+
+    '<label'+(type==='Account transfer'?'':' hidden')+'>Move to<select name="toAccount">'+toAccountChoices(x.toAccount)+'</select></label>';
 }
 function validateAccount(a){
-  if(!['Expense','Income',...cardTypes].includes(a.type))throw Error('Choose a valid transaction type.');
+  if(!['Expense','Income',...accountTypes].includes(a.type))throw Error('Choose a valid transaction type.');
+  if(a.type==='Account transfer'?(!cashAccounts.includes(a.account)||!cashAccounts.includes(a.toAccount)||a.account===a.toAccount||a.category!=='Transfer'):a.toAccount!=null)
+    throw Error('Choose two different cash accounts for this transfer.');
   if(a.type==='Card repayment'&&(!cashAccounts.includes(a.account)||a.category!=='Transfer'))
     throw Error('Choose the cash account used for this repayment.');
   if(a.type==='Card refund'&&(a.account!=='Mastercard'||!expenseCats.includes(a.category)))
@@ -2494,20 +2692,25 @@ function transactionRecord(fields,previous){
     throw Error('Enter a positive amount, valid start date and an end date on or after the start date.');
   a.category=financeCategory(a.type,a.category);
   if(a.account==='Unassigned')delete a.account;
+  if(a.type!=='Account transfer')delete a.toAccount;
   validateAccount(a);
-  if(!a.title.trim())a.title=a.type==='Card repayment'?'Mastercard payment':a.category==='Other'?a.type:a.category;
+  if(!a.title.trim())a.title=a.type==='Card repayment'?'Mastercard payment':a.type==='Account transfer'?'Account transfer':a.category==='Other'?a.type:a.category;
   return a;
 }
 function validateFinanceBackup(data){
   if(data.financeAccountNames!=null)bankNames(data.financeAccountNames);
   if(data.accountOpening!=null)checkOpening(data.accountOpening);
   validateCorrections(data.balanceCorrections,data.accountOpening);
+  const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(data.lateAnswers!=null&&!(plain(data.lateAnswers)&&Object.values(data.lateAnswers).every(row=>plain(row)&&Object.entries(row).every(([k,a])=>
+    financeAccounts.includes(k)&&plain(a)&&typeof a.counted==='boolean'&&(a.by===undefined||typeof a.by==='string')))))throw Error('Invalid balance answers.');
   for(const a of data.transactions){
     if(!financeDateValid(a.date)||a.end&&(!financeDateValid(a.end)||a.end<a.date)||
        !Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||
-       !['Income','Expense',...cardTypes].includes(a.type))throw Error('Invalid transaction records.');
+       (a.addedAt!=null&&!stampValid(a.addedAt))||(a.movedAt!=null&&!stampValid(a.movedAt))||
+       !['Income','Expense',...accountTypes].includes(a.type))throw Error('Invalid transaction records.');
     if(!data.accountOpening){
-      if(cardTypes.includes(a.type))throw Error('Card entries need verified opening balances.');
+      if(accountTypes.includes(a.type))throw Error('Card and transfer entries need verified opening balances.');
       continue;
     }
     if(!Number.isSafeInteger(Math.round(a.amount*100))||Math.abs(a.amount*100-Math.round(a.amount*100))>1e-5)
@@ -2707,10 +2910,10 @@ const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas
 const incomeCats=['Paycheck','Other Income'];
 const expenseCats=cats.filter(c=>!incomeCats.includes(c));
 function financeCategories(type){
-  if(type==='Card repayment')return ['Transfer'];
+  if(transferTypes.includes(type))return ['Transfer'];
   return type==='Income'?incomeCats:expenseCats;
 }
-function financeCategory(type,category){const options=financeCategories(type);return options.includes(category)?category:type==='Card repayment'?'Transfer':type==='Income'?'Paycheck':'Other';}
+function financeCategory(type,category){const options=financeCategories(type);return options.includes(category)?category:transferTypes.includes(type)?'Transfer':type==='Income'?'Paycheck':'Other';}
 function updateFinanceCategories(form){
  const type=form.elements.namedItem('type'),category=form.elements.namedItem('category');
  if(!type||!category)return;
@@ -2718,6 +2921,7 @@ function updateFinanceCategories(form){
  if(account){
    const previous=account.value;
    account.innerHTML=accountChoices(type.value,accountOptions(type.value).includes(previous)&&!(type.value==='Card repayment'&&previous==='Unassigned')?previous:'');
+   syncTransfer(form);
    account.closest('label').firstChild.textContent=accountPrompt(type.value);
  }
  const value=financeCategory(type.value,category.value);
@@ -2730,7 +2934,7 @@ function normalizeFinanceCategories(data){
  let changed=false;
  const renamed={'Paycheque':'Paycheck','Car payment':'Car Payments','Other income':'Other Income'};
  for(const t of data.transactions||[]){
-  if(t.type==='Card repayment')continue;
+  if(transferTypes.includes(t.type)){if(t.category!=='Transfer'){t.category='Transfer';changed=true;}continue;}
   const raw=Object.hasOwn(renamed,t.category)?renamed[t.category]:t.category;
   const next=t.type==='Income'?(raw==='Paycheck'?'Paycheck':'Other Income'):(expenseCats.includes(raw)?raw:'Other');
   if(t.category!==next){t.category=next;changed=true;}
@@ -2751,6 +2955,8 @@ function transactionSavedMessage(a){
  if(!state.accountOpening)return 'Transaction saved.';
  if(openingIncludes(a,state.accountOpening))return 'Saved to history. This entry is treated as already included in your opening balances.';
  if(!a.account)return 'Saved without an account. Assign one in history to update balances.';
+ const late=lateEntries(today()).filter(x=>x.id===a.id&&!x.answered);
+ if(late.length)return 'Transaction saved. '+(late.some(x=>!x.counted)?'It isn’t counted yet: answer':'Please answer')+' “Already included?” in Finances.';
  return 'Transaction saved.';
 }
 function registerFilters(){
@@ -2775,15 +2981,15 @@ function registerRows(rows,mode,from,to,category,day){
 }
 function transactionTable(rows){
  return table(['Start date','Description','Category','Amount','Repeat','End date','Actions'],rows.map(a=>{
-   const credit=a.type==='Income'||a.type==='Card refund',transfer=a.type==='Card repayment';
-   const label=state.accountOpening?'<br><small>'+esc(a.type)+' · '+esc(financeLabel(a.account))+'</small>':'';
+   const credit=a.type==='Income'||a.type==='Card refund',transfer=transferTypes.includes(a.type);
+   const label=state.accountOpening?'<br><small>'+esc(a.type)+' · '+esc(financeLabel(a.account))+(a.toAccount?' → '+esc(financeLabel(a.toAccount)):'')+'</small>':'';
    const amount='<span class="'+(transfer?'':credit?'green':'red')+'">'+(transfer?'':credit?'+':'−')+money(a.amount)+'</span>';
    return [esc(a.date),esc(a.title)+label,esc(a.category),amount,esc(a.repeat),esc(a.end||'—'),controls('transactions',esc(String(a.id)))];
  }));
 }
 function bankRows(rows,account){
  if(account==='All'||!state.accountOpening)return rows;
- return rows.filter(t=>(t.account||'Unassigned')===account||(account==='Mastercard'&&t.type==='Card repayment'));
+ return rows.filter(t=>(t.account||'Unassigned')===account||t.toAccount===account||(account==='Mastercard'&&t.type==='Card repayment'));
 }
 function bankFilter(name,value){
  if(!state.accountOpening)return '';
@@ -2793,9 +2999,9 @@ function transactionRows(){
  const day=today(),rows=bankRows(registerRows([...state.transactions].reverse(),'history',txFrom,txTo,txCategory,day),txAccount).filter(a=>amountMatches(a.amount,txAmount));
  const recent=txAmount.trim()?rows:rows.slice(0,10);
  const items=recent.map(a=>{
-   const credit=a.type==='Income'||a.type==='Card refund',transfer=a.type==='Card repayment';
+   const credit=a.type==='Income'||a.type==='Card refund',transfer=transferTypes.includes(a.type);
    const name=financeLabel(a.account);
-   const desc=transfer?name+' → Mastercard':[a.type==='Card refund'?'Refund':'',a.category,state.accountOpening?name:''].filter(Boolean).join(' · ');
+   const desc=transfer?name+' → '+(a.toAccount?financeLabel(a.toAccount):'Mastercard'):[a.type==='Card refund'?'Refund':'',a.category,state.accountOpening?name:''].filter(Boolean).join(' · ');
    const icon=transfer?'swap':a.type==='Card refund'?'refund':credit?'down':a.account==='Mastercard'?'card':'up';
    const id=esc(String(a.id)),title=esc(a.title);
    return `<tr>
@@ -2853,13 +3059,14 @@ function renderTransactionHistory(keepScroll=false){
  const scroll=d.querySelector('.tx-history-scroll');scroll.scrollTop=top;scroll.scrollLeft=left;
  // Only the list changes while typing, so the box keeps its place and the keyboard stays up.
  d.oninput=ev=>{
+  if(ev.target.form?.id==='txHistoryEditForm'){duplicateReset(ev.target.form);return;}
   if(ev.target.name!=='historyAmount')return;
   txHistoryAmount=ev.target.value;const found=txHistoryRows();
   d.querySelector('.filter-summary').textContent=found.length+' matching entries · Scroll to view all';
   const list=d.querySelector('.tx-history-scroll');list.innerHTML=transactionTable(found);list.scrollTop=0;
   const foot=d.querySelector('.tx-history-footer');foot.textContent=foot.textContent.replace(/^All \d+/,'All '+found.length);
  };
- d.onchange=ev=>{const el=ev.target;if(el.name==='historyFrom')txHistoryFrom=el.value;else if(el.name==='historyTo')txHistoryTo=el.value;else if(el.name==='historyAccount')txHistoryAccount=el.value;else if(el.name==='historyCategory')txHistoryCategory=el.value;else if(el.form?.id==='txHistoryEditForm'){if(el.name==='type')updateFinanceCategories(el.form);if(el.name==='category')updateFinanceDescription(el.form);return;}else return;renderTransactionHistory();};
+ d.onchange=ev=>{const el=ev.target;if(el.name==='historyFrom')txHistoryFrom=el.value;else if(el.name==='historyTo')txHistoryTo=el.value;else if(el.name==='historyAccount')txHistoryAccount=el.value;else if(el.name==='historyCategory')txHistoryCategory=el.value;else if(el.form?.id==='txHistoryEditForm'){duplicateReset(el.form);if(el.name==='type')updateFinanceCategories(el.form);if(el.name==='category')updateFinanceDescription(el.form);if(['account','toAccount'].includes(el.name))syncTransfer(el.form,el.name);return;}else return;renderTransactionHistory();};
  d.onclick=async ev=>{
   if(ev.target===d){const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)closeTransactionHistory();return;}
   const b=ev.target.closest('button');if(!b||!cloudReady)return;
@@ -2883,15 +3090,21 @@ function renderTransactionHistory(keepScroll=false){
    const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed('transactions',current);state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();collapse();offerUndo('Transaction deleted.');
   }
  };
- const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=ev=>{
-  ev.preventDefault();const error=$('txHistoryError');
+ const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=async ev=>{
+  ev.preventDefault();const error=$('txHistoryError'),button=formEl.querySelector('[type=submit]');let done;
+  error.hidden=true;
   try{
    if(!cloudReady||!txHistoryEditing||txHistoryEditing.mode!=='edit')throw Error('Select the transaction again.');
-   const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
-   if(!current||JSON.stringify(current)!==txHistoryEditing.signature)throw Error('Transaction changed. Cancel and select it again.');
-   const a=transactionRecord(Object.fromEntries(new FormData(formEl)),current);
-   state.transactions=state.transactions.map(x=>x===current?a:x);txHistoryEditing=null;edit=null;save();render();notify(transactionSavedMessage(a));
+   const old=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
+   if(!old||JSON.stringify(old)!==txHistoryEditing.signature)throw Error('Transaction changed. Cancel and select it again.');
+   const a=transactionRecord(Object.fromEntries(new FormData(formEl)),old);
+   if(!duplicateCleared(formEl,a,old,button))return;
+   done=savingForm(formEl,button);
+   const saved=await saveTransaction(a,old);
+   if(!cloudReady)return;
+   txHistoryEditing=null;edit=null;render();notify(transactionSavedMessage(saved));
   }catch(err){error.textContent=err.message;error.hidden=false;}
+  finally{done?.();}
  };
  d.onclose=()=>{txHistoryEditing=null;};d.oncancel=()=>{txHistoryEditing=null;};
 }
@@ -3017,18 +3230,19 @@ function transactionFormCard(x){
    <button type="button" aria-label="Close" class="secondary" data-bank-close>${bankIcon('close')}</button></div>${editor}</dialog>`;
 }
 function syncBankEditor(f){
- const type=f.elements.namedItem('type').value,pay=type==='Card repayment',refund=type==='Card refund';
+ const type=f.elements.namedItem('type').value,pay=type==='Card repayment',refund=type==='Card refund',move=type==='Account transfer';
  const editing=edit?.key==='transactions';
  const end=f.elements.namedItem('end');
  end.closest('label').hidden=f.elements.namedItem('repeat').value==='Once'&&!end.value;
  const category=f.elements.namedItem('category').closest('label');
- category.hidden=pay;
+ category.hidden=pay||move;
+ syncTransfer(f);
  const account=f.elements.namedItem('account');
  if(account)account.closest('label').firstChild.textContent=accountPrompt(type);
- const title=pay?'Record payment':refund?'Record refund':'Add transaction';
+ const title=pay?'Record payment':refund?'Record refund':move?'Record transfer':'Add transaction';
  $('bankEditorTitle').textContent=editing?'Edit transaction':title;
  f.querySelector('[data-save-form]').textContent=editing?'Save changes':title;
- let note=pay?'This records a transfer to Mastercard. No money moves at your bank.':refund?'Use the original purchase category. This reduces your card balance and spending.':account?.value==='Mastercard'?'This increases the amount owed. Your chequing balances stay the same.':account?.value==='Unassigned'?'This entry won’t update an account balance.':'';
+ let note=pay?'This records a transfer to Mastercard. No money moves at your bank.':refund?'Use the original purchase category. This reduces your card balance and spending.':move?'Moves money between your two cash accounts. It isn’t income or spending.':account?.value==='Mastercard'?'This increases the amount owed. Your chequing balances stay the same.':account?.value==='Unassigned'?'This entry won’t update an account balance.':'';
  if(pay&&f.elements.namedItem('date').value>today())note+=' Cash and the card balance will update on the date you enter.';
  if(f.elements.namedItem('repeat').value!=='Once')note+=(note?' ':'')+'Editing or deleting a recurring entry affects the whole series.';
  f.querySelector('.bank-hint').textContent=note;
@@ -3039,7 +3253,7 @@ function bindBankTracking(root){
  const f=d.querySelector('form');
  function show(type){
    if(!edit){
-     f.reset();f.querySelector('.form-error').hidden=true;
+     f.reset();f.querySelector('.form-error').hidden=true;duplicateReset(f);
      f.elements.namedItem('type').value=type;
      f.elements.namedItem('date').value=today();
      const account=f.elements.namedItem('account');
@@ -3052,7 +3266,9 @@ function bindBankTracking(root){
    syncBankEditor(f);d.showModal();f.elements.namedItem('amount').focus();
  }
  root.querySelectorAll('[data-add-tx]').forEach(b=>b.onclick=()=>show(b.dataset.addTx));
- d.querySelector('[data-bank-close]').onclick=()=>d.close();
+ d.querySelector('[data-bank-close]').onclick=()=>{if(!financeSaving)d.close();};
+ d.oncancel=e=>{if(financeSaving)e.preventDefault();};
+ f.addEventListener('input',()=>duplicateReset(f));
  d.onclose=()=>{if(d.isConnected&&edit?.key==='transactions'){edit=null;render();}};
  if(edit?.key==='transactions')show();
  const reports=$('bankReports');
@@ -5979,8 +6195,10 @@ function bind(){
   root.onchange=e=>{
     const el=e.target;
     if(el.form?.dataset.form==='transactions'){
+      duplicateReset(el.form);
       if(el.name==='type')updateFinanceCategories(el.form);
       if(el.name==='category')updateFinanceDescription(el.form);
+      if(['account','toAccount'].includes(el.name))syncTransfer(el.form,el.name);
       syncBankEditor(el.form);return;
     }
     if(el.name==='txAccount'){txAccount=el.value;render();return;}
@@ -6074,6 +6292,13 @@ function bind(){
       calView=b.dataset.calView;
       render();if(googleToken)googleRefresh(false,{list:false,home:false})
     }
+    if(b.dataset.late){
+      const [i,answer]=b.dataset.late.split(':'),late=displayBalances(today()).late;
+      const items=i==='all'?late:[late[Number(i)]].filter(Boolean);
+      if(!items.length||financeSaving)return;
+      b.closest('.bank-late').inert=true;void answerLate(items,answer==='out').finally(()=>{const box=root.querySelector('.bank-late');if(box)box.inert=false;});
+      return;
+    }
     if(b.hasAttribute('data-forecast-horizon')){state.projection=Number(b.dataset.forecastHorizon);forecastFocus=0;forecastSelectedDate='';save();render();return;}
     if(b.hasAttribute('data-forecast-case')){state.forecastScenario=b.dataset.forecastCase;save();render();return;}
     if(b.hasAttribute('data-toggle-completed')){state.hideCompletedTasks=!state.hideCompletedTasks;save();render();$('content').querySelector('[data-toggle-completed]')?.focus();return;}
@@ -6121,11 +6346,10 @@ function bind(){
           state.accountOpening=opening;
           save();render();return;
         }
-        if(key==='transactions')a=transactionRecord(a,current(key));
-        else for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:parseAmount(a[k]);
+        if(key==='transactions'){void submitTransaction(f,a);return;}
+        for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:parseAmount(a[k]);
         if(key==='vehicle'&&(a.mileage!==null&&(!Number.isInteger(a.mileage)||a.mileage<0)||a.amount<0))throw Error('Enter a whole nonnegative mileage and valid cost.');
         if(key==='links'&&!safeURL(a.url))throw Error('Enter an HTTP or HTTPS website URL.');
-        const newTransaction=key==='transactions'&&edit?.key!==key;
         if(edit?.key===key){
           a.id=edit.id;
           state[key]=state[key].map(x=>x.id===a.id?a:x)
@@ -6138,12 +6362,10 @@ function bind(){
           calMonth=a.date.slice(0,7);
           calAnchor=a.date;
         }
-        if(key==='transactions'){month=a.date.slice(0,7);breakdownMonth=null;breakdownDay=null;}
         if(key==='work')workFormOpen=false;
         save();
         render();
-        if(newTransaction)MyLifeMotion.newAmount(a.id);
-        notify(key==='transactions'?transactionSavedMessage(a):storageOK?'Saved successfully':'Added for this session only — export a backup.')
+        notify(storageOK?'Saved successfully':'Added for this session only — export a backup.')
       } catch(err){
         error.textContent=err.message;
         error.hidden=false;
@@ -6191,8 +6413,8 @@ function bind(){
   };
   if($('export'))$('export').onclick=()=>download('my-life-backup.json',JSON.stringify(state,null,2),'application/json');
   if($('csv'))$('csv').onclick=()=>{
-    const keys=['date','type','title','category','amount','repeat','end',...(state.accountOpening?['account']:[])],quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
-    download('finance.csv',[keys.join(','),...state.transactions.map(a=>keys.map(k=>quote(k==='account'&&a[k]?financeLabel(a[k]):a[k])).join(','))].join('\r\n'),'text/csv')
+    const keys=['date','type','title','category','amount','repeat','end',...(state.accountOpening?['account','toAccount']:[])],quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+    download('finance.csv',[keys.join(','),...state.transactions.map(a=>keys.map(k=>quote(['account','toAccount'].includes(k)&&a[k]?financeLabel(a[k]):a[k])).join(','))].join('\r\n'),'text/csv')
   };
   if($('reset'))$('reset').onclick=async()=>{
     if(await MyLifeMotion.confirmRemoval('Delete all dashboard data?','This permanently deletes your dashboard data from your cloud account and synced devices. Export a backup first if you want to keep a copy.')){
@@ -6568,6 +6790,16 @@ function aiLegacyValidate(item, data=state){
       record={courseId:course.id,semesterId:course.semesterId,course:course.title,title:existing?existing.title:title,grade,weight,date:existing?existing.date||'':date(item.date,true)};
       key='university';section='University';summary=(existing?'Update':'Add')+' '+course.title+' / '+record.title+' — '+(existing?(existing.grade==null?'ungraded':existing.grade+'%')+' → ':'')+grade+'%, weight '+weight+'%, '+(record.date||'no due date');break;
     }
+    case 'transfer':{
+      const account=v=>cashAccounts.find(k=>[k,financeLabel(k)].some(n=>norm(n)===norm(v)));
+      if(!data.accountOpening)throw Error('Set up your account balances in Finances first.');
+      const amount=number(item.amount,'Amount',0.01,1e9),from=account(item.from),to=account(item.to);
+      if(Math.abs(amount*100-Math.round(amount*100))>0.00001)throw Error('Amount must have at most two decimal places.');
+      if(!from||!to||from===to)throw Error('Choose two different cash accounts: '+cashAccounts.map(financeLabel).join(' and ')+'.');
+      record={type:'Account transfer',category:'Transfer',account:from,toAccount:to,amount,date:date(item.date),title:title||'Account transfer',repeat:'Once',end:''};
+      key='transactions';section='Finances';summary='Transfer · '+financeLabel(from)+' → '+financeLabel(to)+' · '+money(amount)+' · '+record.date;
+      if(data.transactions.some(a=>duplicateKey(a)===duplicateKey(record)))throw Error('A matching transaction already exists.');break;
+    }
     case 'expense':case 'income':{
       const type=item.kind==='income'?'Income':'Expense',category=choice(item.category,financeCategories(type),'finance category'),amount=number(item.amount,'Amount',0.01,1e9);
       if(Math.abs(amount*100-Math.round(amount*100))>0.00001)throw Error('Amount must have at most two decimal places.');
@@ -6760,6 +6992,9 @@ function aiInfer(item,data=state,calendarRows=googleEvents){
    if(absent(out.weight))throw Error('No reliable assessment weight found within the remaining course weight. Specify the weight (%).');
   }
   if(out.kind==='grade')requireValue(out.grade,'the grade (%)');
+ }
+ if(out.kind==='transfer'){
+  requireValue(out.amount,'the amount');suggest(out,'title','Account transfer','Default description.');suggest(out,'date',easternToday(),'Suggested date: today in Toronto.');
  }
  if(['expense','income'].includes(out.kind)){
   requireValue(out.amount,'the amount');
@@ -7246,7 +7481,7 @@ async function aiCommit(selected,deleteConfirmed=false){
   if(key==='workspace'){next.workspace=record;destinations.push(normalized);continue;}
   if(key==='preferences'){Object.assign(next,record);destinations.push(normalized);continue;}
   if(existingId){next[key]=next[key].map(a=>a.id===existingId?{...a,...record}:a);if(key==='courses')next.university=next.university.map(a=>a.courseId===existingId?{...a,course:record.title}:a);}
-  else{const id=uid();next[key].push({...record,id});normalized.id=id;}
+  else{const id=uid();next[key].push({...record,id,...(key==='transactions'?{addedAt:stamp()}:{})});normalized.id=id;}
   destinations.push({...normalized,id:existingId||normalized.id});
  }
  const old=state,owner=googleOwner,saver=cloudSave;state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(e){if(state===next&&owner===googleOwner&&saver===cloudSave)state=old;throw Error('Cloud save failed. No confirmed change; check cloud status before retrying.');}if(!aiAvailable()||owner!==googleOwner||saver!==cloudSave)return;aiJournalRecord(old,next,destinations.map(d=>d.summary).join('; '));aiNavigateResults(destinations);

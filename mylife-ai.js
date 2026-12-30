@@ -196,7 +196,7 @@ async function aiExtractText(file,kind){
 
 
 // 1.4.0: bounded application-level tool protocol. Model output never executes code or writes data.
-const aiToolKinds=new Set(["grade","assessment","semester","course","expense","income","task","event","vehicle","edit","preferences","workspace","google_event","delete_task","delete_local_event"]);
+const aiToolKinds=new Set(["grade","assessment","semester","course","expense","income","transfer","task","event","vehicle","edit","preferences","workspace","google_event","delete_task","delete_local_event"]);
 const aiReadMetrics={finance:["list","sum","average","count","balance","budget","forecast","paycheck_average","top_expenses","spending_categories","afford","payment_scenario","savings_goal"],university:["list","count","courses","course_count","semesters","semester_count","grades","passing","grade_scenario","semester_average","priorities","study_plan"],tasks:["list","count"],calendar:["list","count"],agenda:["list","count","briefing"],vehicle:["list","count","sum","latest"],workspace:["list","count"],settings:["list"]};
 
 
@@ -280,7 +280,7 @@ function aiNormalizeProposal(item){
  }
  // For straightforward new records, unwrap a sole changes/details object if its fields
  // match the existing proposal schema; retain unknown keys for normal validation.
- const flat={expense:["title","amount","date","category","repeat","end","keepTitle"],income:["title","amount","date","category","repeat","end"],task:["title","category","priority","date","status","notes"],event:["title","date","time","notes","description"],vehicle:["title","date","amount","mileage","next","notes"],semester:["title"],course:["title","semester","finalWeight","finalGrade"],assessment:["title","course","semester","grade","weight","date"],grade:["title","course","semester","grade","weight","date"]};
+ const flat={expense:["title","amount","date","category","repeat","end","keepTitle"],income:["title","amount","date","category","repeat","end"],transfer:["title","amount","date","from","to"],task:["title","category","priority","date","status","notes"],event:["title","date","time","notes","description"],vehicle:["title","date","amount","mileage","next","notes"],semester:["title"],course:["title","semester","finalWeight","finalGrade"],assessment:["title","course","semester","grade","weight","date"],grade:["title","course","semester","grade","weight","date"]};
  if(Object.hasOwn(flat,p.kind)&&!p.action){
   const wrapper=obj(p.changes)&&!Object.hasOwn(p,"details")?"changes":obj(p.details)&&!Object.hasOwn(p,"changes")?"details":null;
   if(wrapper&&Object.keys(p[wrapper]).every(k=>flat[p.kind].includes(k))){
@@ -451,6 +451,7 @@ Rules:
 - Editing and deleting need the exact existing title. Ask if you do not know it. Records are matched on the device.
 - Delete only a single task or a single calendar event, only on an explicit request. No other deletions. Deleting a task does not delete a Google event.
 - Card repayments are transfers and refunds reduce spending. Neither is income or a purchase. Send the user to Finances for those and other unsupported transaction types.
+- transfer: amount, from, to, date (omit for today), title. It moves money between the user's two cash accounts (Savings and Budget account, or the names they use). It is never income or spending and never a card payment.
 - A receipt is one expense for the total unless the user asks for line items. If the currency is unclear, ask.
 - Never change code, security, access or permissions, or run commands.
 - Leave out personal identifiers, account or card numbers and credentials.
@@ -1122,7 +1123,7 @@ function aiMarkdown(text, doc=document){
   }
   function compactSummary(v,item){
     const r=v.record||{},title=r.title||v.summary,kind=item.kind;
-    if(v.key==="transactions")return {title,sub:[r.category,r.date,r.repeat].filter(Boolean).join(" · "),amount:(r.type==="Expense"?"−":"+")+"$"+Number(r.amount).toFixed(2),expense:r.type==="Expense"};
+    if(v.key==="transactions")return {title,sub:[r.category,r.date,r.repeat].filter(Boolean).join(" · "),amount:(r.type==="Account transfer"?"":r.type==="Expense"?"−":"+")+"$"+Number(r.amount).toFixed(2),expense:r.type==="Expense"};
     if(kind==="semester")return {title,sub:"Create semester"};
     if(kind==="course")return {title,sub:"Create course · "+(item.semester||"")+" · Final "+r.finalWeight+"%"};
     if(v.key==="university")return {title,sub:[v.existingId?"Update assessment":"Add assessment",r.course,r.weight!=null?r.weight+"%":"",r.date].filter(Boolean).join(" · ")};

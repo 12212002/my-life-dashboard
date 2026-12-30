@@ -41,7 +41,7 @@ async function run(browser,name,width,height){
  await fill('amount','-5');await pick('account','Mastercard');await submit();assert.match(await err(),/above zero/);
  assert.equal(await get(()=>saves),0,'nothing saved on errors');
  await fill('amount','12.50');await shot('spending');await submit();await gone();
- assert.deepEqual(await get(()=>{const {id,...t}=saved.transactions[0];return [saves,t,displayBalances(today()).balances.Mastercard,page]}),
+ assert.deepEqual(await get(()=>{const {id,addedAt,...t}=saved.transactions[0];return [saves,t,displayBalances(today()).balances.Mastercard,page]}),
   [1,{type:'Expense',title:'Food',amount:12.5,category:'Food',date:'2026-06-15',repeat:'Once',end:'',account:'Mastercard'},1250,'Home']);
  assert.match(await page.locator('#toast').innerText(),/\$12\.50 saved to Food/);await shot('saved');
  await add();assert.equal(await D.locator('[name=account]').inputValue(),'Mastercard','remembers account');

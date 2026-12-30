@@ -4,7 +4,8 @@ const QuickAdd=(()=>{
  'use strict';
  const kinds=['Spending','Task','Event','Grade'];
  const startOn={'To Do':'Task',Calendar:'Event',University:'Grade'};
- let kind='Spending',busy=false,openedBy='';
+ let kind='Spending',money_='Expense',busy=false,openedBy='';
+ const moneyKinds=[['Expense','Purchase'],['Card repayment','Card payment'],['Account transfer','Transfer']],saveLabel={'Card repayment':'payment','Account transfer':'transfer'};
  const box=()=>$('quickAddDialog'),form=()=>box().querySelector('form');
  const accountKey=()=>'mylife.quickadd.account.'+googleOwner;
  const lastAccount=()=>{try{return localStorage.getItem(accountKey())||''}catch{return ''}};
@@ -23,7 +24,17 @@ const QuickAdd=(()=>{
  const fields={
   Spending(){
    const last=accountOptions('Expense').includes(lastAccount())?lastAccount():'';
-   return input('How much? (CAD)','amount','class="qa-big" inputmode="decimal" placeholder="0.00"')+
+   if(!state.accountOpening)money_='Expense';
+   const pick=state.accountOpening?chips('data-qa-money',moneyKinds,money_):'';
+   if(money_!=='Expense'){
+    const move=money_==='Account transfer';
+    return pick+input('How much? (CAD)','amount','class="qa-big" inputmode="decimal" placeholder="0.00"')+
+     '<div class="'+(move?'qa-pair':'')+'"><label>'+accountPrompt(money_)+'<select name="account">'+accountChoices(money_,'')+'</select></label>'+
+     (move?'<label>Move to<select name="toAccount">'+toAccountChoices('')+'</select></label>':'')+'</div>'+
+     input('Date','date','type="date" value="'+today()+'"')+input('Description (optional)','title')+
+     '<p>'+(move?'Moves money between your two cash accounts. It isn’t income or spending.':'Lowers your cash and what you owe on Mastercard. No money moves at your bank.')+'</p>';
+   }
+   return pick+input('How much? (CAD)','amount','class="qa-big" inputmode="decimal" placeholder="0.00"')+
     '<div role="group" aria-labelledby="qaCategory"><span class="qa-label" id="qaCategory">What for?</span>'+chips('data-qa-category',expenseCats.map(c=>[c,c]))+'<input type="hidden" name="category"></div>'+
     '<div class="'+(state.accountOpening?'qa-pair':'')+'">'+(state.accountOpening?'<label>Paid with<select name="account">'+accountChoices('Expense',last)+'</select></label>':'')+
     input('Date','date','type="date" value="'+today()+'"')+'</div>'+
@@ -64,7 +75,7 @@ const QuickAdd=(()=>{
   const noForm=kind==='Grade'&&!openGrades().courses.length;
   box().innerHTML='<header><h2 id="quickAddTitle">Add</h2><button type="button" class="secondary" data-qa-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>'+
    chips('data-qa-kind',kinds.map(k=>[k,k]),kind)+
-   '<form novalidate>'+fields[kind]()+'<p class="qa-error" role="alert" hidden></p>'+(noForm?'':'<button type="submit" class="qa-save">Save '+kind.toLowerCase()+'</button>')+
+   '<form novalidate>'+fields[kind]()+'<p class="qa-error" role="alert" hidden></p>'+(noForm?'':'<button type="submit" class="qa-save">Save '+(kind==='Spending'&&saveLabel[money_]||kind.toLowerCase())+'</button>')+
    (kind==='Spending'?'<button type="button" class="qa-more" data-qa-full>Income, refund or repeating? Use the full form</button>':'')+'</form>';
   if(title&&form().elements.title)form().elements.title.value=title;
   sync();
@@ -72,26 +83,28 @@ const QuickAdd=(()=>{
  }
  function open(){
   if(!cloudReady||busy||box().open)return;
-  openedBy=googleOwner;kind=startOn[page]||'Spending';
+  openedBy=googleOwner;kind=startOn[page]||'Spending';money_='Expense';
   box().showModal();draw();
  }
  function close(){busy=false;if(box().open)box().close();box().replaceChildren();}
 
  const save_={
-  Spending(v){
+  // Checks the entry first, so a likely duplicate can be shown before anything is saved.
+  draft(v){
    if(!v.amount.trim())throw Error('Enter an amount.');
    if(!(parseAmount(v.amount)>0))throw Error('Enter an amount above zero.');
    if(!financeDateValid(v.date))throw Error('Choose a date.');
-   if(!v.category)throw Error('Choose what it was for.');
-   if(state.accountOpening&&!v.account)throw Error('Choose how you paid.');
-   const a=transactionRecord({type:'Expense',title:v.title,amount:v.amount,category:v.category,date:v.date,repeat:'Once',end:'',...(state.accountOpening?{account:v.account}:{})});
-   a.id=uid();state.transactions.push(a);
-   if(v.account)try{localStorage.setItem(accountKey(),v.account)}catch{}
-   save();
+   if(money_==='Expense'&&!v.category)throw Error('Choose what it was for.');
+   if(state.accountOpening&&!v.account)throw Error(money_==='Expense'?'Choose how you paid.':'Choose an account.');
+   return transactionRecord({type:money_,title:v.title,amount:v.amount,category:v.category,date:v.date,repeat:'Once',end:'',...(state.accountOpening?{account:v.account}:{}),...(money_==='Account transfer'?{toAccount:v.toAccount}:{})});
+  },
+  async Spending(v,draft){
+   const a=await saveTransaction(draft);
+   if(v.account&&a.type==='Expense')try{localStorage.setItem(accountKey(),v.account)}catch{}
    if(page==='Finances'){month=a.date.slice(0,7);breakdownMonth=null;breakdownDay=null;}
    show('Home','Finances');
    const message=transactionSavedMessage(a);
-   return message==='Transaction saved.'?money(a.amount)+' saved to '+a.category+'.':message;
+   return message!=='Transaction saved.'?message:a.type==='Expense'?money(a.amount)+' saved to '+a.category+'.':a.type==='Account transfer'?money(a.amount)+' transfer saved.':money(a.amount)+' card payment saved.';
   },
   async Task(v){
    if(!v.title.trim())throw Error('Enter what needs doing.');
@@ -145,18 +158,25 @@ const QuickAdd=(()=>{
  async function submit(e){
   e.preventDefault();
   if(busy)return;
-  const f=form(),error=f.querySelector('.qa-error'),button=f.querySelector('.qa-save'),label=button.textContent;
+  const f=form(),error=f.querySelector('.qa-error'),button=f.querySelector('.qa-save');
   error.hidden=true;
   if(!cloudReady||openedBy!==googleOwner){close();return;}
-  const values=Object.fromEntries(['amount','category','account','title','date','time','end','location','calendar','entry','course','weight','grade'].map(k=>[k,f.elements[k]?.value||'']));
-  busy=true;button.disabled=true;button.textContent='Saving…';
+  const values=Object.fromEntries(['amount','category','account','toAccount','title','date','time','end','location','calendar','entry','course','weight','grade'].map(k=>[k,f.elements[k]?.value||'']));
+  let draft;const label=()=>f.dataset.duplicateOk&&f.querySelector('.tx-duplicate')?'Save anyway':'Save '+(kind==='Spending'&&saveLabel[money_]||kind.toLowerCase());
+  if(kind==='Spending'){
+   try{draft=save_.draft(values);}catch(err){error.textContent=err.message;error.hidden=false;error.scrollIntoView({block:'nearest'});return;}
+   if(!duplicateCleared(f,draft,null,button))return;
+  }
+  busy=true;button.disabled=true;button.textContent='Saving…';f.inert=true;
+  const slow=setTimeout(()=>{button.textContent='Still saving… keep this open';},10000);
   let message='',failure='';
-  try{message=await save_[kind](values);}catch(err){failure=err.message;}
+  try{message=await save_[kind](values,draft);}catch(err){failure=err.message;}
+  clearTimeout(slow);f.inert=false;
   busy=false;
   if(!cloudReady||openedBy!==googleOwner)return;
   // The dialog may have been closed or reopened while saving.
   if(!f.isConnected||!box().open){close();notify(failure||message);return;}
-  if(failure){button.disabled=false;button.textContent=label;error.textContent=failure;error.hidden=false;error.scrollIntoView({block:'nearest'});return;}
+  if(failure){button.disabled=false;button.textContent=label();error.textContent=failure;error.hidden=false;error.scrollIntoView({block:'nearest'});return;}
   close();notify(message);
  }
  function click(e){
@@ -167,10 +187,13 @@ const QuickAdd=(()=>{
   }
   const b=e.target.closest('button');
   if(!b)return;
+  // Spending stays open until the cloud answers, so a failed save can be tried again.
+  if(busy&&kind==='Spending')return;
   if(b.hasAttribute('data-qa-close')){box().close();return;}
   if(busy)return;
   const d=b.dataset,f=form();
   if(d.qaKind){if(d.qaKind!==kind){const title=f.elements.title?.value||'';kind=d.qaKind;draw(title);box().querySelector('[data-qa-kind="'+kind+'"]').focus();}}
+  if(d.qaMoney&&d.qaMoney!==money_){const amount=f.elements.amount.value;money_=d.qaMoney;draw();form().elements.amount.value=amount;box().querySelector('[data-qa-money="'+money_+'"]').focus();return;}
   if(d.qaCategory){
    f.elements.category.value=d.qaCategory;
    for(const x of f.querySelectorAll('[data-qa-category]'))x.setAttribute('aria-pressed',String(x===b));
@@ -183,7 +206,12 @@ const QuickAdd=(()=>{
  $('quickAdd').onclick=open;
  box().addEventListener('click',click);
  box().addEventListener('submit',submit);
- box().addEventListener('input',()=>{form().querySelector('.qa-error').hidden=true;sync();});
- box().addEventListener('change',sync);
+ box().addEventListener('input',()=>{form().querySelector('.qa-error').hidden=true;duplicateReset(form());sync();});
+ box().addEventListener('cancel',e=>{if(busy&&kind==='Spending')e.preventDefault();});
+ box().addEventListener('change',e=>{
+  const el=form().elements,to=el.toAccount,other=k=>cashAccounts.find(x=>x!==k)||'';
+  if(to&&e.target===to&&to.value)el.account.value=other(to.value);else if(to&&e.target===el.account)to.value=other(el.account.value);
+  sync();
+ });
  return {open,close};
 })();
