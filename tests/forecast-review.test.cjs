@@ -161,3 +161,47 @@ test('a card purchase and a separate cash plan both count',()=>{
   transactions:[t('c','Expense',600,'2026-07-03',{title:'Tires',account:'Mastercard',addedAt:'2026-06-30T12:00:00.000Z'})]});
  assert.deepEqual(r("(f=>[f.rows[4].p50,f.debtLine[4]])(MyLifeForecast.current())"),[40000,60000]);
 });
+// ---- Fourth review, and cases found while fixing it --------------------------------------------------------------
+test('an edited or rejected bill stays that way when the same company adds another kind of bill',()=>{
+ const loan=rents(6,'Honda',300).map(x=>({...x,category:'Car Payments'})),other=[t('i','Expense',50,'2026-06-30',{title:'Honda',category:'Car Insurance'})],cash=600+1800;
+ const at=(rows,plan)=>line(june({...open(cash),transactions:rows,forecastPlan:plan}),'2026-07-02')[0];
+ for(const x of [{},{category:'Car Payments'}]){
+  const edit={edits:{'E|honda':{cents:70000,next:'2026-07-02',...x}}};assert.equal(at(loan,edit),-10000);assert.equal(at([...loan,...other],edit),-15000);
+ }
+ assert.equal(at([...loan,...other],{rejected:{'E|honda':1}})>=25000,true);
+ // Edited while both exist, then the other one is deleted.
+ const both=june({...open(cash),transactions:[...loan,...other]}),key=both("MyLifeForecast.current().streams[0].key"),later={edits:{[key]:{cents:70000,next:'2026-07-02',category:'Car Payments'}}};
+ assert.equal(at([...loan,...other],later),-15000);assert.equal(at(loan,later),-10000);
+ // The edit belongs to the loan even when the insurance has more entries, or a payment was left unfiled.
+ const insurance=rents(6,'Honda',80,'03').map(x=>({...x,id:'z'+x.id,category:'Car Insurance'}));
+ const r=june({...open(5000),transactions:[...loan.slice(1),...insurance],forecastPlan:{edits:{'E|honda':{cents:70000,next:'2026-07-02',category:'Car Payments'}}}});
+ assert.deepEqual(r("MyLifeForecast.current().streams.map(s=>[s.filed,s.cents]).sort()"),[['Car Insurance',8000],['Car Payments',70000]]);
+ const mixed=loan.map((x,i)=>i===4?{...x,category:'Other'}:x);assert.equal(line(june({...open(cash),transactions:[...mixed,...other]}),'2026-07-02')[0],25000);
+});
+test('Mastercard works the same way on both sides of day 90',()=>{
+ const card={days:180,share:100},cash=(rows,o,...d)=>june({...open(500,o),transactions:rows,forecastPlan:{card}})('(f=>'+JSON.stringify(d)+'.map(d=>d<=90?f.rows[d].p50:f.far[d-90]))(MyLifeForecast.current())');
+ for(const [date,d] of [['2026-09-26',88],['2026-09-28',90],['2026-09-29',91],['2026-10-08',100]]){
+  assert.deepEqual(cash([t('x','Card repayment',700,date)],700,d-1,d,d+1),[50000,-20000,-20000],date);
+  assert.deepEqual(cash([t('x','Expense',700,date,{account:'Mastercard'})],0,d-1,d,d+30),[50000,50000,50000],date);
+ }
+ // The purchase reaches cash when the card is paid, once.
+ assert.deepEqual(cash([t('x','Expense',700,'2026-10-08',{account:'Mastercard'})],0,179,180,365),[50000,-20000,-20000]);
+ const plan=june({...open(500,700),forecastPlan:{card,items:[{id:'p',kind:'card',title:'Card',cents:null,date:'2026-10-08',made:'2026-06-30'}]}});
+ assert.deepEqual(plan('(f=>[f.far[9],f.far[10],f.farDebt[10],f.later[0].cents])(MyLifeForecast.current())'),[50000,-20000,0,-20000]);
+});
+test('with only scheduled money, the whole year matches the account balances',()=>{
+ const r=june({...open(4000,900,'2026-06-01'),forecastPlan:{card:{days:180,share:100}},transactions:[t('pay','Income',812.34,'2026-07-03',{repeat:'Biweekly'}),t('rent','Expense',950.1,'2026-07-31',{title:'Rent',repeat:'Monthly'}),
+  t('phone','Expense',61.07,'2026-07-02',{title:'Phone',repeat:'Monthly',account:'Mastercard',end:'2026-12-15'}),t('cp','Card repayment',200,'2026-07-15',{repeat:'Monthly'}),t('tax','Expense',420,'2027-04-30',{title:'Tax'})]});
+ assert.deepEqual(r("(()=>{const f=MyLifeForecast.current();return f.far.map((v,i)=>{const b=displayBalances(shiftDay(today(),90+i));return [v-b.cash,f.farDebt[i]-b.balances.Mastercard];}).flat().filter(Boolean)})()"),[]);
+});
+test('a savings goal sees scheduled money after day 90',()=>{
+ const ask=(rows,amount,o=0)=>june({...open(500,o),transactions:rows})("MyLifeForecast.answer('savings_goal',{amount:"+amount+"})");
+ const big=t('d','Income',1500,'2026-10-08',{title:'Grant',category:'Other Income'});
+ assert.match(ask([big],1000),/October 2026/);assert.match(ask([],1000),/don’t reach it/);assert.match(ask([{...big,date:'2026-08-08'}],1000),/Aug 8/);
+ // Paying off the card doesn't make anyone richer.
+ assert.match(ask([t('x','Card repayment',300,'2026-10-08')],450,300),/don’t reach it/);
+});
+test('a weekly bill is not replaced by a monthly one of the same name',()=>{
+ const gym=Array.from({length:12},(_,i)=>t('g'+i,'Expense',20,D('2026-06-29',-7*i),{title:'Gym'})),r=june({...open(1000+240),transactions:[...gym,t('s','Expense',20,'2026-07-06',{title:'Gym',repeat:'Monthly'})]});
+ assert.deepEqual(line(r,'2026-07-28'),[100000-8000-2000]);
+});

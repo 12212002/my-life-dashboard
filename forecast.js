@@ -14,7 +14,7 @@ const MyLifeForecast=(()=>{
  function plan(){
   const p=plain(state.forecastPlan)?state.forecastPlan:{};
   return {rejected:plain(p.rejected)?p.rejected:{},once:Array.isArray(p.once)?p.once:[],low:cents(p.low)?p.low:10000,
-   edits:Object.fromEntries(Object.entries(plain(p.edits)?p.edits:{}).filter(([,e])=>plain(e)).map(([k,e])=>[k,{...(cents(e.cents)&&e.cents?{cents:e.cents}:{}),...(isDate(e.next)?{next:e.next}:{})}])),
+   edits:Object.fromEntries(Object.entries(plain(p.edits)?p.edits:{}).filter(([,e])=>plain(e)).map(([k,e])=>[k,{...(cents(e.cents)&&e.cents?{cents:e.cents}:{}),...(isDate(e.next)?{next:e.next}:{}),...(typeof e.category==='string'?{category:e.category}:{})}])),
    card:plain(p.card)&&p.card.days>=1&&p.card.days<=180&&p.card.share>=1&&p.card.share<=100?p.card:null,
    items:(Array.isArray(p.items)?p.items:[]).filter(i=>plain(i)&&i.id&&isDate(i.date)&&['card','income','expense'].includes(i.kind)&&(cents(i.cents)&&i.cents||i.kind==='card'&&i.cents==null))};
  }
@@ -269,9 +269,10 @@ const MyLifeForecast=(()=>{
    return change(p=>{p.items=[...p.items,item];},'Plan added to the forecast.');
   }
  };
+ const filedAs=key=>current().streams.find(s=>s.key===key)?.filed||'';
  const actions={
   clear(){tried=null;what={};refresh();},cancel(){editing='';refresh();},edit(k){editing=k;refresh();el('forecastView').querySelector('[data-fc-stream] input')?.focus();},
-  reject:k=>change(p=>{p.rejected={...p.rejected,[k]:1};},'Left out of the forecast.'),
+  reject:k=>{const category=filedAs(k);return change(p=>{p.rejected={...p.rejected,[k]:category||1};},'Left out of the forecast.');},
   restore:k=>change(p=>{p.rejected={...p.rejected};delete p.rejected[k];},'Back in the forecast.'),
   reset:k=>change(p=>{delete p.edits[k];},'Using what was found.'),
   unplan:k=>change(p=>{p.items=p.items.filter(i=>i.id!==k);},'Plan removed.'),
@@ -289,7 +290,7 @@ const MyLifeForecast=(()=>{
   v.onsubmit=async e=>{
    e.preventDefault();const f=e.target,values=Object.fromEntries(new FormData(f)),alert=f.querySelector('[role=alert]');
    try{
-    if(f.dataset.fcStream){const c=amount(values.amount);if(!c)throw Error('Enter an amount.');if(!isDate(values.next)||values.next<=today())throw Error('Choose a date after today.');await change(p=>{p.edits[f.dataset.fcStream]={cents:c,next:values.next};},'Updated.');}
+    if(f.dataset.fcStream){const c=amount(values.amount);if(!c)throw Error('Enter an amount.');if(!isDate(values.next)||values.next<=today())throw Error('Choose a date after today.');const key=f.dataset.fcStream,category=filedAs(key);await change(p=>{p.edits[key]={cents:c,next:values.next,...(category?{category}:{})};},'Updated.');}
     else await forms[f.id](values);
    }catch(err){alert.textContent=err.message;alert.hidden=false;}
   };
@@ -332,8 +333,10 @@ const MyLifeForecast=(()=>{
   }
   if(kind==='savings_goal'){
    if(f.yours>=c)return md('Savings goal · '+money(c/100),'You’re already there: **'+money(f.yours/100)+'** is actually yours, after what you owe on Mastercard.');
-   const i=f.rows.findIndex((r,d)=>r.p50-f.debtLine[d]>=c),left=c-(f.rows[90].p50-f.debtLine[90]),months=f.monthly.net>0?left/f.monthly.net:Infinity;
-   const when=i>=0?'On track to reach it around **'+dl(f.rows[i].date)+'**.':months<=36?'It’s past the 90-day forecast. At your usual pace, a rough guess is **'+dateObj(shiftDay(f.day,90+Math.round(months*30.44))).toLocaleDateString('en-CA',{month:'long',year:'numeric'})+'**.':'You don’t reach it at your current pace.';
+   // Cash minus card debt day by day for a year, then the usual monthly pace.
+   const yours=[...f.rows.map((r,d)=>r.p50-f.debtLine[d]),...f.far.slice(1).map((v,d)=>v-f.farDebt[d+1])],i=yours.findIndex(v=>v>=c),months=f.monthly.net>0?(c-yours.at(-1))/f.monthly.net:Infinity;
+   const guess=d=>'It’s past the 90-day forecast. A rough guess is **'+dateObj(shiftDay(f.day,d)).toLocaleDateString('en-CA',{month:'long',year:'numeric'})+'**.';
+   const when=i>90?guess(i):i>=0?'On track to reach it around **'+dl(f.rows[i].date)+'**.':months<=36?guess(yours.length-1+Math.round(months*30.44)):'You don’t reach it at your current pace.';
    return md('Savings goal · '+money(c/100),when,'- Actually yours now: **'+money(f.yours/100)+'**\n- Still to go: **'+money((c-f.yours)/100)+'**','_“Actually yours” is cash minus Mastercard debt._ '+tail(f));
   }
   if(kind==='payment_scenario'){
