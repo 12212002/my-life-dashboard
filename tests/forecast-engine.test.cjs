@@ -16,7 +16,7 @@ test('example e: a $900 bill before a $1,500 pay reaches $0 on the bill’s day'
  const f=E.forecast({day:'2026-07-01',cash:50000,debt:0,cutoff:'2026-06-01',entries:[],plan:{},scheduled:[row('2026-07-05','Expense',900,'Chequing',{title:'Rent'}),row('2026-07-15','Income',1500,'Chequing',{category:'Paycheck'})]});
  assert.equal(f.likely,'2026-07-05');assert.equal(f.chance30,1);
  assert.deepEqual(f.rows.filter(r=>['2026-07-04','2026-07-05','2026-07-15'].includes(r.date)).map(r=>r.p50),[50000,-40000,110000]);
- assert.equal(f.payday,'2026-07-15');assert.equal(f.before.p50,-40000);assert.equal(f.safe.cents,0);
+ assert.equal(f.payday,'2026-07-15');assert.equal(f.before.p50,-40000);assert.equal(f.pace,null);
 });
 test('example f: the same data gives identical results',()=>{
  const a=input(habit(150)),one=E.forecast(a);

@@ -392,13 +392,16 @@ const ForecastEngine=(()=>{
  }
  const chanceBy=(rows,d)=>rows[Math.min(d,rows.length-1)].chance;
 
- // What can go out each day, today included, and still keep the buffer until payday, after known bills and card payments.
- function safePerDay(m,sim,low){
-  const days=Math.max(1,m.payday??14),mean=new Float64Array(m.horizon+1);
-  for(const x of m.draws)mean[x.d]+=x.s.kind==='pay'?x.s.cents:x.s.card?0:-x.s.cents;
-  let have=m.input.cash-low,best=Infinity;
-  for(let d=0;d<days&&d<=sim.horizon;d++){have+=m.cash[d]+mean[d]-sim.cardPaid[d];best=Math.min(best,have/(d+1));}
-  return {cents:Math.max(0,Math.floor(best)),days};
+ // What a usual day costs next to what a day can cost: the most everyday spending a day that keeps average cash above
+ // the amount kept aside on every one of the next 90 days and leaves enough to cover the card. Bills are already counted.
+ function pace(m,low){
+  const usual=m.past.weekly/7;if(!(usual>0))return null;
+  const run=keep=>{const s=simulate({...m,flat:null,keep},{paths:600,days:HORIZON}),cash=Array.from({length:HORIZON+1},(_,d)=>{let t=0;for(let p=0;p<s.paths;p++)t+=s.cash[d*s.paths+p];return t/s.paths;});return {cash,yours:cash[HORIZON]-s.debt[HORIZON]};};
+  // Cash falls in step with spending, so a run without any and a run at the usual pace give every pace in between.
+  const none=run(0),full=run(1),room=(left,cost)=>cost>=1?left/cost:left<0?0:Infinity;
+  let share=room(none.yours-Math.min(low,m.input.cash-m.input.debt),none.yours-full.yours);
+  for(let d=1;d<=HORIZON;d++)share=Math.min(share,room(none.cash[d]-low,none.cash[d]-full.cash[d]));
+  return Number.isFinite(share)?{usual:Math.round(usual*m.keep),afford:Math.max(0,Math.floor(usual*share+1e-6))}:null;
  }
  // Average effect on cash over the next 30 days, largest first.
  function movers(m,sim){
@@ -471,11 +474,11 @@ const ForecastEngine=(()=>{
   }
   const lowDay=s.rows.find(r=>r.p50<=low);
   return {day:input.day,cash:input.cash,debt:input.debt,yours:input.cash-input.debt,rows:s.rows,likely:s.likely,chance30:chanceBy(s.rows,30),chance90:chanceBy(s.rows,90),
-   payday:m.payday==null?null:iso(m.day+m.payday),paydayTypical:m.guess,before:s.before,safe:safePerDay(m,sim,low),low,lowDate:lowDay?.date||null,
+   payday:m.payday==null?null:iso(m.day+m.payday),paydayTypical:m.guess,before:s.before,pace:pace(m,low),low,lowDate:lowDay?.date||null,
    movers:movers(m,sim),events:m.events.filter(e=>e.d<=HORIZON).map(e=>({...e,date:iso(m.day+e.d)})),streams:m.found.streams.map(x=>({...x,next:x.dates.length?iso(x.dates[0]):null})),plans:planItems(input).map(p=>p.id),
    card:{...m.card,last:m.card.last==null?null:iso(m.card.last)},big:h.big,history:{days:h.trackedDays,weeks:h.trackedWeeks,older:h.olderWeeks,weekly:h.weekly},rough:h.trackedDays<90,
    monthly:month,far,farDebt,farRows,later:[180,365].map(d=>({date:iso(m.day+d),cents:far[d-HORIZON]})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
  }
- return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,pinball,effect,safePerDay,HORIZON,PATHS,HORIZONS};
+ return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,pinball,effect,pace,HORIZON,PATHS,HORIZONS};
 })();
 if(typeof module!=='undefined')module.exports=ForecastEngine;

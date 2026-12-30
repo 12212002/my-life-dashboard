@@ -116,13 +116,16 @@ const MyLifeForecast=(()=>{
   return ['Not expected within 90 days',f.chance90?'There’s still a '+pct(f.chance90)+' chance of reaching $0':'0% chance: none of the 5,000 simulated futures got there'];
  }
  const tile=(label,value,note,bad)=>`<div class="fc-tile"><span>${label}</span><strong class="${bad?'red':''}">${value}</strong><small>${note}</small></div>`;
+ // Everyday spending against what the next 90 days can carry.
+ const paceTile=f=>!f.pace?tile('Your average spending','Not yet','Shows once you have some everyday spending'):
+  tile('Your average spending',limit(f.pace.usual)+' a day',f.pace.afford?'You can afford about '+limit(f.pace.afford)+' a day':'You can afford $0 a day: bills and card payments already use it up',f.pace.usual>f.pace.afford);
  function top(f){
   const [title,note]=headline(f),pay=f.payday?(f.paydayTypical?'about ':'')+dl(f.payday):'';
   return `<section class="card fc-top"><div class="fc-head"><span>When will my cash reach $0?${f.rough?' <em>Rough estimate</em>':''}</span><h2 class="${f.likely?'red':''}">${title}</h2><p>${note}</p></div>
    <div class="fc-now"><div><span>Cash now</span><strong>${money(f.cash/100)}</strong></div><div><span>${f.debt<0?'Card credit':'Card owed'}</span><strong>${money(Math.abs(f.debt)/100)}</strong></div><div><span>Actually yours</span><strong class="${f.yours<0?'red':''}">${money(f.yours/100)}</strong></div></div>
    <div class="fc-tiles">${tile('Chance of $0 in 30 days',pct(f.chance30),'by '+dl(f.rows[30].date),f.chance30>=.5)}${tile('Chance of $0 in 90 days',pct(f.chance90),'by '+dl(f.rows[90].date),f.chance90>=.5)}
     ${tile(pay?'Lowest before next pay':'Lowest in 2 weeks',whole(f.before.p50),'could be as low as '+whole(f.before.p10),f.before.p50<=0)}
-    ${tile('Safe to spend a day',limit(f.safe.cents),pay?'until pay on '+pay:'for the next 2 weeks; no payday found',!f.safe.cents)}</div></section>`;
+    ${paceTile(f)}</div></section>`;
  }
  function warning(f){
   if(!f.lowDate||f.cash<=0)return '';
@@ -131,7 +134,7 @@ const MyLifeForecast=(()=>{
  function whatIfBox(f){
   const v=(k,d='')=>esc(what[k]??d),t=tried;
   const rows=t?[['Likely $0 date',f.likely?dl(f.likely):'Not within 90 days',t.likely?dl(t.likely):'Not within 90 days'],['Chance of $0 in 30 days',pct(f.chance30),pct(t.chance30)],['Chance of $0 in 90 days',pct(f.chance90),pct(t.chance90)],
-   ['Lowest before next pay',whole(f.before.p50),whole(t.before.p50)],['Safe to spend a day',limit(f.safe.cents),limit(t.safe.cents)],['Cash in 90 days',whole(f.rows[90].p50),whole(t.rows[90].p50)],['Actually yours, after buying',whole(f.yours),whole(f.yours-(t.spent||0))]]:[];
+   ['Lowest before next pay',whole(f.before.p50),whole(t.before.p50)],...(f.pace&&t.pace?[['You can afford a day',limit(f.pace.afford),limit(t.pace.afford)]]:[]),['Cash in 90 days',whole(f.rows[90].p50),whole(t.rows[90].p50)],['Actually yours, after buying',whole(f.yours),whole(f.yours-(t.spent||0))]]:[];
   return `<section class="card fc-what"><h2>What if?</h2><p class="muted">Try something out. Nothing is saved.</p><form id="fcWhatForm" novalidate>
    <div class="fc-fields"><label>Buy something (CAD)<input name="buy" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${v('buy')}"></label><label>On<input type="date" name="buyDate" min="${f.day}" max="${f.rows[90].date}" value="${v('buyDate',f.day)}"></label>
    <label>Paid with<select name="with"><option value="cash">Cash account</option><option value="card" ${what.with==='card'?'selected':''}>Mastercard</option></select></label></div>
@@ -164,7 +167,7 @@ const MyLifeForecast=(()=>{
  }
  function assumptions(f){
   const c=f.card,gap=c.gaps.length?Math.round(sum(c.gaps)/c.gaps.length):30,share=Math.round(sum(c.shares)/c.shares.length*100),big=f.big.slice(0,8);
-  return section('assume','Settings and assumptions',`<form id="fcLowForm" class="fc-edit" novalidate><div class="fc-fields"><label>Warn me when cash may drop to (CAD)<input name="low" inputmode="decimal" value="${(f.low/100).toFixed(2)}"></label></div><p class="muted">“Safe to spend” also keeps this much aside.</p><div class="red" role="alert" hidden></div><div class="fc-actions"><button type="submit">Save amount</button></div></form>
+  return section('assume','Settings and assumptions',`<form id="fcLowForm" class="fc-edit" novalidate><div class="fc-fields"><label>Warn me when cash may drop to (CAD)<input name="low" inputmode="decimal" value="${(f.low/100).toFixed(2)}"></label></div><p class="muted">“You can afford” also keeps this much aside.</p><div class="red" role="alert" hidden></div><div class="fc-actions"><button type="submit">Save amount</button></div></form>
    <h3>Mastercard payments</h3><p class="muted">${c.source==='history'?'Learned from your '+c.count+' past payments: about every '+gap+' days, paying about '+share+'% of what you owe.':c.source==='yours'?'You set this: every '+gap+' days, paying '+share+'% of what you owe.':'Not enough past payments to learn from yet, so this assumes the full balance every 30 days.'}</p>
    <form id="fcCardForm" class="fc-edit" novalidate><div class="fc-fields"><label>Days between payments<input name="days" inputmode="numeric" value="${gap}"></label><label>Share of what you owe (%)<input name="share" inputmode="numeric" value="${share}"></label></div><div class="red" role="alert" hidden></div><div class="fc-actions"><button type="submit">Use this</button>${c.source==='yours'?button('Go back to automatic','data-fc-do="autocard"'):''}</div></form>
    <h3>Big purchases</h3><p class="muted">These could happen again, about as often as they have so far. Mark any that won’t.</p>${big.length?big.map(b=>`<div class="${b.once?'fc-off':''}">${line(b.title,dl(b.date,true)+(b.once?' · won’t happen again':''),money(b.cents/100),b.once?button('Count it again',`data-fc-do="again" data-key="${esc(b.id)}"`):button('Won’t happen again',`data-fc-do="once" data-key="${esc(b.id)}"`))}</div>`).join(''):'<p>None found.</p>'}`);
@@ -197,7 +200,7 @@ const MyLifeForecast=(()=>{
   if(tried&&tried.method!==f.method)try{const w=whatIf(what);tried={...test(w),spent:w.cents||0};}catch{tried=null;}
   const missing=displayBalances(today())?.missing||0;
   return `${state.accountOpening?'':'<p class="notice" role="status">Add your starting balances under Tracking so this can follow your cash and Mastercard separately.</p>'}${warning(f)}${top(f)}${chartBox(f)}<div class="fc-pair">${whatIfBox(f)}${moversBox(f)}</div>${knownBox(f)}${assumptions(f)}${laterBox(f)}${proofBox(f)}
-   <section class="card fc-notes"><h2>Good to know</h2><ul>${[...f.notes,...(missing&&!f.notes.some(n=>n.includes('no account'))?[missing+' older entries have no account.']:[]),'“Reaches $0” means both cash accounts together. Mastercard debt only lowers cash when you pay the card.',f.rough?'This is a rough estimate until you have 90 days of history. You have '+f.history.days+'.':'Based on '+f.history.weeks+' weeks of your history. It’s an estimate, not a promise.'].map(n=>'<li>'+esc(n)+'</li>').join('')}</ul></section>`;
+   <section class="card fc-notes"><h2>Good to know</h2><ul>${[...f.notes,...(missing&&!f.notes.some(n=>n.includes('no account'))?[missing+' older entries have no account.']:[]),...(f.pace?['“Your average spending” is everyday spending like food and gas, not bills or rare big purchases. “You can afford” is the most you could average for the next 90 days and still keep '+whole(f.low)+' and cover your card.']:[]),'“Reaches $0” means both cash accounts together. Mastercard debt only lowers cash when you pay the card.',f.rough?'This is a rough estimate until you have 90 days of history. You have '+f.history.days+'.':'Based on '+f.history.weeks+' weeks of your history. It’s an estimate, not a promise.'].map(n=>'<li>'+esc(n)+'</li>').join('')}</ul></section>`;
  }
  const view=()=>`<div id="forecastView">${body()}</div>`;
 
@@ -355,7 +358,7 @@ const MyLifeForecast=(()=>{
   }
   const date=p.to&&p.to>f.day?p.to:f.rows[30].date,x=at(f,date),later=!f.likely&&x.d>90&&f.farRows.find(r=>r.date<=date&&r.p50<=0);
   return md('Cash forecast',f.cash<=0?'Your cash is at $0 or below now.':f.likely?'Your cash will likely reach $0 on **'+dl(f.likely)+'**.':'Reaching $0 is **not expected within 90 days**.'+(later?' After that it’s a rougher guess, but it could reach $0 around **'+dl(later.date,true)+'**.':''),
-   table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],['Safe to spend a day',limit(f.safe.cents)]]),tail(f));
+   table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],...(f.pace?[['You average a day',limit(f.pace.usual)],['You can afford a day',limit(f.pace.afford)]]:[])]),tail(f));
  }
  return {view,bind,answer,current,prove,input,oldSpend,log,record,reset,newDay,get proof(){return proof;}};
 })();

@@ -67,9 +67,10 @@ test('11. changing the opening balance updates the forecast',()=>{
  const r=load({opening:500,transactions:[]},{files});
  assert.deepEqual(r('[MyLifeForecast.current().rows[0].p50,(state.opening=150,MyLifeForecast.current().rows[0].p50)]'),[50000,15000]);
 });
-test('12. safe to spend is never rounded up',()=>{
- const r=app({...open(109),forecastPlan:{low:10000}}),said=r("[MyLifeForecast.current().safe.cents,MyLifeForecast.view()]");
- assert.ok(said[0]>0&&said[0]*14<=900,String(said[0]));assert.match(said[1],/\$0\.64/);
+test('12. what you can afford a day is never rounded up',()=>{
+ // $10 a day, $157.60 left and $100 kept aside: 64 cents a day for 90 days.
+ const r=app({...open(157.6+560),forecastPlan:{low:10000},transactions:Array.from({length:56},(_,i)=>t('d'+i,'Expense',10,D('2026-06-15',-1-i)))}),said=r("[MyLifeForecast.current().pace,MyLifeForecast.view()]");
+ assert.deepEqual(said[0],{usual:1000,afford:64});assert.match(said[1],/Your average spending<\/span><strong class="red">\$10\.00 a day/);assert.match(said[1],/You can afford about \$0\.64 a day/);assert.doesNotMatch(said[1],/Safe to spend/);
 });
 // ---- Second review, and cases found while fixing it --------------------------------------------------------------
 const rents=(n=6,title='Rent',amount=900,on='02')=>Array.from({length:n},(_,i)=>t(title+i,'Expense',amount,'2026-0'+(7-n+i)+'-'+on,{title}));
@@ -247,4 +248,31 @@ test('after day 90 a card purchase never changes cash until the card is paid',()
   for(let d=90;d<270;d++)assert.equal(b.far[d-90],a.far[d-90],'purchase seed '+seed+' day '+d);
   assert.equal(b.debt[120-90]-a.debt[120-90],70000);assert.equal(a.debt[10],0);
  }
+});
+// ---- The daily comparison ----------------------------------------------------------------------------------------
+test('average and affordable spending a day match cases worked out by hand',()=>{
+ const day='2026-06-15',spend=(amount,account='Chequing',n=84)=>Array.from({length:n},(_,i)=>t('d'+i,'Expense',amount,D(day,-1-i),{account}));
+ // cash is what's left today, once the history above is taken off.
+ const pace=(cash,debt,rows,extra=[],x={})=>{const out=rows.reduce((n,r)=>n+(r.account==='Chequing'?r.amount:0),0),owe=rows.reduce((n,r)=>n+(r.account==='Mastercard'?r.amount:0),0);
+  return app({...open(cash+out,debt-owe,'2026-03-01'),transactions:[...rows,...extra],forecastPlan:{low:10000},...x})('MyLifeForecast.current().pace');};
+ const near=(p,usual,afford)=>{assert.equal(p.usual,usual*100);assert.ok(Math.abs(p.afford-afford*100)<=1,JSON.stringify([p,afford]));};
+ near(pace(2700,0,spend(30)),30,2600/90);
+ // The same money, whichever account pays, once the card has to be covered too.
+ near(pace(2700,0,spend(30,'Mastercard')),30,2600/90);
+ near(pace(2700,900,spend(30)),30,1700/90);
+ // A bill on day 30 comes off; pay on day 60 only helps after it arrives.
+ const bill=t('b','Expense',800,D(day,30),{title:'Course fee'}),pay=t('p','Income',9000,D(day,60));
+ near(pace(2700,0,spend(30),[bill]),30,1800/90);
+ near(pace(2700,0,spend(30),[bill,pay]),30,1800/59);
+ near(pace(2700,0,spend(30),[t('p','Income',9000,D(day,10))]),30,Math.min(2600/9,11600/90));
+ // Nothing to spare is $0, and no spending at all has nothing to compare.
+ near(pace(2700,0,spend(30),[t('b','Expense',2650,D(day,30),{title:'Course fee'})]),30,0);
+ assert.equal(pace(2700,0,[]),null);
+ // $500 with $900 owed and $900 coming in: paying the card leaves $500, so $400 is spare.
+ const soon=[t('p','Income',900,D(day,1))];near(pace(500,900,spend(30),soon),30,400/90);
+ // With the card left unpaid for now, affordable means not falling further behind.
+ near(pace(500,900,spend(30),soon,{forecastPlan:{low:10000,card:{days:180,share:100}}}),30,900/90);
+ // Following the number really does keep average cash at the amount kept aside.
+ const rows=spend(30),r=app({...open(2700+2520,0,'2026-03-01'),transactions:rows,forecastPlan:{low:10000}}),input=r('MyLifeForecast.input(today())'),m=E.model(input),p=E.pace(m,10000),s=E.simulate({...m,keep:p.afford/p.usual},{paths:200,days:90});
+ let low=Infinity;for(let d=0;d<=90;d++){let c=0;for(let k=0;k<200;k++)c+=s.cash[d*200+k];low=Math.min(low,c/200);}assert.ok(low>=9900&&low<=10200,String(low));
 });
