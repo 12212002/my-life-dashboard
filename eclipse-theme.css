@@ -1,16 +1,17 @@
 /* Eclipse colours: warm silver by day, black and gold by night, to match the light and dark switch.
    Colours only. Everything here sits on top of the original colours, which Settings can bring back.
    Red, green and amber keep their meaning, and calendar, board and category colours stay as chosen. */
-body.eclipse-theme{--bg:#f3f1ee;--panel:#fffefc;--text:#231f1e;--muted:#6c645e;--line:#e2dcd5;--accent:#8a5a1f;--on-accent:#fff;--side:#181516;--side-text:#cfc6be;--side-on:#3b2e21;--gold:#f3bd74;--strong:#8a5a1f;--strong-hover:#6f4715}
-body.eclipse-theme.dark{--bg:#100f10;--panel:#1c1a1b;--text:#f5f0ea;--muted:#b0a69e;--line:#3b3633;--accent:#ecb468;--on-accent:#221708;--strong:#ecb468;--strong-hover:#f6cb8d;--side:#0b0a0b}
+body.eclipse-theme{--bg:#f3f1ee;--panel:#fffefc;--text:#231f1e;--muted:#6c645e;--line:#e2dcd5;--accent:#8a5a1f;--on-accent:#fff;--side:#181516;--side-text:#cfc6be;--side-on:#3b2e21;--gold:#f3bd74;--strong:#8a5a1f;--strong-hover:#6f4715;--hover-line:#c98a3a}
+body.eclipse-theme.dark{--bg:#100f10;--panel:#1c1a1b;--text:#f5f0ea;--muted:#b0a69e;--line:#3b3633;--accent:#ecb468;--on-accent:#221708;--strong:#ecb468;--strong-hover:#f6cb8d;--side:#0b0a0b;--hover-line:#ecb468}
 /* Sidebar */
 body.eclipse-theme aside{background:var(--side)}
 body.eclipse-theme #dashboardSidebar{background:var(--side)}
 body.eclipse-theme aside small{color:#a89f97}
 body.eclipse-theme nav button{color:var(--side-text)}
+body.eclipse-theme nav button:hover{background:#2a2321;color:#ffe9cb}
 body.eclipse-theme nav button.active{background:var(--side-on);color:#ffe9cb}
 body.eclipse-theme nav .ml-pill{background:var(--side-on)}
-body.eclipse-theme .sidebar-brand img{content:url(mylife-sidebar-eclipse.svg)}
+body.eclipse-theme :is(.sidebar-brand img,.session-loader img,.login-brand img,.login-logo){content:url(mylife-sidebar-eclipse.svg)}
 /* Section pictures */
 body.eclipse-theme [fill="#647fa9"]{fill:#8d7f73}
 body.eclipse-theme [stroke="#91a8ce"]{stroke:#b9aa9b}
@@ -37,6 +38,7 @@ body.eclipse-theme.dark .cal-scroll{--calendar-grid:#3b3633;--calendar-bg:#1a181
 body.eclipse-theme .cal-scroll{--calendar-grid:#ded8d1;--calendar-text:#3d3734;--calendar-muted:#736a64}
 body.eclipse-theme .google-details-panel{background:#f7f2eb;color:#231f1e}
 body.eclipse-theme.dark .google-details-panel{background:#262223;color:#f0eae4}
+body.eclipse-theme .google-details-toolbar button:hover{background:#97877526}
 body.eclipse-theme .google-details-description a{color:var(--accent)}
 /* AI */
 body.eclipse-theme #mylifeAiDialog .mylife-ai-brand{background:#f6ecdd;color:#8a5a1f}
@@ -75,6 +77,7 @@ body.eclipse-theme #authGate{background:#100f10;color:#f5f0ea}
 body.eclipse-theme #authGate :is(.login-feature,.login-card){background:#1c1a1b}
 body.eclipse-theme #authGate .login-card{border-color:#3b3633}
 body.eclipse-theme #authGate .login-feature:hover{background:#2a2422}
+body.eclipse-theme #authGate #googleLogin:hover:not(:disabled){background:#f7ecdc}
 body.eclipse-theme #authGate .login-card h2{color:#f5f0ea}
 body.eclipse-theme #authGate .login-intro h1 span{color:#f3bd74}
 body.eclipse-theme #authGate :is(.login-description,.login-first,#authMessage,.login-footer a){color:#b0a69e}

@@ -1178,7 +1178,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.23.0"><link rel="stylesheet" href="quick-add.css?v=1.23.0"><link rel="stylesheet" href="motion.css?v=1.23.0"><link rel="stylesheet" href="eclipse.css?v=1.23.0">
+</style><link rel="stylesheet" href="todo.css?v=1.24.0"><link rel="stylesheet" href="quick-add.css?v=1.24.0"><link rel="stylesheet" href="motion.css?v=1.24.0"><link rel="stylesheet" href="eclipse.css?v=1.24.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1626,7 +1626,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.23.0"><link rel="stylesheet" href="university.css?v=1.23.0"><link rel="stylesheet" href="mobile.css?v=1.23.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.24.0"><link rel="stylesheet" href="university.css?v=1.24.0"><link rel="stylesheet" href="mobile.css?v=1.24.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1682,11 +1682,11 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 #nav .nav-mono-icon{width:18px;height:18px;flex:0 0 18px;display:block;color:inherit}#nav button{gap:12px}#nav .nav-label{color:inherit}@media(max-width:760px){#nav button{gap:7px}#nav .nav-mono-icon{width:17px;height:17px;flex-basis:17px}}
 
 /* Orange logo accent on neutral controls only; preserve primary and destructive actions. */
-@media (hover:hover){button.secondary:not(.danger):not(.action-delete):not(.active):not(:disabled):not([style*="background"]):not([data-linked-copy]):not([onclick^="copyDynamicText("]):hover{border-color:#ff8a3d!important}button.action-edit:not(.danger):not(.action-delete):not(:disabled):hover,body.dark button.action-edit:not(.danger):not(.action-delete):not(:disabled):hover{border-color:#ff8a3d!important}button.tile:not(:disabled):hover{border-color:#ff8a3d!important}}
+@media (hover:hover){button.secondary:not(.danger):not(.action-delete):not(.active):not(:disabled):not([style*="background"]):not([data-linked-copy]):not([onclick^="copyDynamicText("]):hover{border-color:var(--hover-line,#ff8a3d)!important}button.action-edit:not(.danger):not(.action-delete):not(:disabled):hover,body.dark button.action-edit:not(.danger):not(.action-delete):not(:disabled):hover{border-color:var(--hover-line,#ff8a3d)!important}button.tile:not(:disabled):hover{border-color:var(--hover-line,#ff8a3d)!important}}
 .tile .tile-icon{display:block;color:var(--text);height:30px}.tile .nav-mono-icon{display:block;width:30px;height:30px;color:inherit}
 
 /* Match neutral input and dropdown hover borders to the MyLife leaf. */
-@media (hover:hover){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover,.tx-filter-dropdown summary:hover{border-color:#ff8a3d!important}}
+@media (hover:hover){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover,.tx-filter-dropdown summary:hover{border-color:var(--hover-line,#ff8a3d)!important}}
 
 #googleEventForm .google-all-day{display:flex;align-items:center;justify-content:flex-start;gap:9px;margin:12px 0;cursor:pointer;line-height:1.4}#googleEventForm .google-all-day input{width:16px;height:16px;flex:0 0 16px;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
 
@@ -1831,7 +1831,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.23.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.24.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2580,16 +2580,18 @@ async function refreshHomeAgenda(silent=false){
  const session=googleSession,seq=++homeAgendaSeq,from=easternToday(),to=shiftDay(from,7);
  homeAgendaLoading=true;homeAgendaDay=from;if(page==='Home'&&!silent)render();
  try{
- const params={timeMin:easternInstant(from+'T00:00'),timeMax:easternInstant(to+'T00:00'),singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone};
- const palette=await googleRequest('colors').catch(()=>null);
- const batches=await Promise.allSettled(googleCalendars.map(async cal=>{
- const path='calendars/'+encodeURIComponent(cal.id);
- const [legacy,modern,metadata]=await Promise.all([googleList(path+'/events',params),googleList(path+'/events',{...params,eventLabelVersion:'1'}).catch(()=>null),googleRequest(path).catch(()=>null)]);
- const labels=new Map((metadata?.labelProperties?.eventLabels||[]).map(x=>[x.id,x.backgroundColor])),byId=new Map(legacy.map(e=>[e.id,e]));
- return (modern||legacy).filter(e=>e.status!=='cancelled'&&e.start).map(e=>({...searchGoogleRow(e,cal),calendarId:cal.id,color:cal.backgroundColor||palette?.calendar?.[cal.colorId]?.background,eventColor:(byId.get(e.id)?.extendedProperties?.private?.mylifeDepart==='1'?sdDepartPalette[byId.get(e.id)?.colorId||e.colorId]:null)||labels.get(e.eventLabelId)||palette?.event?.[byId.get(e.id)?.colorId||e.colorId]?.background}));
+ const shared=calendarShared?.session===session&&calendarShared.day===from?calendarShared:null;calendarShared=null;
+ const wanted=googleCalendars.filter(cal=>!shared?.only||shared.only.has(cal.id)),palette=await calendarPalette();
+ const batches=await Promise.allSettled(wanted.map(async cal=>{
+  const load=shared?.loads.get(cal.id);if(load?.status==='rejected')throw load.reason;
+  const items=load?load.value:await calendarLoad(cal,from,to,palette),after=Date.parse(easternInstant(from+'T00:00')),before=Date.parse(easternInstant(to+'T00:00'));
+  return items.filter(e=>e.start.date?e.start.date<to&&(e.end?.date||shiftDay(e.start.date,1))>from:Date.parse(e.start.dateTime)<before&&Date.parse(e.end?.dateTime||e.start.dateTime)>after)
+   .map(e=>({...searchGoogleRow(e,cal),color:cal.backgroundColor||palette?.calendar?.[cal.colorId]}));
  }));
  if(seq!==homeAgendaSeq||session!==googleSession||!cloudReady)return;
- homeAgendaRows=batches.flatMap((b,i)=>b.status==='fulfilled'?b.value:homeAgendaRows.filter(x=>x.calendarId===googleCalendars[i]?.id&&x.date>=from&&x.date<to));
+ if(!shared)calendarColourSave();
+ const loaded=new Map(wanted.map((cal,i)=>[cal.id,batches[i]]));
+ homeAgendaRows=googleCalendars.flatMap(cal=>loaded.get(cal.id)?.status==='fulfilled'?loaded.get(cal.id).value:homeAgendaRows.filter(x=>x.calendarId===cal.id&&(x.endDate||x.date)>=from&&x.date<to));
  homeAgendaStatus=batches.some(b=>b.status==='rejected')?'Some Google calendars could not be loaded. Showing available events for the next 7 days.':'Next 7 days, including today.';
  }catch(e){if(seq===homeAgendaSeq&&session===googleSession){homeAgendaRows=[];homeAgendaStatus='Unable to load Google Calendar events.';}}
  finally{if(seq===homeAgendaSeq){homeAgendaLoading=false;if(page==='Home'&&cloudReady)render();else paintSyncCard();}}
@@ -3453,16 +3455,16 @@ async function googleRestorePersistent(){
   const session=++googleSession,owner=googleOwner,prior=calendarPreference();
   let legacy=false;
   try{
-    const status=await calendarBackend('status');
-    if(session!==googleSession||owner!==googleOwner)return;
-    if(!status.connected){updateDepartNotice('disconnected');legacy=true;return;}
-    const token=await calendarBackend('refresh');
+    // Renewing the sign-in also says whether Google Calendar is connected.
+    let token;
+    try{token=await calendarBackend('refresh');}
+    catch(e){if(session!==googleSession||owner!==googleOwner)return;if(e.status!==401||e.message!=='Google Calendar not connected.')throw e;updateDepartNotice('disconnected');legacy=true;return;}
     if(session!==googleSession||owner!==googleOwner)return;
     acceptCalendarToken(token);
     const list=await googleList('users/me/calendarList',{maxResults:'250'});
     if(session!==googleSession||owner!==googleOwner)return;
     googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
-    googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
+    googleStore();await googleRefresh(false,{list});if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
   }catch(e){if(session===googleSession&&owner===googleOwner){googleDisconnect(false);if(e.status!==401)updateDepartNotice('unknown');googleMessage=e.message;}}
   finally{googleRestoring=false;if(legacy&&session===googleSession&&owner===googleOwner){await googleRestoreLegacy();if(!googleToken&&calendarPreference()?.enabled!==false)googleMessage='Connect Google Calendar once to enable automatic renewal.';}if(cloudReady&&(page==='Calendar'||page==='Home'))render();}
 }
@@ -3484,7 +3486,7 @@ function googleConnectPersistent(){
       const list=await googleList('users/me/calendarList',{maxResults:'250'});
       if(session!==googleSession||owner!==googleOwner)return;
       googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
-      googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
+      googleStore();await googleRefresh(false,{list});if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();
     }catch(e){if(session===googleSession&&owner===googleOwner){googleMessage=e.message;render();}}
     finally{if(session===googleSession&&owner===googleOwner){googleConnecting=false;render();}}
   },error_callback:e=>{if(session===googleSession&&owner===googleOwner){googleConnecting=false;googleMessage=e.type||'Authorization failed';render();}}});
@@ -3538,7 +3540,7 @@ async function googleRestoreLegacy(){
     if(session!==googleSession||!cloudReady)return;
     googleCalendars=list;
     googleVisible=new Set(Array.isArray(stored.visible)?stored.visible:list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));
-    await googleRefresh();if(session===googleSession&&cloudReady&&googleToken)mylifeAI?.calendarReconnected?.();
+    await googleRefresh(false,{list});if(session===googleSession&&cloudReady&&googleToken)mylifeAI?.calendarReconnected?.();
   }catch(e){
     if(session!==googleSession)return;
     googleDisconnect(false);googleForget();googleMessage='Calendar session unavailable. Your connection preference is remembered; reconnect Google Calendar.';
@@ -3552,7 +3554,7 @@ function googleDisconnect(revoke=true){
   const token=googleToken;googlePersistent=false;googleRenewJob=null;googleRestoreAfter=0;googleConnecting=false;googleSession++;googleFetchId++;googleToken='';googleExpiry=0;googleCalendars=[];googleEvents=[];googleVisible.clear();googleEdit=null;googleMessage='';googleBusy=false;
   sdMaster={owner:null};++sdSwitchSerial;paintDepartSwitch();
   updateDepartNotice(accessOwner?'disconnected':'unknown');
-  if(revoke){rememberCalendar(false);googleForget();}
+  if(revoke){rememberCalendar(false);googleForget();calendarColourForget();}
   paintSyncCard();
   if(revoke&&token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});
 }
@@ -3584,11 +3586,75 @@ function googleConnect(){
     if(response.error||!response.access_token){googleMessage=response.error||'Authorization was not granted. Try reconnecting.';render();return;}
     googleToken=response.access_token;googleExpiry=Date.now()+Number(response.expires_in||3600)*1000-15000;
     rememberCalendar(true);googleStore();
-    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh();if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
+    try{const list=await googleList('users/me/calendarList',{maxResults:'250'});if(session!==googleSession)return;googleCalendars=list;googleVisible=new Set(Array.isArray(prior?.visible)?prior.visible.filter(id=>list.some(x=>x.id===id)):list.filter(x=>!x.hidden&&x.selected!==false).map(x=>x.id));googleStore();await googleRefresh(false,{list});if(session===googleSession&&googleToken)mylifeAI?.calendarReconnected?.();}catch(e){if(session===googleSession){googleMessage=e.message;render();}}
   },error_callback:e=>{if(session===googleSession&&owner===googleOwner){googleConnecting=false;googleMessage=e.type||'Authorization failed';render();}}});
   try{client.requestAccessToken({prompt:''});}catch(e){googleConnecting=false;googleMessage='Unable to open Google authorization. Select Reconnect to try again.';render();}
 }
-async function googleRefresh(silent=false){
+// Colours rarely change, so they stay in this browser for a day. Only colour codes are kept, never events.
+const calendarColourPrefix='myLifeDashboard.calendarColours.';
+let calendarColours=null,calendarColourGaps=new Set(),calendarShared=null,calendarShown='';
+function calendarColourFresh(at){return Number(at)<=Date.now()&&Date.now()-Number(at)<86400000;}
+function calendarColourStore(){
+  if(calendarColours?.owner===googleOwner)return calendarColours;
+  const colours=x=>Object.fromEntries(Object.entries(x&&typeof x==='object'?x:{}).filter(([,v])=>validCalendarColor(v)));
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(calendarColourPrefix+googleOwner)||'null');}catch{}
+  calendarColours={owner:googleOwner,palette:null,single:null,calendars:{}};
+  if(saved?.palette)calendarColours.palette={at:saved.palette.at,event:colours(saved.palette.event),calendar:colours(saved.palette.calendar)};
+  if(saved?.single)calendarColours.single={at:saved.single.at,ok:saved.single.ok===true};
+  for(const [id,c] of Object.entries(saved?.calendars||{}))if(c)calendarColours.calendars[id]={at:c.at,labels:colours(c.labels),unknown:Array.isArray(c.unknown)?c.unknown.map(String):[],denied:c.denied===true};
+  return calendarColours;
+}
+function calendarColourSave(){
+  const c=calendarColourStore(),ids=new Set(googleCalendars.map(x=>x.id));
+  for(const id of Object.keys(c.calendars))if(ids.size&&!ids.has(id))delete c.calendars[id];
+  if(googleOwner)try{localStorage.setItem(calendarColourPrefix+googleOwner,JSON.stringify({palette:c.palette,single:c.single,calendars:c.calendars}));}catch{}
+}
+function calendarColourForget(){
+  try{if(googleOwner)localStorage.removeItem(calendarColourPrefix+googleOwner);}catch{}
+  calendarColours=null;calendarColourGaps=new Set();
+}
+async function calendarPalette(){
+  const store=calendarColourStore();
+  if(calendarColourFresh(store.palette?.at))return store.palette;
+  const data=await googleRequest('colors').catch(()=>null);
+  if(!data)return store.palette;
+  const codes=x=>Object.fromEntries(Object.entries(x||{}).filter(([,v])=>validCalendarColor(v?.background)).map(([k,v])=>[k,v.background]));
+  return store.palette={at:Date.now(),event:codes(data.event),calendar:codes(data.calendar)};
+}
+// One calendar's events with their colours. Google's newer format has the custom colours, and the older one the
+// standard colours. Both are read until an event with a standard colour proves the newer one is enough, then
+// only that one is read. This is proved again every day, together with the custom colours.
+async function calendarLoad(cal,from,to,palette){
+  const store=calendarColourStore(),path='calendars/'+encodeURIComponent(cal.id);
+  const params={timeMin:easternInstant(from+'T00:00'),timeMax:easternInstant(to+'T00:00'),singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone};
+  const newer=()=>googleList(path+'/events',{...params,eventLabelVersion:'1'}).catch(()=>null),older=()=>googleList(path+'/events',params);
+  const learn=async()=>{
+    let labels={},denied=false;
+    try{labels=Object.fromEntries(((await googleRequest(path))?.labelProperties?.eventLabels||[]).filter(x=>validCalendarColor(x.backgroundColor)).map(x=>[x.id,x.backgroundColor]));}
+    catch(e){if(!/\((403|404)\)/.test(e.message))return null;denied=true;}
+    return store.calendars[cal.id]={at:Date.now(),labels,unknown:[],denied};
+  };
+  let known=calendarColourFresh(store.calendars[cal.id]?.at)?store.calendars[cal.id]:null;
+  const single=!!known&&store.single?.ok===true&&calendarColourFresh(store.single.at),had=!!known;
+  let [modern,legacy,learned]=await Promise.all([newer(),single?null:older(),known?null:learn()]);
+  if(!modern&&!legacy)legacy=await older();
+  known=known||learned;
+  const unknown=()=>[...new Set((modern||[]).map(e=>e.eventLabelId).filter(id=>id&&!known?.labels[id]&&!known?.unknown.includes(id)))];
+  // A colour made since the last look: ask once, and do not keep asking if Google does not say.
+  if(had&&!known.denied&&unknown().length)known=await learn()||known;
+  const missing=unknown();if(known)known.unknown.push(...missing);
+  const labels=known?.labels||{},byId=new Map((legacy||[]).map(e=>[e.id,e]));
+  const colour=(e,old)=>{const id=old?.colorId||e.colorId;return ((old||e).extendedProperties?.private?.mylifeDepart==='1'?sdDepartPalette[id]:null)||labels[e.eventLabelId]||palette?.event?.[id];};
+  if(modern&&legacy&&palette)for(const e of modern){
+    const old=byId.get(e.id);if(!old?.colorId)continue;
+    if(colour(e,old)!==colour(e))store.single={at:Date.now(),ok:false};
+    else if(!store.single||store.single.ok||!calendarColourFresh(store.single.at))store.single={at:Date.now(),ok:true};
+  }
+  if(!known||known.denied||!modern||known.unknown.length)calendarColourGaps.add(cal.id);else calendarColourGaps.delete(cal.id);
+  return (modern||legacy).filter(e=>e.status!=='cancelled'&&e.start).map(e=>({...e,resolvedColor:colour(e,byId.get(e.id))}));
+}
+// list: calendars already loaded, or false to skip that question. only: the calendars that changed. home: also load the next 7 days.
+async function googleRefresh(silent=false,{list=null,only=null,home=true}={}){
   if(!googleToken)return;calendarRefreshCount++;try{
   if(googlePersistent&&Date.now()>=googleExpiry-60000){try{await googleRenew();}catch(e){googleMessage=e.message;if(page==='Calendar')render();return;}}
   if(Date.now()>=googleExpiry){googleForget();googleDisconnect(false);googleMessage='Calendar authorization expired. Reconnect Google Calendar.';if(page==='Calendar')render();return;}
@@ -3596,26 +3662,24 @@ async function googleRefresh(silent=false){
   if(!silent){googleMessage='Loading calendar events…';if(page==='Calendar')render();}
   try{
     const first=calAnchor.slice(0,7)+'-01',start=calView==='Week'?weekStart(calAnchor):weekStart(first),end=shiftDay(start,calView==='Week'?7:42);
-    const from=easternInstant(start+'T00:00'),to=easternInstant(end+'T00:00');
-    const [palette,latestCalendars]=await Promise.all([googleRequest('colors').catch(()=>null),googleList('users/me/calendarList',{maxResults:'250'}).catch(()=>null)]);
+    const day=easternToday(),until=shiftDay(day,7),shown=start+' '+end+' '+day;
+    if(only&&(calendarShown!==shown||homeAgendaDay!==day))only=null;
+    // Home and Calendar mostly show the same days, so one request covers both.
+    const joined=home&&start<=until&&end>=day,first7=joined&&day<start?day:start,last=joined&&until>end?until:end;
+    const [palette,latestCalendars]=await Promise.all([calendarPalette(),only||list===false?null:list||googleList('users/me/calendarList',{maxResults:'250'}).catch(()=>null)]);
     if(session!==googleSession||seq!==googleFetchId)return;
     if(latestCalendars){const known=new Set(googleCalendars.map(a=>a.id));for(const cal of latestCalendars)if(!known.has(cal.id)&&!cal.hidden&&cal.selected!==false)googleVisible.add(cal.id);googleCalendars=latestCalendars;googleStore();}
-    let customColorsIncomplete=false;
-    const batches=await Promise.allSettled(googleCalendars.map(async cal=>{
-      const path='calendars/'+encodeURIComponent(cal.id);
-      const params={timeMin:from,timeMax:to,singleEvents:'true',orderBy:'startTime',maxResults:'250',timeZone:calendarZone};
-      const [legacy,modern,metadata]=await Promise.all([
-        googleList(path+'/events',params),
-        googleList(path+'/events',{...params,eventLabelVersion:'1'}).catch(()=>null),
-        googleRequest(path).catch(()=>null)
-      ]);
-      const labels=new Map((metadata?.labelProperties?.eventLabels||[]).map(x=>[x.id,x.backgroundColor]));
-      const byId=new Map(legacy.map(e=>[e.id,e]));
-      const items=(modern||legacy).map(e=>({...e,resolvedColor:(byId.get(e.id)?.extendedProperties?.private?.mylifeDepart==='1'?sdDepartPalette[byId.get(e.id)?.colorId||e.colorId]:null)||labels.get(e.eventLabelId)||palette?.event?.[byId.get(e.id)?.colorId||e.colorId]?.background}));
-      if(!metadata||!modern||items.some(e=>e.eventLabelId&&!labels.has(e.eventLabelId)))customColorsIncomplete=true;
-      return items.filter(e=>e.status!=='cancelled'&&e.start).flatMap(e=>{
+    const wanted=googleCalendars.filter(cal=>!only||only.has(cal.id));
+    const loads=await Promise.allSettled(wanted.map(cal=>calendarLoad(cal,first7,last,palette)));
+    if(session!==googleSession||seq!==googleFetchId)return;
+    calendarColourSave();
+    calendarShared=joined?{session,day,only,loads:new Map(wanted.map((cal,i)=>[cal.id,loads[i]]))}:null;
+    const batches=wanted.map((cal,i)=>{
+      if(loads[i].status==='rejected')return loads[i];
+      const items=loads[i].value;
+      return {status:'fulfilled',value:items.flatMap(e=>{
         const allDay=!!e.start.date,dt=allDay?null:new Date(e.start.dateTime),date=allDay?e.start.date:easternParts(dt).date,time=allDay?'':easternParts(dt).time;
-        const base={id:e.id,calendarId:cal.id,calendarName:cal.summary,kind:'event',date,time,title:e.summary||'(Untitled)',notes:e.location||'',raw:e,editable:['owner','writer'].includes(cal.accessRole),color:cal.backgroundColor||palette?.calendar?.[cal.colorId]?.background,eventColor:e.resolvedColor};
+        const base={id:e.id,calendarId:cal.id,calendarName:cal.summary,kind:'event',date,time,title:e.summary||'(Untitled)',notes:e.location||'',raw:e,editable:['owner','writer'].includes(cal.accessRole),color:cal.backgroundColor||palette?.calendar?.[cal.colorId],eventColor:e.resolvedColor};
         if(!allDay){
           const finish=e.end?.dateTime?new Date(e.end.dateTime):new Date(dt.getTime()+30*60000);
           const ep=easternParts(finish),segments=[];
@@ -3626,14 +3690,15 @@ async function googleRefresh(silent=false){
           return segments;
         }
         const rows=[];for(let d=date;d<(e.end?.date||shiftDay(date,1))&&d<end;d=shiftDay(d,1)){if(d>=start)rows.push({...base,date:d});}return rows;
-      });
-    }));
-    if(session!==googleSession||seq!==googleFetchId)return;
-    googleEvents=batches.flatMap((b,i)=>b.status==='fulfilled'?b.value:googleEvents.filter(x=>x.calendarId===googleCalendars[i]?.id&&x.date>=start&&x.date<end));
-    googleMessage=batches.some(b=>b.status==='rejected')?'Some calendars could not be loaded. Refresh or reconnect.':(!palette?'Google Calendar connected — standard colour palette unavailable. Refresh to retry.':customColorsIncomplete?'Connected — some custom colours unavailable. Reconnect to grant calendar metadata permission.':'Google Calendar connected');
+      })};
+    });
+    const loaded=new Map(wanted.map((cal,i)=>[cal.id,batches[i]]));
+    googleEvents=googleCalendars.flatMap(cal=>loaded.get(cal.id)?.status==='fulfilled'?loaded.get(cal.id).value:googleEvents.filter(x=>x.calendarId===cal.id&&x.date>=start&&x.date<end));
+    calendarShown=shown;
+    googleMessage=batches.some(b=>b.status==='rejected')?'Some calendars could not be loaded. Refresh or reconnect.':(!palette?'Google Calendar connected — standard colour palette unavailable. Refresh to retry.':googleCalendars.some(cal=>calendarColourGaps.has(cal.id))?'Connected — some custom colours unavailable. Reconnect to grant calendar metadata permission.':'Google Calendar connected');
   }catch(e){if(session===googleSession&&seq===googleFetchId)googleMessage=e.message;}
   if(page==='Calendar'&&session===googleSession&&seq===googleFetchId&&(!silent||!calendarEditing()))render();
-  if(session===googleSession&&seq===googleFetchId&&googleToken&&!silent)refreshHomeAgenda();
+  if(session===googleSession&&seq===googleFetchId&&googleToken&&!silent&&home)refreshHomeAgenda();
   }finally{calendarRefreshCount--;paintSyncCard();}
 }
 let calendarSyncedAt=0,calendarAutoBusy=false,calendarRefreshCount=0;
@@ -3642,13 +3707,13 @@ function calendarEditing(){const form=document.getElementById('googleEventForm')
 // In between, a small check asks Google whether anything changed, and only a change starts a full sync.
 // Checks go straight to Google Calendar, only while MyLife is on screen. They never ask Google Maps.
 function calendarIdle(){return !(!cloudReady||!googleOwner||document.hidden||calendarPreference()?.enabled===false||googleRestoring||googleConnecting||googleBusy||calendarAutoBusy||calendarRefreshCount||homeAgendaLoading||syncingOnce||calendarEditing()||document.activeElement?.closest?.('#content input,#content textarea,#content select'));}
-async function calendarAutoSync(opened=false){
+async function calendarAutoSync(opened=false,only=null){
  if(!calendarIdle())return;
  if(!opened&&Date.now()-calendarSyncedAt<300000)return;
  calendarAutoBusy=true;calendarSyncedAt=Date.now();
  try{
   if(!googleToken)await googleRestore();
-  else{await googleRefresh(true);if(googleToken)await refreshHomeAgenda(true);}
+  else{await googleRefresh(true,{only});if(googleToken)await refreshHomeAgenda(true);}
  }catch(e){console.warn('Calendar sync failed:',e);}
  finally{calendarAutoBusy=false;paintSyncCard();}
 }
@@ -3658,15 +3723,15 @@ async function calendarCheck(){
  calendarChecking=true;calendarCheckedAt=Date.now();
  if(calendarSyncFailed){try{await calendarAutoSync(true);}finally{calendarChecking=false;}return;}
  // Ten extra minutes allow for a device clock that is slightly off.
- const session=googleSession,query=new URLSearchParams({updatedMin:new Date(calendarSyncedAt-600000).toISOString(),showDeleted:'true',maxResults:'250',fields:'items(id,updated)'});
+ const session=googleSession,asked=googleCalendars,query=new URLSearchParams({updatedMin:new Date(calendarSyncedAt-600000).toISOString(),showDeleted:'true',maxResults:'250',fields:'items(id,updated)'});
  try{
-  const lists=await Promise.allSettled(googleCalendars.map(async cal=>((await googleRequest('calendars/'+encodeURIComponent(cal.id)+'/events?'+query))?.items||[]).map(e=>cal.id+' '+e.id+' '+e.updated)));
+  const lists=await Promise.allSettled(asked.map(async cal=>((await googleRequest('calendars/'+encodeURIComponent(cal.id)+'/events?'+query))?.items||[]).map(e=>cal.id+' '+e.id+' '+e.updated)));
   // Typing started while asking: leave the change for the next check.
   if(session!==googleSession||!calendarIdle())return;
-  const changed=lists.flatMap(x=>x.status==='fulfilled'?x.value:[]).filter(x=>!calendarSeen.has(x));
+  const news=lists.map(x=>x.status==='fulfilled'?x.value.filter(y=>!calendarSeen.has(y)):[]),changed=news.flat();
   if(!changed.length)return;
   calendarSeen=new Set([...calendarSeen,...changed].slice(-2000));
-  await calendarAutoSync(true);
+  await calendarAutoSync(true,new Set(asked.filter((cal,i)=>news[i].length).map(cal=>cal.id)));
  }catch(e){console.warn('Calendar check failed:',e);}
  finally{calendarChecking=false;}
 }
@@ -3836,7 +3901,7 @@ async function googleAction(action,index){
   try{
     if(action==='connect'){googleConnect();return;}
     if(action==='disconnect'){googleCalendarDisconnect();return;}
-    if(action==='refresh'){await googleRefresh();return;}
+    if(action==='refresh'){calendarColourForget();await googleRefresh();return;}
     if(action==='cancel'){googleEdit=null;render();return;}
     if(action==='edit'){const a=typeof index==='object'?index:googleEvents[Number(index)];if(!a?.editable||!googleToken)return;const scope=a.raw?.recurringEventId?recurringScope():'this';if(!scope)return;googleEdit=a.raw?.recurringEventId?await recurrenceTarget(a,scope):a;render();return;}
     if(action==='delete'){
@@ -5521,7 +5586,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.23.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.24.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5966,11 +6031,11 @@ function bind(){
     if(b.dataset.cal){
       calAnchor=b.dataset.cal==='today'?easternToday():calView==='Week'?shiftDay(calAnchor,7*Number(b.dataset.cal)):addMonths(calAnchor,Number(b.dataset.cal));
       calMonth=calAnchor.slice(0,7);
-      render();if(googleToken)googleRefresh()
+      render();if(googleToken)googleRefresh(false,{list:false,home:false})
     }
     if(b.dataset.calView){
       calView=b.dataset.calView;
-      render();if(googleToken)googleRefresh()
+      render();if(googleToken)googleRefresh(false,{list:false,home:false})
     }
     if(b.hasAttribute('data-forecast-horizon')){state.projection=Number(b.dataset.forecastHorizon);forecastFocus=0;forecastSelectedDate='';save();render();return;}
     if(b.hasAttribute('data-forecast-case')){state.forecastScenario=b.dataset.forecastCase;save();render();return;}
@@ -6401,15 +6466,15 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.23.0"></script>
-<script src="todo-logic.js?v=1.23.0"></script>
-<script src="todo-files.js?v=1.23.0"></script>
-<script src="todo.js?v=1.23.0"></script>
-<script src="quick-add.js?v=1.23.0"></script>
-<script src="university.js?v=1.23.0"></script>
-<script src="motion.js?v=1.23.0"></script>
-<script src="eclipse.js?v=1.23.0"></script>
-<script src="mobile.js?v=1.23.0"></script>
+<script src="todo-model.js?v=1.24.0"></script>
+<script src="todo-logic.js?v=1.24.0"></script>
+<script src="todo-files.js?v=1.24.0"></script>
+<script src="todo.js?v=1.24.0"></script>
+<script src="quick-add.js?v=1.24.0"></script>
+<script src="university.js?v=1.24.0"></script>
+<script src="motion.js?v=1.24.0"></script>
+<script src="eclipse.js?v=1.24.0"></script>
+<script src="mobile.js?v=1.24.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7188,9 +7253,9 @@ try{
   };
   $('cloudLogout').onclick=async()=>{
     if(pending||failed){notify('Cloud save pending or failed. Export a backup before leaving.');return;}
-    try{googleForget();googleDisconnect(false);await signOut(auth)}catch(e){notify(e.message)}
+    try{googleForget();calendarColourForget();googleDisconnect(false);await signOut(auth)}catch(e){notify(e.message)}
   };
-  $('gateLogout').onclick=()=>{googleForget();googleDisconnect(false);return signOut(auth).catch(e=>{message.textContent=e.message;});};
+  $('gateLogout').onclick=()=>{googleForget();calendarColourForget();googleDisconnect(false);return signOut(auth).catch(e=>{message.textContent=e.message;});};
 
   function requestRef(user){return doc(db,'accessRequests',user.uid);}
   async function isOwner(){

@@ -68,7 +68,9 @@ function check(html,id,value,estimate=false){
  const back=[['QuickAdd.close();Uni.reset();','QuickAdd.close();'],["const semester=Uni.semesterAverage(courses,s.university),vals=semester.rows;","const vals=models.filter(({m})=>m.valid&&m.average!==null);"],["pct(semester.average)","pct(sum(vals.map(x=>x.m.average))/vals.length)"],
   ["vals.sort((a,b)=>b.average-a.average).map(({c,average})=>[T(c.title),pct(average)])","vals.sort((a,b)=>b.m.average-a.m.average).map(({c,m})=>[T(c.title),pct(m.average)])"],["'_Graded work only, '+(semester.credits?'weighted by credits':'with every course counted equally')+'. It isn’t an official GPA._'","'_Graded coursework only, with every course counted equally. It isn’t an official GPA._'"]];
  const reverted=back.reduce((t,[now,old])=>{assert.equal(t.split(now).length,2,now);return t.replace(now,()=>old);},whole);
- const moduleText=reverted.replace(added,'').replaceAll(school,"['Work','Personal','All']");
+ // Signing out also clears the calendar colours saved in the browser.
+ const forget='calendarColourForget();';assert.equal(reverted.split(forget).length,3,'both sign-out buttons clear the saved colours');
+ const moduleText=reverted.replaceAll(forget,'').replace(added,'').replaceAll(school,"['Work','Personal','All']");
  const digest=require('node:crypto').createHash('sha256').update(moduleText).digest('hex');
  assert.equal(digest,'8739973f4204ee26fc945b03a80360b575480cbe269d20ba1f2473eaa1c925cd','unexpected Firebase module change');
  console.log('PASS: Firebase module matches the approved dashboard baseline');
