@@ -40,9 +40,12 @@ const MyLifeForecast=(()=>{
     entries:rows.filter(t=>t.date<=day),scheduled:rows.filter(t=>t.date>day),plan:known?{}:plan(),transactions};
   });
  }
- // What the earlier method would expect to be spent over the next 90 days, leaving out scheduled entries.
- function oldSpend(day,transactions){
-  try{return using({transactions,projection:6},()=>{
+ // The earlier method's estimate of everyday spending over the next 90 days, from the same entries the new one uses.
+ // Bills, scheduled entries and purchases marked "won't happen again" become $0-spending rows, which keeps the dates.
+ function oldSpend(data){
+  const {day,plan}=data,taken=E.detect(data).taken,once=new Set(plan.once||[]);
+  const transactions=data.transactions.filter(t=>t.date<=day).map(t=>t.type==='Expense'&&(t.repeat!=='Once'||taken.has(t.id)||once.has(t.id))||t.type==='Income'?{...t,type:'Income',category:'Other Income',repeat:'Once',end:''}:t);
+  try{return using({transactions,projection:6,forecastExpenseMode:'history'},()=>{
    const p=buildCashForecast(day),end=shiftDay(day,E.HORIZON);let total=0;
    for(const row of p.rows){
     const last=monthEnd(row.m),first=row.m===day.slice(0,7)?shiftDay(day,1):row.m+'-01',days=fcGap(first,last)+1,inside=Math.min(days,fcGap(first,end)+1);
@@ -58,10 +61,10 @@ const MyLifeForecast=(()=>{
   const sig=signature();
   if(cache?.sig!==sig){const data=input(today());cache={sig,data,made:new Map()};tried=null;}
   const method=proof?.sig===sig?proof.best:lastMethod();
-  if(!cache.made.has(method))cache.made.set(method,E.forecast(cache.data,{method,old:method==='old'?oldSpend(cache.data.day,cache.data.transactions):null}));
+  if(!cache.made.has(method))cache.made.set(method,E.forecast(cache.data,{method,old:method==='old'?oldSpend(cache.data):null}));
   return cache.made.get(method);
  }
- function test(whatIf){const f=current();return E.forecast(cache.data,{method:f.method,whatIf,old:f.method==='old'?oldSpend(cache.data.day,cache.data.transactions):null});}
+ function test(whatIf){const f=current();return E.forecast(cache.data,{method:f.method,whatIf,old:f.method==='old'?oldSpend(cache.data):null});}
 
  // ---- Proof: one past date at a time, so the page stays responsive --------------------------------------------------
  function prove(done){
@@ -75,7 +78,7 @@ const MyLifeForecast=(()=>{
    if(signature()!==sig){proofRun=null;return;}
    const d=days.pop();
    if(d){
-    try{const data=input(d,true);results.push(...E.replay(data,oldSpend(d,data.transactions),h=>shiftDay(d,h)<=day?cashOn(shiftDay(d,h)):null));}catch(err){console.error('Forecast replay',err);}
+    try{const data=input(d,true);results.push(...E.replay(data,oldSpend(data),h=>shiftDay(d,h)<=day?cashOn(shiftDay(d,h)):null));}catch(err){console.error('Forecast replay',err);}
     setTimeout(step,0);return;
    }
    proofRun=null;proof={sig,...E.judge(results),replays:results.filter(r=>r.h===14).length};done();

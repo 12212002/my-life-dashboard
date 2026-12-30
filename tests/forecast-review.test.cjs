@@ -71,3 +71,57 @@ test('12. safe to spend is never rounded up',()=>{
  const r=app({...open(109),forecastPlan:{low:10000}}),said=r("[MyLifeForecast.current().safe.cents,MyLifeForecast.view()]");
  assert.ok(said[0]>0&&said[0]*14<=900,String(said[0]));assert.match(said[1],/\$0\.64/);
 });
+// ---- Second review, and cases found while fixing it --------------------------------------------------------------
+const rents=(n=6,title='Rent',amount=900,on='02')=>Array.from({length:n},(_,i)=>t(title+i,'Expense',amount,'2026-0'+(7-n+i)+'-'+on,{title}));
+const june=state=>app({...open(0),...state},{day:'2026-06-30'}),line=(r,...dates)=>dates.map(d=>r("MyLifeForecast.current().rows.find(x=>x.date==='"+d+"').p50"));
+const paid=rows=>rows.reduce((n,x)=>n+x.amount,0);
+test('a schedule that starts later leaves the bills before it in place',()=>{
+ for(const start of ['2026-10-02','2026-08-02','2026-07-05']){
+  const r=june({...open(500+5400),transactions:[...rents(),t('s','Expense',900,start,{title:'Rent',repeat:'Monthly'})]});
+  assert.deepEqual(line(r,'2026-07-10','2026-08-10','2026-09-10'),[-40000,-130000,-220000],start);
+ }
+ const pays=Array.from({length:6},(_,i)=>t('p'+i,'Income',1000,'2026-0'+(i+1)+'-15',{title:'Acme'}));
+ const r=june({transactions:[...pays,t('s','Income',1000,'2026-10-15',{title:'Acme payroll',repeat:'Monthly'})]});
+ assert.deepEqual(line(r,'2026-07-20','2026-08-20','2026-09-20'),[700000,800000,900000]);
+ assert.equal(r("MyLifeForecast.current().monthly.in"),100000);
+});
+test('two different bills are never merged, and one schedule replaces one bill',()=>{
+ const loan={category:'Car Payments'},honda=rents(6,'Honda',300).map(x=>({...x,...loan}));
+ const later=(title,amount,date,x)=>t('s','Expense',amount,date,{title,repeat:'Monthly',...loan,...x});
+ const at=(rows,...d)=>line(june({...open(500+1800),transactions:rows}),...d);
+ assert.deepEqual(at([...honda,later('Toyota',280,'2026-07-10')],'2026-07-10','2026-08-10'),[-8000,-66000]);
+ assert.deepEqual(at([...honda,later('Car payment',300,'2026-07-02')],'2026-07-10'),[20000]);
+ assert.deepEqual(at([...honda,later('Honda insurance',300,'2026-07-02',{category:'Car Insurance'})],'2026-07-10'),[-10000]);
+ const kia=rents(6,'Kia',290,'03').map(x=>({...x,...loan}));
+ assert.deepEqual(line(june({...open(1000+1800+1740),transactions:[...honda,...kia,later('Car payment',300,'2026-07-02')]}),'2026-07-10'),[41000]);
+});
+test('a plan that is later scheduled counts once, and separate ones stay separate',()=>{
+ const item=(kind,title,cents,date,x={})=>({id:'p'+title+date,kind,title,cents,date,card:false,made:'2026-06-29',at:'2026-06-29T12:00:00.000Z',...x});
+ const late={addedAt:'2026-06-30T12:00:00.000Z'},run=(items,rows,cash=200)=>june({...open(cash),forecastPlan:{items},transactions:rows});
+ const bonus=item('income','Acme bonus',100000,'2026-07-01'),fee=t('u','Expense',1500,'2026-07-02',{title:'Tuition'}),got=t('b','Income',1000,'2026-07-01',{title:'Acme bonus',category:'Other Income',...late});
+ const r=run([bonus],[got,fee]);assert.deepEqual(line(r,'2026-07-02'),[-30000]);assert.equal(r('MyLifeForecast.current().chance30'),1);
+ assert.deepEqual(line(run([bonus],[{...got,title:'Other deposit'},fee]),'2026-07-02'),[-30000]);
+ assert.deepEqual(line(run([bonus,{...bonus,id:'q'}],[got,fee]),'2026-07-02'),[70000]);
+ assert.deepEqual(line(run([item('expense','Tires',60000,'2026-07-03')],[t('x','Expense',600,'2026-07-02',{title:'Dentist',...late})],2000),'2026-07-04'),[80000]);
+ assert.deepEqual(line(run([item('expense','Tires',60000,'2026-07-03')],[t('x','Expense',600,'2026-07-02',{title:'Tires',...late})],2000),'2026-07-04'),[140000]);
+ const c=june({...open(500,400),forecastPlan:{items:[item('card','Card',20000,'2026-07-03')],card:{days:180,share:100}},transactions:[t('x','Card repayment',200,'2026-07-03',late)]});
+ assert.deepEqual(line(c,'2026-07-04'),[30000]);
+});
+test('a purchase that won’t happen again is left out of every method',()=>{
+ const base={...open(1400),forecastExpenseMode:'history',transactions:[t('l','Expense',900,'2026-05-20',{title:'Laptop'})]};
+ const log=[{d:'2026-06-29',m:'old',r:[1,2,3].map(()=>({lo:1,mid:1,hi:1})),z:[0,0]}];
+ const r=june({...base,forecastPlan:{once:['l']},forecastLog:log});
+ assert.deepEqual(r("(f=>[f.method,f.rows[90].p10,f.rows[90].p50,f.chance90])(MyLifeForecast.current())"),['old',50000,50000,0]);
+ assert.ok(june({...base,forecastLog:log})("MyLifeForecast.oldSpend(MyLifeForecast.input(today()))")>0);
+ for(const method of ['new','simple'])assert.equal(E.forecast(r('MyLifeForecast.input(today())'),{method}).rows[90].p50,50000);
+});
+test('bills are not also counted as everyday spending, whichever method is used',()=>{
+ const rows=[...rents(2),t('s','Expense',900,'2026-07-02',{title:'Rent',repeat:'Monthly'})],r=june({...open(4000+1800),transactions:rows}),i=r('MyLifeForecast.input(today())');
+ for(const method of ['new','old','simple'])assert.equal(E.forecast(i,{method,old:r('MyLifeForecast.oldSpend(MyLifeForecast.input(today()))')}).rows[90].p50,400000-270000,method);
+ const six=june({...open(4000+5400),transactions:rents()});assert.equal(six('MyLifeForecast.oldSpend(MyLifeForecast.input(today()))'),0);
+});
+test('irregular pay continues until a later schedule takes over',()=>{
+ const pays=['2026-04-15','2026-05-04','2026-05-16','2026-06-24'].map((d,i)=>t('p'+i,'Income',1000,d,{title:'Acme'}));
+ const at=start=>june({transactions:[...pays,t('s','Income',1000,start,{title:'Acme payroll',repeat:'Monthly'})]});
+ assert.ok(line(at('2026-10-15'),'2026-08-20')[0]>=500000);assert.deepEqual(line(at('2026-07-15'),'2026-07-14','2026-07-20'),[400000,500000]);
+});
