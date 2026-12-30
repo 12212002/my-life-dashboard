@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.26.1"><link rel="stylesheet" href="todo.css?v=1.26.1"><link rel="stylesheet" href="quick-add.css?v=1.26.1"><link rel="stylesheet" href="motion.css?v=1.26.1"><link rel="stylesheet" href="eclipse.css?v=1.26.1">
+</style><link rel="stylesheet" href="forecast.css?v=1.27.0"><link rel="stylesheet" href="todo.css?v=1.27.0"><link rel="stylesheet" href="quick-add.css?v=1.27.0"><link rel="stylesheet" href="motion.css?v=1.27.0"><link rel="stylesheet" href="eclipse.css?v=1.27.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1350,6 +1350,17 @@ body.dark #content[data-page="Finances"]{--bank-quiet:#b6c4db;--bank-link:#a5b8f
 .bank-credit .bank-total{font-size:clamp(27px,2.4vw,34px);letter-spacing:-1px;margin:4px 0 16px}
 .bank-credit button{align-self:flex-start;background:#ffffff17;color:#fff;border:1px solid #ffffff45;border-radius:12px;min-height:38px;padding:8px 13px;font-size:13px}
 .bank-credit button:hover{background:#ffffff30}
+.bank-credit .bank-due{background:none;border:0;padding:4px 0;margin:-10px 0 10px;min-height:32px;color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:#ffffff66;text-underline-offset:4px;text-align:left}
+.bank-credit .bank-due:hover{background:none;text-decoration-color:#fff}
+.card-due-notice{margin-bottom:14px}
+.card-due-dialog{padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);width:min(435px,calc(100vw - 24px));max-height:90dvh;box-shadow:0 25px 70px #09193733}
+.card-due-dialog::backdrop{background:#0c1e3866;backdrop-filter:blur(5px)}
+.card-due-dialog .bank-row{margin-bottom:16px;flex-wrap:wrap}.card-due-dialog form>.bank-row{margin:18px 0 0}
+.card-due-dialog [data-due-close]{padding:9px;border-radius:50%}
+.card-due-dialog input[type=date]{font-size:16px}
+.card-due-hint,.card-due-check small{font-size:13px;color:var(--bank-quiet);line-height:1.45}.card-due-hint{margin:8px 0 14px}
+.card-due-check{display:flex;align-items:flex-start;gap:12px;font-size:15px}.card-due-check input{accent-color:var(--accent);width:22px;height:22px;min-height:0;flex:none;margin:0}.card-due-check small{display:block;margin-top:3px;font-weight:450}
+.card-due-dialog [hidden],.card-due-dialog .card-due-hint:empty{display:none!important}
 .bank-mark{width:43px;height:26px;display:block;position:relative}
 .bank-mark::before,.bank-mark::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#ff484b;left:0}
 .bank-mark::after{left:17px;background:#ffb02eeb}
@@ -1478,6 +1489,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
  .bank-credit .bank-card-label{margin-top:6px}
  .bank-credit .bank-total{margin:0;grid-column:1;font-size:26px}
  .bank-credit button{grid-column:2;grid-row:2/4;align-self:center}
+ .bank-credit .bank-due{grid-column:1/-1;grid-row:4;margin:4px 0 -4px;justify-self:start}
  .bank-credit::before{bottom:-220%}
  #txRecentRows .bank-direction{display:table-cell}
  #bankAside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
@@ -1625,7 +1637,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.26.1"><link rel="stylesheet" href="university.css?v=1.26.1"><link rel="stylesheet" href="mobile.css?v=1.26.1"><link rel="stylesheet" href="colour-themes.css?v=1.26.1">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.27.0"><link rel="stylesheet" href="university.css?v=1.27.0"><link rel="stylesheet" href="mobile.css?v=1.27.0"><link rel="stylesheet" href="colour-themes.css?v=1.27.0">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1830,7 +1842,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.26.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.27.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2427,7 +2439,7 @@ let financeSaving=false;
 async function commitFinance(change){
  if(financeSaving)throw Error('Still saving your last change. Try again in a moment.');
  if(!cloudReady||!cloudSave)throw Error('Cloud not connected. Nothing was saved.');
- const keys=['transactions','balanceCorrections','lateAnswers','forecastPlan'],target=state,saver=cloudSave;
+ const keys=['transactions','balanceCorrections','lateAnswers','forecastPlan','cardDue'],target=state,saver=cloudSave;
  const before=keys.map(k=>state[k]);
  financeSaving=true;
  try{
@@ -2626,6 +2638,8 @@ function bankIcon(name){
 function bankDate(day,year=false){
  return dateObj(day).toLocaleDateString('en-CA',{month:'short',day:'numeric',...(year||day.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})});
 }
+// card-due.js adds the Mastercard due date. Finances still works without it.
+const cardDue=(part,...a)=>typeof CardDue==='undefined'?'':CardDue[part](...a);
 function accountPanel(b){
  const opening=state.accountOpening;
  const fields=field('Balance date','cutoff',opening?.cutoff||today(),'date','required max="'+today()+'"')+
@@ -2639,7 +2653,7 @@ function accountPanel(b){
  const account=(key,i)=>`<div class="bank-account"><span class="bank-icon">${bankIcon(i?'wallet':'bank')}</span>
    <span>${esc(financeLabel(key))}</span><strong class="metric">${money(b.balances[key]/100)}</strong></div>`;
  const warning=b.missing?`<p class="notice" role="status">${b.missing} unassigned ${b.missing===1?'entry':'entries'}. Account totals and the forecast starting balance are incomplete. <button type="button" class="bank-link" data-find-unassigned>Review entries</button></p>`:'';
- return `<div class="bank-accounts">
+ return `${cardDue('notice')}<div class="bank-accounts">
    <section class="bank-cash"><div class="bank-cash-head"><span>Total cash</span><time datetime="${today()}">${bankDate(today(),true)}</time></div>
    <div class="metric bank-total">${money(b.cash/100)}</div>
    <div class="bank-split">${cashAccounts.map(account).join('')}</div>
@@ -2647,11 +2661,11 @@ function accountPanel(b){
    <section class="bank-credit"><div class="bank-card-name">Mastercard<span class="bank-mark" aria-hidden="true"></span></div>
    <div class="bank-card-label">${owed<0?'Mastercard credit':'Amount owed'}</div>
    <div class="metric bank-total">${money(Math.abs(owed)/100)}</div>
-   <button type="button" data-add-tx="Card repayment">${bankIcon('swap')}Record payment</button></section>
+   ${cardDue('line')}<button type="button" data-add-tx="Card repayment">${bankIcon('swap')}Record payment</button></section>
    </div>${warning}${latePanel(b.late)}<div class="bank-caption">
     <span>${b.correctionCount?'<button type="button" class="bank-link" data-correct-balance="review">Review corrections ('+b.correctionCount+')</button>':'Card purchases affect cash only when you record a payment.'}</span>
     <button type="button" data-correct-balance class="bank-link">Correct balance</button>
-    <button type="button" data-bank-rename class="bank-link">Rename accounts</button>${setup}</div>${nameEditor(b)}${correctionDialog()}`;
+    <button type="button" data-bank-rename class="bank-link">Rename accounts</button>${setup}</div>${nameEditor(b)}${correctionDialog()}${cardDue('dialog')}`;
 }
 function accountChoices(type,value){
  const names=accountOptions(type),refund=type==='Card refund',repayment=type==='Card repayment';
@@ -2717,6 +2731,7 @@ function validateFinanceBackup(data){
   const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
   if(data.lateAnswers!=null&&!(plain(data.lateAnswers)&&Object.values(data.lateAnswers).every(row=>plain(row)&&Object.entries(row).every(([k,a])=>
     financeAccounts.includes(k)&&plain(a)&&typeof a.counted==='boolean'&&(a.at===undefined||stampValid(a.at))&&(a.by===undefined||typeof a.by==='string')))))throw Error('Invalid balance answers.');
+  if(data.cardDue!=null&&typeof CardDue!=='undefined'&&!CardDue.valid(data.cardDue))throw Error('Invalid Mastercard due date.');
   if(data.forecastPlan!=null&&!plain(data.forecastPlan))throw Error('Invalid forecast plans.');
   if(data.forecastLog!=null&&(!Array.isArray(data.forecastLog)||data.forecastLog.length>400))throw Error('Invalid forecast history.');
   for(const a of data.transactions){
@@ -2919,7 +2934,7 @@ async function syncOnce(button){
 function home(){
   const t=totals(today().slice(0,7),today());
   const upcoming=homeUpcoming(),accounts=displayBalances(today());
-  return manualSyncCard()+`<div class="grid">${metric(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance',money(accounts?accounts.cash/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${shownSections().filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${shownSections().filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
+  return cardDue('notice',true)+manualSyncCard()+`<div class="grid">${metric(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance',money(accounts?accounts.cash/100:balance(today())))}${metric('This month net',money(t.income-t.expense))}${metric('Open tasks',state.work.filter(x=>x.status!=='Done').length)}${metric('Upcoming items',upcoming.length)}</div><div class="grid">${shownSections().filter(([n])=>['University','To Do','Calendar','Finances','Workspace'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>${sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>'):''}${card('Coming up',homeAgendaHTML(upcoming))}<div class="grid">${shownSections().filter(([n])=>['Vehicle','Smart Depart','Settings'].includes(n)).map(([n,i,d])=>`<button class="card tile" data-go="${n}"><span class="tile-icon">${navMonoIcons[n]}</span><strong>${n}</strong><small>${d}</small></button>`).join('')}</div>`
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
 const incomeCats=['Paycheck','Other Income'];
@@ -3126,7 +3141,7 @@ function renderTransactionHistory(keepScroll=false){
 function refreshTransactionRegisterDate(){
  if(!cloudReady||page!=='Finances')return;
  const panel=$('txRecentRows'),day=today();
- if(panel&&panel.dataset.asOf!==day&&!$('bankNames')?.open&&!$('correctionDialog')?.open){
+ if(panel&&panel.dataset.asOf!==day&&!$('bankNames')?.open&&!$('correctionDialog')?.open&&!$('cardDueDialog')?.open){
    // Leave an in-progress transaction or opening-balance correction intact.
    const summary=$('financeSummary'),form=summary.querySelector('details');
    summary.innerHTML=financeSummary();
@@ -5790,7 +5805,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.26.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.27.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6197,6 +6212,7 @@ function bind(){
       $('bankReports').querySelector('summary').focus();$('bankReports').scrollIntoView({block:'start'});return;
     }
     if(b.hasAttribute('data-correct-balance')){openCorrection(b.dataset.correctBalance==='review');return;}
+    if(b.hasAttribute('data-card-due')){CardDue.open();return;}
     if(b.hasAttribute('data-bank-rename')){editBankNames();return;}
     if(b.hasAttribute('data-bank-filter')){
       txFiltersOpen=!txFiltersOpen;$('bankFilters').hidden=!txFiltersOpen;
@@ -6671,17 +6687,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.26.1"></script>
-<script src="todo-logic.js?v=1.26.1"></script>
-<script src="todo-files.js?v=1.26.1"></script>
-<script src="todo.js?v=1.26.1"></script>
-<script src="quick-add.js?v=1.26.1"></script>
-<script src="forecast-engine.js?v=1.26.1"></script>
-<script src="forecast.js?v=1.26.1"></script>
-<script src="university.js?v=1.26.1"></script>
-<script src="motion.js?v=1.26.1"></script>
-<script src="eclipse.js?v=1.26.1"></script>
-<script src="mobile.js?v=1.26.1"></script>
+<script src="todo-model.js?v=1.27.0"></script>
+<script src="todo-logic.js?v=1.27.0"></script>
+<script src="todo-files.js?v=1.27.0"></script>
+<script src="todo.js?v=1.27.0"></script>
+<script src="quick-add.js?v=1.27.0"></script>
+<script src="card-due.js?v=1.27.0"></script>
+<script src="forecast-engine.js?v=1.27.0"></script>
+<script src="forecast.js?v=1.27.0"></script>
+<script src="university.js?v=1.27.0"></script>
+<script src="motion.js?v=1.27.0"></script>
+<script src="eclipse.js?v=1.27.0"></script>
+<script src="mobile.js?v=1.27.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
