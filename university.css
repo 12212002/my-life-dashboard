@@ -1,0 +1,148 @@
+/* University. Ids lead each rule so the dashboard's general button and form styles do not win. */
+#content .uni,#uniDialog{--graded:#157a55;--open:#dfa13a;--exam:color-mix(in srgb,var(--muted) 75%,var(--panel));--tint:color-mix(in srgb,var(--accent) 11%,var(--panel));--on:#fff}
+body.dark #content .uni,body.dark #uniDialog{--graded:#4cc795;--open:#e9b355;--on:#101624}
+body.eclipse-theme #content .uni,body.eclipse-theme #uniDialog{--on:var(--on-accent)}
+#content .uni{display:grid;gap:22px;font-size:16px;line-height:1.4}
+#content .uni>*,#content .uni section{min-width:0}
+#content .uni :is(h2,h3,p),#uniDialog :is(h2,p){margin:0}
+#content .uni h2{font-size:19px;line-height:1.25}
+#content .uni h3{font-size:17px}
+#content .uni small{font-size:14px;color:var(--muted)}
+.uni-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#content .uni-card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+/* Buttons */
+:is(#content .uni,#uniDialog) :is(.uni-main,.uni-soft,.uni-link){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
+:is(#content .uni,#uniDialog) .uni-main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:is(#content .uni,#uniDialog) :is(.uni-text,.uni-delete){min-height:44px;padding:0 6px;border:0;background:transparent;color:var(--accent);font-size:16px;font-weight:600;white-space:nowrap}
+:is(#content .uni,#uniDialog) .uni-delete{color:var(--red)}
+#content .uni .uni-text[aria-pressed="true"]{padding:0 16px;background:var(--accent);color:var(--on)}
+:is(#content .uni,#uniDialog) .uni-dots{display:grid;place-items:center;width:44px;height:44px;margin:-6px -12px -6px 0;padding:0;border:0;background:transparent;color:var(--muted)}
+#content .uni :is(button,a,summary,select,input):focus-visible,#uniDialog :is(button,input,select):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* Top */
+#content .uni-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+#content .uni-semester{margin:0}
+#content .uni-semester select{width:auto;max-width:250px;min-height:44px;margin:0;padding:0 36px 0 18px;border:1px solid var(--line);border-radius:999px;color:var(--text);font-size:16px;font-weight:600;appearance:none;-webkit-appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center}
+#content .uni-overall{color:var(--muted)}
+#content .uni-overall strong{color:var(--text);font-size:19px;margin-left:4px}
+#content .uni-top>.uni-main{margin-left:auto}
+#content .uni-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 16px;min-height:44px;margin-bottom:6px}
+#content .uni-key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:15px}
+#content .uni-key>span{display:inline-flex;align-items:center;gap:7px}
+#content .uni-key i{width:10px;height:10px;border-radius:50%}
+#content .uni-bar{display:flex;gap:2px;width:100%;height:7px;border-radius:99px;overflow:hidden}
+#content .uni i.graded{background:var(--graded)}#content .uni i.open{background:var(--open)}#content .uni i.exam{background:var(--exam)}
+#content .uni .bad{color:var(--red)}#content .uni .good{color:var(--green)}
+#content .uni-average{font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--text)}
+/* Class cards */
+#content .uni-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+#content .uni-tile{position:relative;min-width:0}
+#content .uni-tile>button{display:flex;flex-direction:column;align-items:stretch;gap:11px;width:100%;height:100%;box-sizing:border-box;padding:18px 20px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);font-size:15px;font-weight:400;line-height:1.35;text-align:left;white-space:normal}
+#content .uni-tile>button:hover{border-color:var(--accent)}
+#content .uni-title{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+#content .uni :is(.uni-title,h2) .ml-done{margin:0 8px 0 0}
+#content .uni-tile .uni-average{font-size:36px;line-height:1.05}
+#content .uni-next{margin-top:auto;font-weight:600}
+#content .uni [data-exam-tone="urgent"]{color:var(--red)}
+#content .uni .uni-link{color:var(--accent)}
+#content .uni a.uni-main{color:var(--on)}
+#content .uni .uni-quick{position:absolute;right:16px;top:50px;padding:0 14px;font-size:15px}
+#content .uni-tile:has(.uni-quick) .uni-title{padding-right:0}
+/* Lists */
+#content .uni-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 26px;align-items:start}
+:is(#content,#uniDialog) .uni-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:11px 20px;border-top:1px solid var(--line)}
+:is(#content,#uniDialog) .uni-row:first-child{border-top:0}
+.uni-name{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.uni-name strong{display:block;font-weight:600}.uni-name small{display:block}
+#content .uni-date{font-weight:600}
+#content .uni-value{font-size:18px;font-variant-numeric:tabular-nums}
+#content .uni-grade{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+#content .uni .uni-row .uni-grade input{flex:none;width:84px!important;min-width:0;min-height:44px;box-sizing:border-box;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-size:16px}
+#content .uni-grade input[aria-invalid]{border-color:var(--red)}
+:is(#content .uni,#uniDialog) .uni-problem{flex:1 0 100%;color:var(--red);font-size:15px;font-weight:600}
+#content .uni-empty{padding:18px 20px;color:var(--muted)}
+#content .uni-cell{display:none}
+@media(min-width:900px){
+ #content .uni-table .uni-row{display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(130px,1.2fr) minmax(120px,1fr) 60px 118px 44px}
+ #content .uni-table .uni-cell{display:block;color:var(--muted);overflow-wrap:anywhere}
+ #content .uni-table small{display:none}
+ #content .uni-table .uni-problem{grid-column:1/-1}
+}
+/* One class */
+#content .uni-strip{display:flex;gap:10px;overflow-x:auto;margin:-4px;padding:4px;scrollbar-width:none}
+#content .uni-strip button{display:flex;flex:1 1 0;flex-direction:column;align-items:stretch;justify-content:space-between;gap:7px;min-width:138px;padding:11px 14px 13px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-align:left;white-space:normal}
+#content .uni-strip button[aria-pressed="true"]{border-color:var(--accent);background:var(--tint)}
+#content .uni-strip .uni-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;font-weight:600;line-height:1.25;color:var(--muted)}
+#content .uni-strip [aria-pressed="true"] .uni-title{color:var(--text)}
+#content .uni-strip .uni-average{font-size:23px;line-height:1.1}
+#content .uni-strip .uni-bar{height:5px}
+#content .uni-course{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#content .uni-course h2{flex:1 1 240px;font-size:24px;letter-spacing:-.02em;overflow-wrap:anywhere}
+#content .uni-actions{display:flex;gap:10px}
+#content .uni-panel{display:grid;gap:14px;padding:22px 24px}
+#content .uni-figure{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#content .uni-figure .uni-average{display:block;font-size:54px;line-height:1.05}
+#content .uni-side{display:grid;gap:3px;text-align:right;font-weight:600;white-space:nowrap}
+#content .uni-side small{font-weight:400}
+#content .uni-panel .uni-bar{height:9px}
+#content .uni-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 -10px}
+#content .uni-target{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+#content .uni-target strong{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#content .uni-target.chosen{margin:0 -12px;padding:12px;border:0;border-radius:12px;background:var(--tint)}
+#content .uni-target.chosen.bad{color:var(--text)}#content .uni-target.chosen.bad strong{color:var(--red)}
+#content .uni-panel summary{display:flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;cursor:pointer;list-style:none}
+#content .uni-panel summary::-webkit-details-marker{display:none}
+#content .uni-panel details[open] summary{font-size:0}#content .uni-panel details[open] summary::before{content:"See less";font-size:16px}
+#content .uni-note{color:var(--muted);font-size:15px}
+#content .uni-trying{margin:0 0 10px!important;padding:11px 16px;border-radius:12px;background:var(--tint);font-weight:600;font-size:15px}
+#content .uni-start{display:grid;justify-items:start;gap:12px;padding:26px 24px}
+.uni-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px;padding:4px}
+:is(#content .uni,#uniDialog) .uni-chips button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;font-weight:600;white-space:nowrap}
+:is(#content .uni,#uniDialog) .uni-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+/* Add and edit */
+#uniDialog{width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;box-sizing:border-box;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);box-shadow:0 25px 70px #00000033}
+body.dark #uniDialog{color-scheme:dark}
+#uniDialog::backdrop{background:#0c1e3866}body.eclipse-theme #uniDialog::backdrop{background:#120d0a80}
+#uniDialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#uniDialog h2{font-size:20px;overflow-wrap:anywhere}
+#uniDialog .uni-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--bg);color:var(--text)}
+#uniDialog form{display:grid;gap:16px;margin:16px 0 0}
+#uniDialog label{display:block;margin:0;font-size:15px;font-weight:600;color:var(--text)}
+#uniDialog :is(input,select){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;margin:6px 0 0;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font-size:16px;font-weight:400}
+#uniDialog form>p:not(.uni-problem){margin-top:-8px;color:var(--muted);font-size:14px;line-height:1.45}
+#uniDialog .uni-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}#uniDialog .uni-two>*{min-width:0}
+#uniDialog .uni-row{padding:9px 0}#uniDialog .uni-row small{color:var(--muted);font-size:14px}
+#uniDialog .uni-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#uniDialog .uni-foot .uni-main{margin-left:auto;min-width:110px}
+#uniDialog [hidden]{display:none!important}
+/* School dates on Home */
+#content button.home-agenda-school{width:100%;box-sizing:border-box;grid-template-columns:22px minmax(0,1fr);align-items:center;padding:9px 11px;border:0;border-radius:9px;background:var(--bg);color:var(--text);font:inherit;text-align:left;white-space:normal}
+#content .home-agenda-school>svg{color:var(--green)}
+@media(max-width:760px){
+ #content .uni{gap:18px}
+ #content .uni-top{gap:10px}
+ #content .uni-semester{flex:1 1 0;min-width:0}#content .uni-semester select{width:100%;max-width:none}
+ #content .uni-overall{order:3;flex:1 0 100%}
+ #content .uni>section>.uni-head h2,#content .uni>section>.uni-head{min-height:0}
+ #content .uni>section>.uni-head h2{display:none}#content .uni>section>.uni-head{margin-bottom:9px}
+ #content .uni-key{font-size:14px;gap:4px 12px}
+ /* Every class on one screen. */
+ #content .uni-tiles{display:block;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+ #content .uni-tile+.uni-tile{border-top:1px solid var(--line)}
+ #content .uni-tile>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 16px 13px;border:0;border-radius:0;background:transparent}
+ #content .uni-title{font-size:16px;line-height:1.3}
+ #content .uni-tile .uni-average{grid-column:2;grid-row:1/3;align-self:center;font-size:23px}
+ #content .uni-need{grid-column:1;font-size:14px;color:var(--muted)}
+ #content .uni-tile .uni-bar{grid-column:1/-1;height:6px;margin-top:7px}
+ #content .uni-next,#content .uni .uni-quick{display:none}
+ :is(#content) .uni-row{padding:10px 16px}
+ #content .uni-strip{gap:6px;margin:-4px -16px;padding:4px 16px}
+ #content .uni-strip button{min-width:60px;padding:8px 5px 9px;border-radius:12px}
+ #content .uni-strip .uni-title{font-size:12.5px}#content .uni-strip .uni-average{font-size:14.5px}
+ #content .uni-course h2{flex:1 0 100%;font-size:21px}
+ #content .uni-course>.uni-link{flex:1 0 100%}
+ #content .uni-actions{flex:1}#content .uni-actions button{flex:1}
+ #content .uni-panel{padding:18px 20px}#content .uni-figure .uni-average{font-size:46px}#content .uni h3{font-size:16px}
+ #uniDialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+}
+/* The last row can be scrolled clear of the floating buttons and the Undo message. */
+#content .uni{padding-bottom:110px}

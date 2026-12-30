@@ -46,13 +46,13 @@ const QuickAdd=(()=>{
    return '<label>Which one?<select name="entry">'+items.map(a=>option('a:'+a.id,a.course+': '+a.title)).join('')+
      finals.map(c=>option('f:'+c.id,c.title+': Final exam')).join('')+option('new','Something not listed')+'</select></label>'+
     '<div data-qa-new style="display:grid;gap:16px"><label>Course<select name="course">'+courses.map(c=>option(c.id,c.title)).join('')+'</select></label>'+
-     input('Name','title','placeholder="Midterm"')+input('Worth (% of the course)','weight','inputmode="decimal"')+'</div>'+
-    input('Your grade (%)','grade','class="qa-big" inputmode="decimal" placeholder="75"');
+     input('Name','title','placeholder="Midterm"')+'<div class="qa-pair">'+input('Worth (% of the class)','weight','inputmode="decimal"')+input('Due (optional)','date','type="date"')+'</div></div>'+
+    input('Your grade (%)','grade','class="qa-big" inputmode="decimal" placeholder="75"')+'<p data-qa-ungraded>Leave the grade blank if you don’t have it yet.</p>';
   }
  };
  function sync(){
   const f=form(),el=f.elements;
-  if(kind==='Grade'&&el.entry)f.querySelector('[data-qa-new]').hidden=el.entry.value!=='new';
+  if(kind==='Grade'&&el.entry)f.querySelector('[data-qa-new]').hidden=f.querySelector('[data-qa-ungraded]').hidden=el.entry.value!=='new';
   if(kind==='Event'){
    const google=!!el.calendar.value,timed=!!el.time.value;
    el.end.closest('label').hidden=!google;
@@ -122,22 +122,24 @@ const QuickAdd=(()=>{
    return 'Event added to Google Calendar.';
   },
   Grade(v){
-   if(!v.grade.trim())throw Error('Enter your grade.');
-   let grade;try{grade=parseAssessmentWeight(v.grade);}catch{throw Error('Enter a grade from 0 to 100.');}
+   const later=v.entry==='new'&&!v.grade.trim();
+   if(!later&&!v.grade.trim())throw Error('Enter your grade.');
+   let grade=null;if(!later)try{grade=parseAssessmentWeight(v.grade);}catch{throw Error('Enter a grade from 0 to 100.');}
    if(v.entry==='new'){
     const c=state.courses.find(c=>c.id===v.course&&c.semesterId===semesterId);
     if(!c)throw Error('Choose a course.');
     if(!v.title.trim())throw Error('Enter a name, such as Midterm.');
     if(!v.weight.trim())throw Error('Enter how much it is worth.');
+    if(v.date&&!financeDateValid(v.date))throw Error('Choose a valid due date.');
     const weight=parseAssessmentWeight(v.weight);
     if(sum(state.university.filter(a=>a.courseId===c.id).map(a=>a.weight))+weight+Number(c.finalWeight??0)>100.00001)throw Error('That would take '+c.title+' over 100%. Check how much it is worth.');
-    state.university.push({courseId:c.id,title:v.title.trim(),weight,date:'',grade,course:c.title,semesterId,id:uid()});
+    state.university.push({courseId:c.id,title:v.title.trim(),weight,date:v.date||'',grade,course:c.title,semesterId,id:uid()});
    }else{
     const id=v.entry.slice(2),final=v.entry[0]==='f',row=(final?state.courses:state.university).find(a=>String(a.id)===id);
     if(!row||(final?row.finalGrade:row.grade)!=null)throw Error('This grade changed on another device. Close this and check University.');
     row[final?'finalGrade':'grade']=grade;
    }
-   save();show('Home','University');return 'Grade saved.';
+   save();show('Home','University','Calendar');return later?'Added. You can enter the grade later.':'Grade saved.';
   }
  };
  async function submit(e){

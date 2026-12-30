@@ -76,6 +76,8 @@ async function run(browser,name,width,height){
  await fill('grade','80');await shot('grade');await submit();await gone();assert.equal(await get(()=>saved.university[0].grade),80);
  await add();await pick('entry','new');await fill('title','Essay');await fill('weight','60');await fill('grade','70');await submit();assert.match(await err(),/over 100%/);
  await fill('weight','20');await submit();await gone();assert.deepEqual(await get(()=>[saved.university.length,saved.university[1].weight,saved.university[1].course]),[2,20,'Statistics']);
+ // New work can be added with a due date before it has a grade.
+ await add();await pick('entry','new');await fill('title','Report');await fill('weight','5');await fill('date','2026-07-01');await submit();await gone();assert.deepEqual(await get(()=>{const x=saved.university.pop();state.university.pop();return [x.title,x.weight,x.date,x.grade]}),['Report',5,'2026-07-01',null]);
  await add();await pick('entry','f:c1');await fill('grade','65');await submit();await gone();assert.equal(await get(()=>saved.courses[0].finalGrade),65);
  await page.evaluate(()=>{state.theme='dark';render()});await add();await kind('Spending');await shot('dark');
  // Text is escaped, Escape closes, and signing out closes the dialog.

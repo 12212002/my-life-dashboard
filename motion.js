@@ -14,6 +14,8 @@ const MyLifeMoves=(()=>{
   ['#quickAddDialog>.qa-chips',()=>all('#quickAddDialog form')],
   // Filtering moves the cards themselves, so only the highlight slides here.
   ['#td .sb-cats',()=>[]],
+  ['#content .uni-chips',()=>[]],
+  ['#uniDialog .uni-chips',()=>all('#uniDialog form')],
   ['#content .row:has(>[data-cal-view])',()=>all('#content .cal-scroll>*')],
   ['#td .sb-tabs',()=>all('#td .sb-grid')],
   ['#correctionDialog .correction-modes',g=>all('#correctionForm [data-fields]>*').filter(x=>x!==g)]

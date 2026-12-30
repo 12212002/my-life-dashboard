@@ -458,23 +458,9 @@ h1 {
   width:auto
 }
 
-.pass-course {
-  border-top:1px solid var(--line);
-  padding:16px 0
-}
 
-.pass-course .metric {
-  font-size:22px
-}
 
-.pass-course label {
-  max-width:420px;
-  margin:12px 0
-}
 
-.pass-course .grid {
-  margin-top:12px
-}
 
 .work-summary {
   display:grid;
@@ -1083,16 +1069,12 @@ body.dark .cal-scroll .local-dashboard-event{background:#233a58;background:color
 
 .home-agenda-event.home-agenda-task{grid-template-columns:22px minmax(0,1fr);align-items:center;gap:10px;padding:9px 11px;border-radius:9px;background:var(--bg);min-width:0}.home-agenda-task>div{min-width:0}.home-agenda-task .home-task-check{display:grid;place-items:center;width:22px;height:26px;padding:0;border:0;background:transparent;color:#3979cf;border-radius:5px;cursor:pointer}.home-agenda-task.task-work .home-task-check{color:#e37400}.home-agenda-task.task-school .home-task-check{color:#188038}.home-agenda-task.task-all .home-task-check{color:#3979cf;background:linear-gradient(135deg,#e37400 0%,#e37400 48%,#3979cf 48%,#3979cf 100%);color:#fff}.home-agenda-task .home-task-tick{opacity:0}.home-agenda-task .home-task-check:hover .home-task-tick,.home-agenda-task .home-task-check:focus-visible .home-task-tick,.home-agenda-task .home-task-check:disabled .home-task-tick{opacity:1}.home-agenda-task .home-task-check:disabled{cursor:wait;opacity:.7}.home-agenda-task .home-task-check:focus-visible{outline:2px solid var(--accent);outline-offset:2px}body.dark .home-agenda-task.task-personal .home-task-check{color:#92bbff}body.dark .home-agenda-task.task-work .home-task-check{color:#ffab60}body.dark .home-agenda-task.task-school .home-task-check{color:#6fce93}@media(max-width:480px){.home-agenda-event.home-agenda-task{padding:7px 8px;gap:7px}}
 
-.final-exam-entry{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0 16px}.final-exam-entry label{flex:0 1 190px;min-width:110px}.final-exam-entry .actions{margin:0;flex-wrap:wrap;gap:8px}.final-exam-entry .final-exam-error{width:100%;margin:0}.final-exam-entry button:disabled{opacity:.6;cursor:wait}
 
 /* Release version: increment dashboardVersion for each subsequent published update. */
 .dashboard-heading-group{display:flex;align-items:center;gap:28px;flex-wrap:wrap;min-width:0}.dashboard-version{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:400}@media(max-width:760px){.dashboard-heading-group{gap:6px 14px}.dashboard-version{font-size:11px}}
 
-.course-weight-breakdown{margin:12px 0 16px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.course-weight-heading{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:9px}.course-weight-track{height:13px;display:flex;overflow:hidden;border-radius:999px;background:var(--line)}.course-weight-track span{flex-shrink:0}.weight-graded{background:#16a34a}.weight-missing{background:#e5a321}.weight-exam{background:#4263eb}.course-weight-legend{display:grid;gap:7px;margin-top:12px}.course-weight-legend>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:13px}.course-weight-dot{width:10px;height:10px;border-radius:3px}.course-weight-warning{color:#946000;font-size:13px;font-weight:600}body.dark .course-weight-warning{color:#f8c966}.course-weight-breakdown p{margin:12px 0 0;font-size:13px}
 
-.pass-course.pass-course-compact{padding:16px 0;margin:0}.pass-course-compact .pass-course-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.pass-course-compact .pass-course-heading h3{font-size:23px;line-height:1.25;margin:0;font-weight:700;overflow-wrap:anywhere;min-width:0}.pass-course-compact .pass-course-result{text-align:right;max-width:50%;min-width:0}.pass-course-compact .pass-course-result .metric{font-size:25px;line-height:1.2;margin:3px 0}.pass-course-compact .pass-course-result p{font-size:11px;line-height:1.35;margin:4px 0 0}.pass-course-compact .course-weight-breakdown{border:0;padding:0;margin:12px 0}.pass-course-compact .course-weight-track{height:10px}.pass-course-compact .course-weight-legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px}.pass-course-compact .course-weight-legend>div{display:flex;align-items:center;gap:6px;font-size:13px}.pass-course-compact .course-weight-breakdown p{margin:7px 0 0}.pass-course-compact .final-exam-entry{margin:9px 0 0;align-items:center;gap:8px}.pass-course-compact .final-exam-entry label{display:flex;align-items:center;gap:9px;flex:0 1 auto;min-width:0;margin:0;flex-wrap:wrap}.pass-course-compact .final-exam-entry input{width:125px;margin:0}.pass-course-compact .final-exam-entry button{padding:8px 13px;font-size:12px}@media(max-width:560px){.pass-course-compact .pass-course-heading h3{font-size:19px}.pass-course-compact .pass-course-result .metric{font-size:21px}.pass-course-compact .pass-course-heading{gap:8px}.pass-course-compact .final-exam-entry label{flex-wrap:wrap}.pass-course-compact .course-weight-legend{gap:6px 12px}}
 
-.pass-course-compact .final-exam-entry .passing-target-input{width:78px}.pass-course-compact .final-exam-entry{gap:8px 14px}@media(max-width:560px){.pass-course-compact .final-exam-entry label{flex-wrap:wrap;gap:5px}.pass-course-compact .final-exam-entry input{max-width:100%}}
 
 /* v1.3.3: show a drop target only while dragging files over the AI popup. */
 #mylifeAiDialog.is-dragging::after{content:"Drop files to attach";position:absolute;inset:6px;z-index:30;display:grid;place-items:center;background:var(--panel);color:var(--accent);border:2px dashed var(--accent);border-radius:12px;font-size:18px;font-weight:600;pointer-events:none}
@@ -1171,43 +1153,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 @media(prefers-reduced-motion:reduce){#mylifeAiOpen{transition:none}}
 
 
-.pass-course.pass-course-compact{padding:11px 0}
-.pass-course-compact .pass-course-title{display:flex;flex:1;min-width:0;align-items:center;flex-wrap:wrap;gap:5px 12px}
-.pass-course-compact .pass-course-heading{gap:12px}
-.pass-course-compact .pass-course-heading h3{font-size:21px;line-height:1.25}
-.pass-course-compact .exam-countdown{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:650;color:#435de8;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%}
-.pass-course-compact .exam-countdown[data-exam-tone="soon"]{color:#a66a08}
-.pass-course-compact .exam-countdown[data-exam-tone="urgent"]{color:#dc4444}
-.pass-course-compact .exam-countdown[data-exam-tone="ended"]{color:var(--muted)}
-.dark .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:#91a5ff}
-.dark .pass-course-compact .exam-countdown[data-exam-tone="soon"]{color:#f0b94e}
-.dark .pass-course-compact .exam-countdown[data-exam-tone="urgent"]{color:#ff8585}
-.pass-course-compact .exam-countdown-ring{width:36px;height:36px;flex:0 0 36px}
-.pass-course-compact .exam-ring-track,.pass-course-compact .exam-ring-progress{fill:none;stroke:currentColor;stroke-width:4}
-.pass-course-compact .exam-ring-track{opacity:.18}
-.pass-course-compact .exam-ring-progress{stroke-linecap:butt}
-.pass-course-compact .exam-ring-clock{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:560px){.pass-course-compact .exam-countdown{font-size:14px;gap:5px}.pass-course-compact .exam-countdown-ring{width:30px;height:30px;flex-basis:30px}}
-.pass-course-compact .exam-countdown[hidden]{display:none}
-.pass-course-compact .pass-course-result .metric{margin:1px 0;font-size:24px}
-.pass-course-compact .pass-course-result p{margin:2px 0 0}
-/* Per-course maintain-average calculation; independent of the passing target. */
-.pass-course-compact .maintain-average{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
-.maintain-average h4{margin:0 0 8px;font-size:13px;font-weight:600}
-.maintain-average-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
-.maintain-average-values small{display:block;color:var(--muted);font-size:12px}
-.maintain-average-values strong{display:block;font-size:22px;line-height:1.4;font-variant-numeric:tabular-nums}
-.maintain-average p{margin:5px 0 0;font-size:12px}
-@media(max-width:370px){.maintain-average-values{grid-template-columns:minmax(0,1fr)}}
-.pass-course-compact .course-weight-breakdown{margin:7px 0}
-.pass-course-compact .course-weight-legend{margin-top:6px}
-.pass-course-compact .final-exam-entry{margin:6px 0 0;gap:8px 12px}
-.pass-course-compact .final-exam-entry .exam-datetime-label input{width:225px;min-width:0;max-width:100%}
-.pass-course-compact .final-exam-entry .actions{margin:0}
 @media(max-width:760px){
- #content[data-page="University"] .pass-course-compact .final-exam-entry .exam-datetime-label{grid-column:1/-1}
- #content[data-page="University"] .pass-course-compact .final-exam-entry .exam-datetime-label input{width:100%}
- .pass-course-compact .pass-course-heading h3{font-size:19px}
 }
 .sd-clock{position:relative;width:230px;height:230px;max-width:100%;margin:12px auto}.sd-clock svg{width:100%;height:100%}.sd-clock>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}.sd-clock strong{font-size:27px;font-variant-numeric:tabular-nums}.sd-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.sd-metrics>div{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.sd-metrics small{color:var(--muted)}.sd-check{display:flex!important;align-items:center;gap:8px;margin:8px 0}.sd-check input{width:auto!important;margin:0}.sd-favourite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}.sd-favourite>div:first-child{min-width:0;overflow-wrap:anywhere}.sd-favourite .actions{margin:0}.sd-diagnostics{margin:12px auto 20px;max-width:940px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.sd-diagnostics summary{cursor:pointer;font-weight:600}.sd-diagnostic-rows{display:grid;margin:12px 0}.sd-diagnostic-rows>div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.5fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.sd-diagnostic-rows span{color:var(--muted)}.sd-diagnostic-rows strong{text-align:right;overflow-wrap:anywhere}.sd-diagnostic-link{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--accent);font-weight:600;text-decoration:none}.sd-real-map-panel{display:grid;gap:10px;margin:12px 0}.sd-map-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.sd-map-top button{margin:0!important}.sd-map-canvas{height:clamp(280px,46vw,450px);width:100%;border-radius:14px;overflow:hidden;background:var(--bg)}.sd-map-canvas[hidden]{display:none!important}#sdMapChoices{display:grid;gap:8px}.sd-map-choice{display:flex!important;align-items:center;justify-content:space-between;gap:12px;text-align:left!important;background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px!important;margin:0!important;width:100%}.sd-map-choice[aria-pressed=true]{border:2px solid #4263eb!important;background:color-mix(in srgb,#4263eb 7%,var(--panel))!important}.sd-map-choice span{display:grid;gap:4px;min-width:0}.sd-map-choice small{color:var(--muted)}.sd-map-choice b{white-space:nowrap;font-size:17px}.sd-wide{max-width:940px!important;width:100%}.sd-wide>.card{padding:clamp(16px,3vw,28px)}.sd-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:1px solid var(--line);background:var(--bg);padding:4px;border-radius:12px;margin:0 0 22px}.sd-mode-switch button{border:0!important;background:transparent!important;color:var(--muted)!important;margin:0!important;padding:10px 5px!important;border-radius:8px!important;font-size:13px}.sd-mode-switch button[aria-pressed=true]{background:var(--panel)!important;color:var(--text)!important;box-shadow:0 1px 4px #0002;font-weight:600}.sd-wide .sd-preview-tabs{margin-bottom:14px}.sd-wide .sd-preview-tabs button{padding:12px 6px!important;font-size:14px}.sd-wide .sd-preview-form input,.sd-wide .sd-preview-origin{min-height:48px!important;font-size:15px}.sd-wide .sd-clean-destination{display:grid!important;grid-template-columns:minmax(0,1fr) 38px;gap:6px;align-items:center}.sd-wide .sd-clean-destination input{width:100%!important;min-width:0!important;grid-column:1;grid-row:1}.sd-wide .sd-clean-destination .sd-star{grid-column:2;grid-row:1;width:38px!important;min-width:0!important;max-width:38px!important}.sd-wide .sd-clean-destination .sd-suggestions{grid-column:1/-1;grid-row:2}.sd-wide .sd-preview-calculate{background:#435de8!important;color:#fff!important;border:0!important;min-height:46px;font-size:15px}.sd-wide .sd-ref-hero{padding:22px 8px;gap:12px}.sd-wide .sd-ref-ring{width:170px;height:170px}.sd-wide .sd-ref-grid{gap:12px}.sd-wide .sd-ref-grid>div{padding:14px}.sd-wide .sd-ref-grid strong{font-size:18px}.sd-wide .sd-ref-control,.sd-wide .sd-ref-label,.sd-wide .sd-reference small{font-size:13px}.sd-wide .sd-ref-ring small{font-size:10px}.sd-wide .sd-ref-ring .sd-ref-status{font-size:12px}.sd-wide .sd-preview-calendar{max-width:none;margin:12px 0 0}.sd-wide .sd-preview-event{align-self:stretch}.sd-wide .sd-preview-options{margin-top:6px}.sd-wide .sd-ref-planner [data-sd-manual-result]{margin-top:0}.sd-wide .sd-preview-line{gap:10px}.sd-wide .sd-preview-indent{margin-left:35px}.sd-wide .sd-ref-controls select{font-size:14px}.sd-wide .sd-ref-eventline{font-size:14px}@media(max-width:480px){.sd-wide>.card{padding:14px}.sd-wide .sd-preview-tabs button{font-size:12px}.sd-wide .sd-mode-switch button{font-size:12px}.sd-wide .sd-ref-grid{gap:8px}.sd-wide .sd-ref-grid>div{padding:10px}.sd-wide .sd-preview-line{gap:6px}.sd-wide .sd-ref-controls{gap:8px}}.sd-ref-planner .sd-preview-form{gap:12px}.sd-ref-planner .sd-preview-origin,.sd-ref-planner .sd-preview-form input,.sd-ref-planner .sd-preview-calculate{border-radius:24px!important;min-height:40px}.sd-ref-planner .sd-preview-calculate{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important}.sd-ref-planner .sd-preview-date{font-size:12px;color:var(--muted)}.sd-ref-monitor-divider{border-top:1px solid var(--line);margin:22px 0 16px}.sd-reference{font-size:14px;display:grid;gap:12px}.sd-reference h3{font-size:16px;margin:10px 0 12px}.sd-ref-label,.sd-ref-control,.sd-reference small{font-size:12px;color:var(--muted)}.sd-ref-eventline{display:flex;align-items:flex-start;gap:8px;margin:8px 0;overflow-wrap:anywhere}.sd-ref-control{display:grid;gap:6px;margin:0!important}.sd-ref-control select{border:1px solid var(--line);border-radius:24px;background:var(--panel);color:var(--text);min-height:36px;padding:7px 12px;width:100%;margin:0!important}.sd-ref-hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 4px 22px;background:color-mix(in srgb,var(--bg) 32%,var(--panel));border-radius:8px}.sd-ref-leave{font-size:23px;color:var(--text)}.sd-ref-ring{width:150px;height:150px;position:relative;color:var(--ring);margin:4px 0}.sd-ref-ring svg{width:100%;height:100%;display:block}.sd-ref-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.sd-ref-ring b{font-size:23px;color:var(--text)}.sd-ref-ring small{font-size:9px}.sd-ref-ring .sd-ref-status{color:var(--ring);font-size:11px}.sd-ref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.sd-ref-grid>div{border:1px solid var(--line);border-radius:7px;padding:12px;display:grid;gap:8px}.sd-ref-grid strong{font-size:16px}.sd-ref-delay{color:#d97706}.sd-ref-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}.sd-ref-check{display:flex!important;align-items:center;gap:8px;color:var(--text);font-size:13px;margin:0!important;min-height:36px}.sd-ref-check input{width:auto!important;margin:0!important;accent-color:#269b69}.sd-ref-update{display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line)}.sd-ref-update>span{color:#269b69}.sd-ref-update>div{display:grid;gap:4px}.sd-ref-update strong{font-size:13px}.sd-ref-refresh{width:100%;border-radius:24px!important;margin:0!important}.sd-ref-actions{display:flex;gap:8px;flex-wrap:wrap}.sd-ref-now{font-size:12px;text-align:center;color:var(--muted);margin-top:10px}.sd-preview-shell{max-width:680px;margin:0 auto 16px}.sd-preview-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 20px}.sd-preview-tabs button{background:var(--bg);color:var(--text);border:0;border-radius:10px;padding:12px 4px;font-weight:500;min-width:0;margin:0}.sd-preview-tabs button[aria-pressed=true],.sd-preview-calculate{background:#435de8!important;color:#fff!important}.sd-preview-form{display:flex;flex-direction:column;gap:16px;margin:0}.sd-preview-line{display:flex;align-items:center;gap:12px;min-width:0}.sd-preview-icon{width:25px;height:25px;flex:0 0 25px}.sd-preview-icon svg{width:100%;height:100%}.sd-blue{color:#4285f4}.sd-red{color:#dc4444}.sd-preview-origin,.sd-preview-form input{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:10px!important;min-height:49px;margin:0!important;padding:12px!important;box-sizing:border-box}.sd-preview-origin{display:flex;align-items:center;justify-content:space-between;text-align:left;flex:1;min-width:0;font-weight:400}.sd-preview-origin span:first-child{overflow-wrap:anywhere}.sd-chevron{color:var(--muted);font-size:20px;margin-left:8px}.sd-preview-dest{flex:1;min-width:0}.sd-preview-dest input{width:0;flex:1 1 0}.sd-preview-dest .sd-star{border:0!important;background:transparent!important;color:var(--muted)!important;padding:4px!important;font-size:28px!important;margin:0!important}.sd-preview-dest .sd-star[aria-pressed=true]{color:#eab308!important}.sd-preview-date{display:grid;gap:8px;margin:0!important;font-weight:400}.sd-preview-date input{width:100%;min-width:0}.sd-preview-calculate{width:100%;border-radius:10px!important;padding:14px!important;margin:0!important;font-weight:600}.sd-preview-indent{margin-left:37px;display:grid;gap:8px}.sd-preview-event{align-self:center;margin:0!important}.sd-preview-options,.sd-preview-calendar{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.sd-preview-options summary,.sd-preview-calendar summary{cursor:pointer;font-weight:600;color:var(--muted);padding:5px 0}.sd-preview-calendar{max-width:680px;margin:0 auto 20px}.sd-preview-calendar>.card{margin-top:12px}.sd-preview-options .sd-avoid>strong{display:none}.sd-preview-shell [data-sd-manual-result]{margin-top:12px}.sd-preview-shell [data-sd-manual-result] p{margin-bottom:0}@media(max-width:420px){.sd-preview-line{gap:8px}.sd-preview-icon{width:21px;height:21px;flex-basis:21px}.sd-preview-tabs{gap:5px}.sd-preview-tabs button{font-size:12px}.sd-preview-indent{margin-left:29px}}.sd-avoid{display:grid;gap:6px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px}.sd-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.sd-tabs button{flex:1;min-width:95px}.sd-origin{width:100%;text-align:left;margin-bottom:8px}.sd-address-row{display:flex;gap:8px;align-items:center}.sd-address-row input{flex:1;min-width:0}.sd-star{font-size:23px!important;color:#b98a12!important;padding:7px 12px!important;flex:none}.sd-star[aria-pressed=true]{color:#eab308!important}.sd-suggestions{display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto;min-width:0}.sd-suggestions button{text-align:left;font-size:12px;white-space:normal}.sd-address-row:has(.sd-suggestions){flex-wrap:wrap}.sd-address-row .sd-suggestions{flex:0 0 100%}</style>
 <link rel="icon" type="image/svg+xml" href="./mylife-favicon-eclipse.svg">
@@ -1232,7 +1178,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.22.0"><link rel="stylesheet" href="quick-add.css?v=1.22.0"><link rel="stylesheet" href="motion.css?v=1.22.0"><link rel="stylesheet" href="eclipse.css?v=1.22.0">
+</style><link rel="stylesheet" href="todo.css?v=1.23.0"><link rel="stylesheet" href="quick-add.css?v=1.23.0"><link rel="stylesheet" href="motion.css?v=1.23.0"><link rel="stylesheet" href="eclipse.css?v=1.23.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1680,7 +1626,7 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.22.0"><link rel="stylesheet" href="mobile.css?v=1.22.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.23.0"><link rel="stylesheet" href="university.css?v=1.23.0"><link rel="stylesheet" href="mobile.css?v=1.23.0">
 </head>
 <body class="eclipse-theme">
 <script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
@@ -1837,23 +1783,6 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 
 /* Version 1.2.1: scoped mobile University and transaction history layouts. */
 @media(max-width:760px){
- #content[data-page="University"]>.card{min-width:0;max-width:100%}
- #content[data-page="University"] .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
- #content[data-page="University"] .formgrid>label{min-width:0;overflow-wrap:anywhere}
- #content[data-page="University"] .formgrid>label:has([name="activeSemester"]),
- #content[data-page="University"] form[data-form="semesters"] .formgrid>label,
- #content[data-page="University"] form[data-form="courses"] .formgrid>label:first-child,
- #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="courseId"]),
- #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="title"]),
- #content[data-page="University"] form[data-form="university"] .formgrid>label:has([name="date"]){grid-column:1/-1}
- #content[data-page="University"] .pass-course-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
- #content[data-page="University"] .pass-course-result{text-align:left;max-width:100%;overflow-wrap:anywhere}
- #content[data-page="University"] .final-exam-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
- #content[data-page="University"] .final-exam-entry label{display:grid;gap:6px;min-width:0}
- #content[data-page="University"] .final-exam-entry input,#content[data-page="University"] .final-exam-entry .passing-target-input{width:100%;min-height:44px;max-width:100%}
- #content[data-page="University"] .final-exam-entry .actions,#content[data-page="University"] .final-exam-error{grid-column:1/-1}
- #content[data-page="University"] .actions button{min-height:44px;max-width:100%;white-space:normal}
- #content[data-page="University"] .tablewrap{width:100%;max-width:100%;overflow-x:auto}
  #transactionHistoryDialog{width:calc(100% - 16px);max-width:calc(100% - 16px);padding:12px;gap:10px;max-height:94vh;max-height:94dvh;overflow-y:auto}
  #transactionHistoryDialog .tx-history-head{min-width:0;flex-wrap:wrap}
  #transactionHistoryDialog .tx-history-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -1872,7 +1801,6 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
  #transactionHistoryDialog .tx-history-footer{overflow-wrap:anywhere}
 }
 @media(max-width:370px){
- #content[data-page="University"] .formgrid,#content[data-page="University"] .final-exam-entry,
  #transactionHistoryDialog .tx-history-filters,#transactionHistoryDialog .tx-history-editor .formgrid{grid-template-columns:minmax(0,1fr)}
 }
 </style>
@@ -1903,7 +1831,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.22.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.23.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1930,6 +1858,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 <button type="button" id="mylifeAiOpen" aria-keyshortcuts="Alt+I" aria-label="Toggle MyLife AI" aria-controls="mylifeAiDialog" aria-expanded="false" title="MyLife AI" hidden><svg viewBox="0 0 64 68" aria-hidden="true"><defs><linearGradient id="mylifeLauncherGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path class="mylife-ai-launcher-outline" d="M32 3A28 28 0 0 1 50 52L53 63L39 58A28 28 0 1 1 32 3Z" stroke-width="1.5" stroke-linejoin="round"/><path fill="url(#mylifeLauncherGradient)" d="M32 13C34 24 39 29 50 31C39 33 34 38 32 49C30 38 25 33 14 31C25 29 30 24 32 13Z"/></svg></button>
 <button type="button" id="quickAdd" aria-haspopup="dialog" aria-controls="quickAddDialog" aria-label="Add something"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
 <dialog id="quickAddDialog" aria-labelledby="quickAddTitle"></dialog>
+<dialog id="uniDialog" aria-labelledby="uniDialogTitle"></dialog>
 <dialog id="mylifeAiDialog" aria-labelledby="mylifeAiTitle" aria-modal="false">
   <div class="mylife-ai-head"><span class="mylife-ai-brand" aria-hidden="true"><svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true"><defs><linearGradient id="mylifeHeaderGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9d84ec"/><stop offset="1" stop-color="#e9a0bd"/></linearGradient></defs><path fill="url(#mylifeHeaderGradient)" d="M20 2C22 13 27 18 38 20C27 22 22 27 20 38C18 27 13 22 2 20C13 18 18 13 20 2Z"/></svg></span><div class="mylife-ai-heading"><h2 id="mylifeAiTitle">MyLife AI</h2></div>
     <button type="button" id="mylifeAiNew" title="New chat" aria-label="New chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7 M10 12l9-9 3 3-9 9-4 1z"/></svg></button><button type="button" id="mylifeAiMenu" title="Usage, privacy and history" aria-label="Usage, privacy and history" aria-expanded="false" aria-controls="mylifeAiInfo"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.5"/></svg></button><button type="button" id="mylifeAiClose" title="Minimize chat" aria-label="Minimize chat" ><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
@@ -2147,6 +2076,7 @@ function scrollToEditForm(key){
 function beginDashboardEdit(key,id){
  const item=state[key]?.find(x=>String(x.id)===String(id));
  if(!item){notify('Entry no longer available.');return;}
+ if(['semesters','courses','university'].includes(key)){Uni.edit(key,id);return;}
  const position={top:window.scrollY,left:window.scrollX};
  if(key==='work')workFormOpen=true;
  if(key==='transactions')financeView='tracking';
@@ -2592,9 +2522,16 @@ let homeAgendaRows=[],homeAgendaStatus='',homeAgendaDay='',homeAgendaSeq=0,homeA
 function resetHomeAgenda(){homeAgendaRows=[];homeAgendaStatus='';homeAgendaDay='';homeAgendaSeq++;homeAgendaLoading=false;}
 function homeDateHeader(from=easternToday()){const first=from.slice(0,4),last=shiftDay(from,6).slice(0,4);return 'Date - '+(first===last?first:first.slice(-2)+' - '+last);}
 function homeDateLabel(s){return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(dateObj(s));}
+// Ungraded work and final exams with a date. They show on Home and in Calendar, and are never sent to Google.
+function schoolDates(){
+ const names=new Map(state.courses.map(c=>[c.id,c.title]));
+ return [...state.university.filter(a=>a.grade==null&&a.date).map(a=>({id:'school-'+a.id,courseId:a.courseId,title:a.title+' · '+(names.get(a.courseId)||a.course||'University'),date:a.date,time:'',weight:a.weight})),
+  ...state.courses.filter(c=>c.finalExamDateTime&&c.finalGrade==null&&Number(c.finalWeight)>0).map(c=>({id:'school-exam-'+c.id,courseId:c.id,title:'Final exam · '+c.title,date:c.finalExamDateTime.slice(0,10),time:c.finalExamDateTime.slice(11,16),weight:c.finalWeight}))
+ ].map(a=>({...a,kind:'school',notes:'',calendar:'University'}));
+}
 function homeUpcoming(from=easternToday()){
  const to=shiftDay(from,7);
- return [...homeAgendaRows.filter(a=>googleVisible.has(a.calendarId)),...state.calendar.map(a=>({...a,all:!a.time,endDate:a.date})),...state.work.filter(a=>a.status!=='Done'&&a.date&&a.date>=from&&a.date<to).map(a=>({...a,kind:'work',homeTask:true,time:'',all:true,endDate:a.date}))].filter(a=>a.date&&a.date<to&&((a.endDate||a.date)>from||((a.endDate||a.date)===from&&(a.all||a.endTime!=='00:00'||a.date===from)))).sort((a,b)=>(a.date<from?from:a.date).localeCompare(b.date<from?from:b.date)||Number(!!a.homeTask)-Number(!!b.homeTask)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
+ return [...homeAgendaRows.filter(a=>googleVisible.has(a.calendarId)),...state.calendar.map(a=>({...a,all:!a.time,endDate:a.date})),...state.work.filter(a=>a.status!=='Done'&&a.date&&a.date>=from&&a.date<to).map(a=>({...a,kind:'work',homeTask:true,time:'',all:true,endDate:a.date})),...schoolDates().map(a=>({...a,homeTask:true,all:!a.time,endDate:a.date}))].filter(a=>a.date&&a.date<to&&((a.endDate||a.date)>from||((a.endDate||a.date)===from&&(a.all||a.endTime!=='00:00'||a.date===from)))).sort((a,b)=>(a.date<from?from:a.date).localeCompare(b.date<from?from:b.date)||Number(!!a.homeTask)-Number(!!b.homeTask)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title));
 }
 function homeAgendaGroups(upcoming,from=easternToday()){
  const groups=new Map(Array.from({length:7},(_,i)=>[shiftDay(from,i),[]]));
@@ -2610,6 +2547,7 @@ function homeAgendaTime(a){
  return (e?s.clock+(s.period!==e.period?' '+s.period:'')+' – '+e.clock+' '+e.period:s.clock+' '+s.period)+span;
 }
 function homeAgendaEventHTML(a){
+ if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+'University · worth '+Number(a.weight)+'%</div></div></button>';
  if(a.homeTask){
   const category=['School','Work','Personal','All'].includes(a.category)?a.category:'Work',cls=category.toLowerCase();
   return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do · '+esc(category)+'</div></div></div>';
@@ -3309,9 +3247,6 @@ function forecastPanel(p){
 }
 
 let forecastFocus=0,forecastSettingsOpen=false,forecastSelectedDate='',forecastGraphModel=null;
-function idSelect(label,name,items,value,placeholder='Choose an option'){
-  return `<label>${label}<select name="${name}" required><option value="">${esc(placeholder)}</option>${items.map(c=>`<option value="${esc(c.id)}" ${c.id===value?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`
-}
 function coursePassingTarget(c){
  const v=c.passingTarget;
  return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100?v:50;
@@ -3327,12 +3262,6 @@ function passModel(c,all){
 }
 function requiredExam(m){
   return (m.target-m.p-Math.max(0,m.remaining)*m.average/100)*100/m.f
-}
-function maintainAverageMarkup(c,m){
-  if(!m.valid||!(m.f>0)||!(m.w>0)||!Number.isFinite(m.average)||c.finalGrade!=null)return '';
-  // If missing coursework matches the current weighted average, the exam must match it too.
-  const value=m.average.toFixed(2)+'%',estimate=m.remaining>0.00001;
-  return `<section class="maintain-average" aria-label="Final exam grade to maintain your average"><h4>Final exam grade to maintain your average</h4><div class="maintain-average-values"><div><small>Current weighted coursework average</small><strong>${value}</strong></div><div><small>${estimate?'Estimated':'Required'} final exam grade</small><strong>${value}</strong></div></div>${estimate?'<p class="muted">Estimate assumes missing coursework marks match your current average ('+value+').</p>':''}</section>`;
 }
 function finalCourseResult(c,m){
  const g=c.finalGrade;
@@ -3367,55 +3296,6 @@ function finalExamCountdownState(value,now=new Date()){
   return {label:'Final in '+Math.floor(seconds/3600)+'h '+String(Math.floor(seconds%3600/60)).padStart(2,'0')+'m '+String(seconds%60).padStart(2,'0')+'s',fraction,tone};
  }catch{return empty;}
 }
-function finalExamCountdownMarkup(value){
- const s=finalExamCountdownState(value);
- return '<span class="exam-countdown" data-exam-countdown data-exam-tone="'+s.tone+'" '+(s.label?'':'hidden')+'><svg class="exam-countdown-ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="16" class="exam-ring-track"/><circle cx="20" cy="20" r="16" class="exam-ring-progress" pathLength="100" stroke-dasharray="'+(s.fraction*100).toFixed(6)+' 100" transform="rotate(-90 20 20)"/><path d="M20 11V20L26 24" class="exam-ring-clock"/></svg><span data-exam-label>'+esc(s.label)+'</span></span>';
-}
-function updateFinalExamCountdowns(){
- if(!cloudReady||page!=='University')return;
- const now=new Date();
- refreshExamOrder(now);
- document.querySelectorAll('[data-exam-countdown]').forEach(el=>{
-   const input=el.closest('.pass-course')?.querySelector('input[name="finalExamDateTime"]');
-   const s=finalExamCountdownState(input?.value||'',now);
-   const label=el.querySelector('[data-exam-label]');
-   if(label&&label.textContent!==s.label)label.textContent=s.label;
-   el.dataset.examTone=s.tone;
-   el.querySelector('.exam-ring-progress')?.setAttribute('stroke-dasharray',(s.fraction*100).toFixed(6)+' 100');
-   el.hidden=!s.label;
- });
-}
-
-async function saveFinalExamGrade(form){
- if(!cloudReady||page!=='University'||!cloudSave||form.dataset.saving==='true')return;
- const course=state.courses.find(c=>String(c.id)===form.dataset.finalExamForm&&c.semesterId===semesterId);
- if(!course){notify('Course no longer available.');return;}
- const input=form.elements.namedItem('finalExamGrade'),targetInput=form.elements.namedItem('passingTarget'),error=form.querySelector('.final-exam-error'),oldGrade=course.finalGrade,oldTarget=course.passingTarget,dateInput=form.elements.namedItem('finalExamDateTime'),oldDate=course.finalExamDateTime,owner=googleOwner,saver=cloudSave;
- error.hidden=true;
- let grade=oldGrade,target,examDate=oldDate;
- try{target=parsePassingTarget(targetInput.value);}catch(e){error.textContent='Enter a passing target between 0 and 100, or leave it blank for 50%.';error.hidden=false;return;}
- if(input){try{grade=input.value.trim()===''?null:parseAssessmentWeight(input.value);}catch(e){error.textContent='Enter an exam grade between 0 and 100.';error.hidden=false;return;}}
- if(dateInput){try{examDate=parseFinalExamDateTime(dateInput.value);}catch(e){error.textContent=e.message;error.hidden=false;return;}}
- form.dataset.saving='true';for(const el of form.elements)el.disabled=true;
- if(input)course.finalGrade=grade;course.passingTarget=target;if(dateInput)course.finalExamDateTime=examDate;
- try{await saver(JSON.parse(JSON.stringify(state)),true);if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;const pos={top:window.scrollY,left:window.scrollX};render();window.scrollTo({...pos,behavior:'instant'});notify('Course calculator saved.');}
- catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.courses.includes(course)){if(input&&course.finalGrade===grade){if(oldGrade===undefined)delete course.finalGrade;else course.finalGrade=oldGrade;}if(course.passingTarget===target){if(oldTarget===undefined)delete course.passingTarget;else course.passingTarget=oldTarget;}if(dateInput&&course.finalExamDateTime===examDate){if(oldDate===undefined)delete course.finalExamDateTime;else course.finalExamDateTime=oldDate;}}error.textContent='Could not save the calculator. Try again.';error.hidden=false;}
- finally{form.dataset.saving='false';for(const el of form.elements)el.disabled=false;}
-}
-function courseWeightBreakdown(m,examGraded){
- if(!m.valid)return '<p class="red">Course weight breakdown unavailable until the assessment weights are corrected.</p>';
- const missing=Math.max(0,m.remaining),fmt=n=>Number(n.toFixed(8)).toString()+'%';
- const parts=[
-  [examGraded?'Graded coursework':'Graded',Math.max(0,m.w),'graded'],
-  ['Missing',missing,'missing'],
-  [examGraded?'Final exam (graded)':'Final exam',Math.max(0,m.f),examGraded?'graded':'exam']
- ];
- const bar=parts.map(([,value,cls])=>'<span class="weight-'+cls+'" style="width:'+Math.min(100,value)+'%"></span>').join('');
- const label=parts.map(([label,value])=>label+' '+fmt(value)).join(', ');
- const legend=parts.map(([label,value,cls])=>'<div><span class="course-weight-dot weight-'+cls+'"></span><span>'+label+': <strong>'+fmt(value)+'</strong></span></div>').join('');
- const warning=missing>0.00001?'<p class="course-weight-warning">'+fmt(missing)+' of the total course weight is missing or ungraded, excluding the final exam.</p>':'';
- return '<div class="course-weight-breakdown"><div class="course-weight-track" role="img" aria-label="'+label+'">'+bar+'</div><div class="course-weight-legend">'+legend+'</div>'+warning+'</div>';
-}
 function examOrder(a,b,today){
   const pending=d=>d && d.slice(0,10)>=today ? d : '~';
   const x=pending(a.date),y=pending(b.date);
@@ -3426,55 +3306,12 @@ function examOrderedCourses(courses){
   return courses.map((course,index)=>({course,index,date:course.finalExamDateTime}))
     .sort((a,b)=>examOrder(a,b,today)).map(row=>row.course);
 }
-let lastCalculatorDay='';
-function refreshExamOrder(now){
-  const today=easternParts(now).date;
-  if(today===lastCalculatorDay)return;
-  lastCalculatorDay=today;
-  // Move existing cards so unsaved grades and form listeners survive midnight.
-  const rows=Array.from(document.querySelectorAll('.pass-course[data-course-index]'),node=>({
-    node,index:Number(node.dataset.courseIndex),date:node.dataset.savedExam
-  }));
-  const original=rows.slice();
-  rows.sort((a,b)=>examOrder(a,b,today));
-  if(rows.every((row,i)=>row===original[i]))return;
-  const parent=original[0].node.parentNode,after=original[original.length-1].node.nextSibling;
-  for(const {node} of rows)parent.insertBefore(node,after);
-}
 function courseCompleteMark(id,below){
   return `<svg class="ml-done${below?' below':''}" data-course="${esc(id)}" viewBox="0 0 26 26" role="img" aria-label="Course complete"><circle cx="13" cy="13" r="11" pathLength="1" transform="rotate(-90 13 13)"/><path d="m7.7 13 3.5 3.6 7.1-7.3" pathLength="1"/></svg>`;
 }
-function passingCards(courses,assessments){
-  return card('Final exam passing calculator',`<p class="muted">See your current average, required final exam grade or final course grade. Your passing target defaults to 50%. Set the exam weight in course settings (0% if none); do not add the exam as a regular assessment.</p>`+examOrderedCourses(courses).map(c=>{
-    const m=passModel(c,assessments);
-    let result;const final=finalCourseResult(c,m);
-    if(!m.valid)result='<p class="red">Check assessment weights: the total exceeds 100%.</p>';
-    else if(final){
-      const value=final.estimate;
-      result='<small>'+(final.complete?'Final course grade':value===null?'Confirmed overall points':'Provisional course grade')+'</small><div class="metric '+(value!==null&&value+1e-9<m.target?'red':final.complete?'green':'')+'">'+(value===null?final.points:value).toFixed(2)+'%</div><p class="muted">'+(final.complete?(value+1e-9>=m.target?'Passing target met ('+m.target+'%).':'Below the '+m.target+'% passing target.'):'Exam grade included. '+final.remaining.toFixed(2)+'% of course weight is ungraded or not listed.'+(value===null?' No coursework average is available for an estimate.':' Estimate assumes remaining coursework averages '+m.average.toFixed(2)+'%.'))+'</p>';
-    }
-    else if(!m.f){
-      result=m.average===null?'<p>Awaiting grades.</p>':'<small>Current course average</small><div class="metric">'+m.average.toFixed(2)+'%</div><p class="muted">'+Math.max(0,m.remaining).toFixed(2)+'% of course weight is ungraded or not listed.</p>';
-    }
-    else if(m.average===null&&m.remaining>0)result='<p>Awaiting grades. Add a graded assessment to calculate an estimate.</p>';
-    else{
-      const n=requiredExam(m);
-      result=`<small>${m.remaining>0.00001?'Estimated':'Required'} final exam grade to finish with ${m.target}%</small><div class="metric ${n>100?'red':''}">${n>100?'Not achievable ('+(Math.ceil(n*100-1e-8)/100).toFixed(2)+'% needed)':(Math.ceil(n*100-1e-8)/100).toFixed(2)+'%'}</div>${n<0?'<p class="muted">Negative theoretical requirement: a 0% exam grade would still leave you above '+m.target+'% '+(m.remaining>0.00001?'under this estimate.':'overall.')+'</p>':''}<p class="muted">${m.remaining>0.00001?'Assumes your remaining coursework averages '+m.average.toFixed(2)+'%. Updates as grades are entered.':'Based on confirmed coursework grades.'}</p>`
-    }
-    return `<section class="pass-course pass-course-compact" data-course-index="${courses.indexOf(c)}" data-saved-exam="${esc(c.finalExamDateTime||'')}"><div class="pass-course-heading"><div class="pass-course-title">${final?.complete?courseCompleteMark(c.id,final.points+1e-9<m.target):''}<h3>${esc(c.title)}</h3>${m.f>0?finalExamCountdownMarkup(c.finalExamDateTime):''}</div><div class="pass-course-result" aria-live="polite">${result}</div></div>${maintainAverageMarkup(c,m)}${courseWeightBreakdown(m,m.f>0&&final!==null)}<form class="final-exam-entry" data-final-exam-form="${esc(String(c.id))}" novalidate><label>Passing target (%)<input name="passingTarget" class="passing-target-input" inputmode="decimal" autocomplete="off" placeholder="50" value="${esc(m.target)}"></label>${m.f>0?`<label>Final exam grade (%)<input name="finalExamGrade" inputmode="decimal" autocomplete="off" placeholder="Enter grade" value="${esc(c.finalGrade??'')}"></label><label class="exam-datetime-label">Final exam date &amp; time<input type="datetime-local" name="finalExamDateTime" aria-label="Final exam date and time (Toronto)" value="${esc(c.finalExamDateTime??'')}"></label>`:''}<div class="actions"><button type="submit">Save</button>${m.f>0?'<button type="button" class="secondary" data-clear-final-exam>Clear exam grade</button>':''}</div><p class="red final-exam-error" role="alert" hidden></p></form></section>`
-  }).join(''))
-}
 function university(){
   migrateUniversity();
-  const sem=state.semesters.find(s=>s.id===semesterId), courses=state.courses.filter(c=>c.semesterId===semesterId), assessments=state.university.filter(a=>a.semesterId===semesterId),x=current('university'),se=current('semesters'),ce=current('courses');
-  return card('Semesters',`<div class="formgrid">${idSelect('Active semester','activeSemester',state.semesters,semesterId,'Select semester')}</div><p class="muted">Switch semesters at any time. Previous courses and grades are retained.</p>`+form('semesters',field('Semester name','title',se.title||'','text','required placeholder="e.g. Winter 2027"'))+table(['Semester','Actions'],state.semesters.map(a=>[esc(a.title),controls('semesters',a.id)])))+(!sem?'<p class="notice">Add a semester to start tracking courses.</p>':card('Courses — '+esc(sem.title),form('courses',field('Course name or code','title',ce.title||'','text','required placeholder="e.g. BADM 3000 — Finance"')+number('Final exam weight (%) — 0 if none','finalWeight',ce.finalWeight??0)+field('Passing grade (%) — optional, defaults to 50','passingTarget',edit?.key==='courses'?coursePassingTarget(ce):'','text','inputmode="decimal" autocomplete="off" placeholder="50"'))+table(['Course','Graded weight','Current average','Overall points','Actions'],courses.map(c=>{
-    let a=assessments.filter(x=>x.courseId===c.id&&x.grade!==null),w=sum(a.map(x=>x.weight)),p=sum(a.map(x=>x.weight*x.grade/100));
-    if(c.finalGrade!==null&&c.finalGrade!==undefined&&c.finalWeight){
-      w+=c.finalWeight;
-      p+=c.finalWeight*c.finalGrade/100
-    }
-    return [esc(c.title),w+'%',w?(p/w*100).toFixed(2)+'%':'—',p.toFixed(2)+'%',controls('courses',c.id)]
-  })))+(courses.length?passingCards(courses,assessments):'')+(courses.length?card('Add or edit assessment',form('university',idSelect('Course','courseId',courses,x.courseId||courseFilter||'','Select course')+field('Test / assignment name','title',x.title||'','text','required')+field('Due date (optional)','date',x.date||'','date')+number('Weight (%)','weight',x.weight??'')+field('Grade (%) — optional','grade',x.grade??'','text','inputmode="decimal"')))+card('Assessments',`<label>Filter by course<select name="courseFilter"><option value="">All courses</option>${courses.map(c=>`<option value="${esc(c.id)}" ${c.id===courseFilter?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label>`+table(['Course','Assessment','Due','Weight','Grade','Actions'],assessments.filter(a=>!courseFilter||a.courseId===courseFilter).map(a=>[esc(a.course),esc(a.title),esc(a.date||'—'),a.weight+'%',a.grade===null?'—':a.grade+'%',controls('university',a.id)]))):'<p class="notice">Add your courses first, then select one when adding an assessment.</p>'))
+  return Uni.view();
 }
 let workCategoryFilter='All',workFormOpen=false;
 let workFilter='All', calView='Week', calAnchor=today(), txFrom='',txTo='',txCategory='All',linkCategory='All',linkQuery='';
@@ -4028,7 +3865,7 @@ function calItems(day){
     ...a,kind:'event'
   })),...state.work.filter(a=>a.status!=='Done').map(a=>({
     ...a,kind:'work',time:''
-  }))].filter(a=>a.date===day).sort((a,b)=>(a.time||'').localeCompare(b.time||''))
+  })),...schoolDates()].filter(a=>a.date===day).sort((a,b)=>(a.time||'').localeCompare(b.time||''))
 }
 function timeLabel(t){
   if(!t)return '';
@@ -4226,7 +4063,7 @@ function calEvent(a,extra='',layout=null){
   const time=a.time?'<span class="event-time"><span class="event-time-full">'+esc(googleTimeRange(a.time,a.endTime))+'</span>'+(isWeek?'<span class="event-time-mobile">'+esc(timeLabel(a.time).replace(' AM','a').replace(' PM','p').replace(':00',''))+'</span>':'')+'</span>':'';
   const location=isWeek&&!compact&&a.notes?'<span class="event-location">'+esc(a.notes)+'</span>':'';
   const content=monthTimed?(local?title+' '+time:'<span class="event-dot" style="background:'+calendarEventColor(a)+'"></span>'+time+' '+title):title+time+location;
-  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':local?'button type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?'button type="button" data-open-work="'+esc(a.id)+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0||local||a.kind==='work'?'button':'div')+'>';
+  return '<'+(googleIndex>=0?'button type="button" data-google-details="'+googleIndex+'"':local?'button type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?'button type="button" data-open-work="'+esc(a.id)+'"':a.kind==='school'?'button type="button" data-open-course="'+esc(a.courseId)+'"':'div')+' class="cal-event '+a.kind+' '+extra+(compact?' compact':'')+(local?' local-dashboard-event':'')+'" style="'+style+'" title="'+esc(label)+'">'+content+'</'+(googleIndex>=0||local||['work','school'].includes(a.kind)?'button':'div')+'>';
 }
 function clockLine(){
   const p=easternParts(new Date()),[h,m]=p.time.split(':').map(Number),line=document.querySelector('.now-line');
@@ -4263,8 +4100,8 @@ function weekBannerHTML(days){
   const {bars,lanes}=weekBannerLayout(days,calItems);
   const backgrounds=days.map((day,i)=>'<div class="week-banner-cell '+(day===easternToday()?'is-today':'')+'" style="grid-column:'+(i+2)+';grid-row:1 / '+(lanes+1)+'"></div>').join('');
   return '<div class="week-banner-grid" style="grid-template-rows:repeat('+lanes+',24px)"><div class="week-banner-label" style="grid-column:1;grid-row:1 / '+(lanes+1)+'">All day</div>'+backgrounds+bars.map(b=>{
-    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,local=!event.calendarId&&event.kind==='event',tag=googleIndex>=0||local||event.kind==='work'?'button':'div';
-    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':local?' type="button" data-local-event="'+esc(String(event.id))+'"':event.kind==='work'?' type="button" data-open-work="'+esc(event.id)+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
+    const event=b.a,googleIndex=event.calendarId?googleEvents.indexOf(event):-1,local=!event.calendarId&&event.kind==='event',tag=googleIndex>=0||local||['work','school'].includes(event.kind)?'button':'div';
+    return '<'+tag+(googleIndex>=0?' type="button" data-google-details="'+googleIndex+'"':local?' type="button" data-local-event="'+esc(String(event.id))+'"':event.kind==='work'?' type="button" data-open-work="'+esc(event.id)+'"':event.kind==='school'?' type="button" data-open-course="'+esc(event.courseId)+'"':'')+' class="week-banner '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!event.calendarId&&event.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+2)+' / '+(b.last+3)+';grid-row:'+(b.lane+1)+';'+eventColorStyle(event,false)+'" title="'+esc(event.title)+'">'+(!event.calendarId&&event.kind==='event'?localCalendarIcon():'')+esc(event.title)+'</'+tag+'>';
   }).join('')+'</div>';
 }
 function monthWeekHTML(days,month){
@@ -4277,8 +4114,8 @@ function monthWeekHTML(days,month){
     return '<div class="month-week-cell '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1 / '+(lanes+3)+'"></div><div class="month-week-date '+todayClass+' '+outside+'" style="grid-column:'+(i+1)+';grid-row:1"><span class="cal-date">'+Number(day.slice(-2))+'</span></div><div class="month-week-timed '+outside+'" style="grid-column:'+(i+1)+';grid-row:'+(lanes+2)+'">'+timed.map(a=>calEvent(a)).join('')+'</div>';
   }).join('');
   const banners=bars.map(b=>{
-    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local||a.kind==='work'?'button':'div';
-    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':local?' type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?' type="button" data-open-work="'+esc(a.id)+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
+    const a=b.a,index=a.calendarId?googleEvents.indexOf(a):-1,local=!a.calendarId&&a.kind==='event',tag=index>=0||local||['work','school'].includes(a.kind)?'button':'div';
+    return '<'+tag+(index>=0?' type="button" data-google-details="'+index+'"':local?' type="button" data-local-event="'+esc(String(a.id))+'"':a.kind==='work'?' type="button" data-open-work="'+esc(a.id)+'"':a.kind==='school'?' type="button" data-open-course="'+esc(a.courseId)+'"':'')+' class="week-banner month-span '+(b.before?'continues-before ':'')+(b.after?'continues-after':'')+(!a.calendarId&&a.kind==='event'?' local-dashboard-event':'')+'" style="grid-column:'+(b.first+1)+' / '+(b.last+2)+';grid-row:'+(b.lane+2)+';'+eventColorStyle(a,false)+'" title="'+esc(a.title)+'">'+(!a.calendarId&&a.kind==='event'?localCalendarIcon():'')+esc(a.title)+'</'+tag+'>';
   }).join('');
   return '<div class="month-week" style="grid-template-rows:32px '+(lanes?'repeat('+lanes+',23px) ':'')+'minmax(0,1fr)">'+cells+banners+'</div>';
 }
@@ -4302,7 +4139,7 @@ function searchGoogleRow(e,cal){
  return {id:e.id,calendarId:cal.id,calendarName:cal.summary,kind:'event',raw:e,editable:['owner','writer'].includes(cal.accessRole),color:cal.backgroundColor,eventColor:e.resolvedColor,title:e.summary||'(Untitled)',date:s.date,time:s.time,endDate:end.date,endTime:end.time,calendar:cal.summary,notes:e.location||'',all,link:e.htmlLink||''};
 }
 function searchLocalEvents(q,from,to){
- return [...state.calendar.map(a=>({...a,kind:'event',localKey:'calendar',calendar:'Dashboard events'})),...state.work.filter(a=>a.status!=='Done').map(a=>({...a,kind:'work',localKey:'work',time:'',calendar:'To Do'}))].filter(a=>a.date&&a.date>=from&&a.date<=to&&searchEventMatch(a,q)).map(a=>({...a,endDate:a.date,all:!a.time}));
+ return [...state.calendar.map(a=>({...a,kind:'event',localKey:'calendar',calendar:'Dashboard events'})),...state.work.filter(a=>a.status!=='Done').map(a=>({...a,kind:'work',localKey:'work',time:'',calendar:'To Do'})),...schoolDates()].filter(a=>a.date&&a.date>=from&&a.date<=to&&searchEventMatch(a,q)).map(a=>({...a,endDate:a.date,all:!a.time}));
 }
 function searchEventWhen(a){
  const date=s=>dateObj(s).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
@@ -4324,7 +4161,7 @@ function openLocalCalendarEvent(id){
  const a=matches[0];
  calendarDetails({...a,kind:'event',localKey:'calendar',calendarName:'Dashboard events',editable:true,raw:{description:a.description||'',location:a.notes||''}});
 }
-function openSearchEvent(index){const a=eventSearch.rows[index];if(!a||!cloudReady)return;if(a.localKey){const fresh=state[a.localKey].find(x=>x.id===a.id);if(!fresh){notify('Entry no longer available.');refreshActiveEventSearch();return;}calendarDetails({...fresh,kind:a.kind,localKey:a.localKey,calendarName:a.calendar,editable:true,raw:{description:fresh.description||(a.localKey==='work'?fresh.notes:''),location:a.localKey==='calendar'?fresh.notes:''},notes:a.localKey==='calendar'?fresh.notes:''});return;}if(!googleToken||eventSearch.session!==googleSession){notify('Reconnect Google Calendar and search again.');return;}calendarDetails(a);}
+function openSearchEvent(index){const a=eventSearch.rows[index];if(!a||!cloudReady)return;if(a.kind==='school'){Uni.open(a.courseId);return;}if(a.localKey){const fresh=state[a.localKey].find(x=>x.id===a.id);if(!fresh){notify('Entry no longer available.');refreshActiveEventSearch();return;}calendarDetails({...fresh,kind:a.kind,localKey:a.localKey,calendarName:a.calendar,editable:true,raw:{description:fresh.description||(a.localKey==='work'?fresh.notes:''),location:a.localKey==='calendar'?fresh.notes:''},notes:a.localKey==='calendar'?fresh.notes:''});return;}if(!googleToken||eventSearch.session!==googleSession){notify('Reconnect Google Calendar and search again.');return;}calendarDetails(a);}
 async function runEventSearch(form){
  const f=new FormData(form),q=String(f.get('eventQuery')||'').trim(),rawFrom=String(f.get('eventFrom')||''),rawTo=String(f.get('eventTo')||''),{from,to}=eventSearchDates(rawFrom,rawTo);
  if(from>to){notify('Enter a valid date range: From must not be after To.');return;}
@@ -5684,7 +5521,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.22.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.23.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5962,11 +5799,11 @@ async function showDelete(key,id){
     return
   }
   if(key==='semesters'&&state.courses.some(c=>c.semesterId===id)){
-    notify('Delete courses in this semester before deleting it.');
+    notify('Delete the classes in this semester first.');
     return
   }
   if(key==='courses'&&state.university.some(a=>a.courseId===id)){
-    notify('Delete assessments in this course before deleting it.');
+    notify('Delete the grades and assignments in this class first.');
     return
   }
   const remove=()=>{
@@ -6017,11 +5854,6 @@ function bind(){
   departSetupBind(root.querySelector('.depart-setup'));
   departTripsBind(root);if(root.querySelector('[data-depart-trips]')){departMapSync();void departTripsLoad();}
   if(sdAllowed())sdBind(root);
-  root.querySelectorAll('form[data-final-exam-form]').forEach(f=>{
-    f.onsubmit=e=>{e.preventDefault();saveFinalExamGrade(f);};
-    const date=f.elements.namedItem('finalExamDateTime');if(date)date.addEventListener('input',updateFinalExamCountdowns);
-    if(f.querySelector('[data-clear-final-exam]'))f.querySelector('[data-clear-final-exam]').onclick=()=>{f.elements.namedItem('finalExamGrade').value='';saveFinalExamGrade(f);};
-  });
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
   if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=4.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
@@ -6061,18 +5893,6 @@ function bind(){
       return
     }
     if(el.name==='googleVisible'){if(el.checked)googleVisible.add(el.value);else googleVisible.delete(el.value);googleStore();refreshCalendarVisibility(el);return;}
-    if(el.name==='activeSemester'){
-      semesterId=el.value;
-      courseFilter='';
-      edit=null;
-      render();
-      return
-    }
-    if(el.name==='courseFilter'){
-      courseFilter=el.value;
-      render();
-      return
-    }
     if(!el.matches('[data-work-status]'))return;
     const task=state.work.find(a=>String(a.id)===el.dataset.workStatus);
     if(task){
@@ -6119,6 +5939,7 @@ function bind(){
     if(b.hasAttribute('data-breakdown-all')){breakdownDay=null;refreshMonthlyBreakdown();$('monthlyBreakdownCard')?.querySelector('[data-breakdown-all]')?.focus();return;}
     if(b.dataset.spendingPeriod&&['Day','Month','Year'].includes(b.dataset.spendingPeriod)){spendingPeriod=b.dataset.spendingPeriod;const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
     if(b.hasAttribute('data-budget-shift')||b.hasAttribute('data-budget-current')){spendingAnchor=b.hasAttribute('data-budget-current')?null:spendingShift(spendingAnchor||easternToday(),spendingPeriod,Number(b.dataset.budgetShift));const panel=$('spendingBudgetCard');if(panel)panel.innerHTML=spendingBudgetHTML();return;}
+    if(b.dataset.openCourse){Uni.open(b.dataset.openCourse);return;}
     if(b.dataset.go)go(b.dataset.go);
     if(b.dataset.edit){
       const [key,id]=b.dataset.edit.split(':');
@@ -6189,24 +6010,6 @@ function bind(){
         let key=f.dataset.form,a=Object.fromEntries(new FormData(f));
         if(key==='work'&&!['School','Work','Personal','All'].includes(a.category))a.category='Work';
         if(key==='work'&&typeof Todo!=='undefined'){Todo.classicSave(a,edit?.key==='work'?edit.id:null);return;}
-        if(key==='semesters'&&state.semesters.some(s=>s.title.toLowerCase()===a.title.trim().toLowerCase()&&s.id!==edit?.id))throw Error('This semester already exists.');
-        if(key==='courses'){
-          a.finalWeight=parseAssessmentWeight(a.finalWeight);
-          a.passingTarget=parsePassingTarget(a.passingTarget);
-          if(a.finalWeight<0||a.finalWeight>100)throw Error('Final exam weight must be between 0 and 100.');
-          const previous=state.courses.find(c=>c.id===edit?.id);
-          a.finalGrade=previous?.finalGrade??null;
-          if(previous?.finalExamDateTime!==undefined)a.finalExamDateTime=previous.finalExamDateTime;
-          if(sum(state.university.filter(x=>x.courseId===edit?.id).map(x=>x.weight))+a.finalWeight>100.00001)throw Error('Assessment weights plus final exam weight cannot exceed 100%.');
-          a.semesterId=semesterId;
-          if(state.courses.some(c=>c.semesterId===semesterId&&c.title.toLowerCase()===a.title.trim().toLowerCase()&&c.id!==edit?.id))throw Error('This course already exists in this semester.')
-        }
-        if(key==='university'){
-          const c=state.courses.find(c=>c.id===a.courseId&&c.semesterId===semesterId);
-          if(!c)throw Error('Select a course.');
-          a.course=c.title;
-          a.semesterId=semesterId;
-        }
         if(key==='accountOpening'){
           const opening=parseOpening(a);
           const absorbed=state.balanceCorrections?.filter(r=>!r.included&&r.date<=opening.cutoff);
@@ -6217,9 +6020,7 @@ function bind(){
           save();render();return;
         }
         if(key==='transactions')a=transactionRecord(a,current(key));
-        else for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:k==='weight'&&key==='university'?parseAssessmentWeight(a[k]):parseAmount(a[k]);
-        if(key==='university'&&(a.weight<0||a.weight>100||a.grade!==null&&(a.grade<0||a.grade>100)))throw Error('Grades and weights must be between 0 and 100.');
-        if(key==='university'&&sum(state.university.filter(x=>x.courseId===a.courseId&&x.id!==edit?.id).map(x=>x.weight))+a.weight+Number(state.courses.find(c=>c.id===a.courseId)?.finalWeight??0)>100.00001)throw Error('Assessment weights plus final exam weight cannot exceed 100%. Enter the final exam separately in course settings.');
+        else for(const k of ['amount','mileage','weight','grade'])if(k in a)a[k]=(k==='grade'||k==='mileage')&&a[k].trim()===''?null:parseAmount(a[k]);
         if(key==='vehicle'&&(a.mileage!==null&&(!Number.isInteger(a.mileage)||a.mileage<0)||a.amount<0))throw Error('Enter a whole nonnegative mileage and valid cost.');
         if(key==='links'&&!safeURL(a.url))throw Error('Enter an HTTP or HTTPS website URL.');
         const newTransaction=key==='transactions'&&edit?.key!==key;
@@ -6229,13 +6030,6 @@ function bind(){
         } else{
           a.id=uid();
           state[key].push(a)
-        }
-        if(key==='semesters'){
-          semesterId=a.id;
-          courseFilter=''
-        }
-        if(key==='courses'){
-          state.university.filter(x=>x.courseId===a.id).forEach(x=>x.course=a.title)
         }
         edit=null;
         if(key==='calendar'){
@@ -6344,7 +6138,6 @@ function bind(){
 }
 window.addEventListener('focus',refreshSpendingBudgetDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSpendingBudgetDate();});
-setInterval(updateFinalExamCountdowns,1000);
 setInterval(tickDepartTrips,1000);
 setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if(cloudReady && page==='Calendar')clockLine();},15000);
 </script>
@@ -6454,7 +6247,7 @@ const MyLifeMotion=(()=>{
       const key=(el.previousElementSibling?.textContent||'').replace(/Mastercard (credit|owed)/,'Mastercard');
       seen[key]=(seen[key]||0)+1;add('total:'+key+seen[key],el);
     });
-    document.querySelectorAll('#content [data-edit^="courses:"]').forEach(b=>[...b.closest('tr')?.cells||[]].slice(1,4).forEach((el,i)=>add('course:'+i+b.dataset.edit,el)));
+    document.querySelectorAll('#content [data-uni-average]').forEach((el,i)=>add('class:'+el.closest('section,.uni-strip,.uni-top')?.className+el.dataset.uniAverage,el));
     for(const id of ['txRecentRows','transactionHistoryDialog']){
       const panel=$(id);
       if(!panel||panel.open===false)continue;
@@ -6608,14 +6401,15 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.22.0"></script>
-<script src="todo-logic.js?v=1.22.0"></script>
-<script src="todo-files.js?v=1.22.0"></script>
-<script src="todo.js?v=1.22.0"></script>
-<script src="quick-add.js?v=1.22.0"></script>
-<script src="motion.js?v=1.22.0"></script>
-<script src="eclipse.js?v=1.22.0"></script>
-<script src="mobile.js?v=1.22.0"></script>
+<script src="todo-model.js?v=1.23.0"></script>
+<script src="todo-logic.js?v=1.23.0"></script>
+<script src="todo-files.js?v=1.23.0"></script>
+<script src="todo.js?v=1.23.0"></script>
+<script src="quick-add.js?v=1.23.0"></script>
+<script src="university.js?v=1.23.0"></script>
+<script src="motion.js?v=1.23.0"></script>
+<script src="eclipse.js?v=1.23.0"></script>
+<script src="mobile.js?v=1.23.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -6994,8 +6788,8 @@ function aiAdvancedQuery(p,d){
   if(!courses.length)return 'No matching courses in the selected semester.';
   const models=courses.map(c=>({c,m:passModel(c,s.university)}));
   if(p.metric==='grade_scenario'){const grade=number(p.grade,0,100);return aiMdSection('If you get '+pct(grade)+' on the final',models.map(({c,m})=>{const name='- **'+T(c.title)+':** ';if(!m.valid||m.f<=0)return name+'no valid final exam weight.';if(m.remaining>0.00001&&m.average===null)return name+'not enough graded work to estimate.';const result=m.p+m.f*grade/100+Math.max(0,m.remaining)*(m.average??0)/100;return name+'about **'+pct(result)+'** overall'+(m.remaining>0.00001?', if the rest of your coursework matches your average':'')+'.';}).join('\n'),'_Just a what-if. No grades changed._');}
-  if(p.metric==='semester_average'){const vals=models.filter(({m})=>m.valid&&m.average!==null);return vals.length?aiMdSection('Semester average','Your average is **'+pct(sum(vals.map(x=>x.m.average))/vals.length)+'** across '+aiCount(vals.length,'course')+'.',
-   aiMdTable(['Course','Average'],vals.sort((a,b)=>b.m.average-a.m.average).map(({c,m})=>[T(c.title),pct(m.average)])),'_Graded coursework only, with every course counted equally. It isn’t an official GPA._'):'No graded coursework available.';}
+  if(p.metric==='semester_average'){const semester=Uni.semesterAverage(courses,s.university),vals=semester.rows;return vals.length?aiMdSection('Semester average','Your average is **'+pct(semester.average)+'** across '+aiCount(vals.length,'course')+'.',
+   aiMdTable(['Course','Average'],vals.sort((a,b)=>b.average-a.average).map(({c,average})=>[T(c.title),pct(average)])),'_Graded work only, '+(semester.credits?'weighted by credits':'with every course counted equally')+'. It isn’t an official GPA._'):'No graded coursework available.';}
   const deadlines=s.university.filter(r=>courses.some(c=>c.id===r.courseId)&&r.grade==null&&r.date&&r.date>=now&&r.date<= (p.to||shiftDay(now,14))).sort((a,b)=>a.date.localeCompare(b.date)||b.weight-a.weight);
   const exams=courses.filter(c=>c.finalExamDateTime&&c.finalGrade==null&&c.finalExamDateTime.slice(0,10)>=now&&c.finalExamDateTime.slice(0,10)<=(p.to||shiftDay(now,14))).map(c=>({date:c.finalExamDateTime.slice(0,10),course:c.title,title:'Final exam',weight:c.finalWeight}));
   const due=[...deadlines,...exams].sort((a,b)=>a.date.localeCompare(b.date)||b.weight-a.weight);
@@ -7360,7 +7154,7 @@ function lock(msg,restoring=false){
   closeTransactionHistory();txHistoryFrom=txHistoryTo='';txHistoryCategory='All';$('transactionHistoryDialog')?.replaceChildren();
   $('openDashboardTutorial').hidden=true;
   $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();aiLocalPreferences=[];
-  mylifeAI?.close();QuickAdd.close();
+  mylifeAI?.close();QuickAdd.close();Uni.reset();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
   accessOwner=false;accessAdmin=false;accessAiAllowed=false;accessAdminLoad=null;accessFilter='active';accessRoleFilter='all';accessAIFilter='all';$('accessRequestPanel').hidden=true;

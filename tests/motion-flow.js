@@ -75,8 +75,8 @@
  step('Course checks and true final completion');
  go('University');ok(!document.querySelector('.ml-done[data-course=acct]'),'missing final withheld');
  get('.ml-done[data-course=ops]');get('.ml-done.below[data-course=lab]');
- const form=get('[data-final-exam-form=acct]');form.elements.finalExamGrade.value='78';
- form.scrollIntoView({block:'center'});form.requestSubmit();await wait();
+ const field=get('[data-uni-grade="f:acct"]');field.value='78';
+ field.scrollIntoView({block:'center'});field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));await wait();
  const mark=get('.ml-done[data-course=acct].ml-draw');
  ok(mark.closest('section').textContent.includes('84.00%'),'final grade');
  ok(!document.querySelector('.ml-draw[data-course=ops]'),'completed course did not replay');

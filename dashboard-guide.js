@@ -28,7 +28,7 @@ export const tutorialTopics = [
       ],
       [
         "Coming up",
-        "Seven days including today and empty dates; local events and visible Google calendars, not university assessments or a separate task list.",
+        "Seven days including today and empty dates; local events, visible Google calendars, dated tasks, and ungraded assignments and final exams from University.",
         "Connect Google Calendar in Calendar if desired. Tick visible calendars. Return to Home to review dates and event times.",
         "agenda"
       ]
@@ -39,26 +39,26 @@ export const tutorialTopics = [
     [
       [
         "Semesters and courses",
-        "Semesters keep course records separate. Final exam weight is the percentage of the entire course, zero if no exam.",
-        "Enter semester name and save. Select Active semester. Enter course name and final exam weight under Courses and save. Switch semesters as needed.",
+        "Semesters keep course records separate. Final exam weight is the percentage of the entire class, zero if no exam. A class can also have a link to its home page, which adds a Class page button, and credits for your semester average.",
+        "Choose a semester at the top of University, or Manage semesters to add, rename or delete one. Press + Add to add a class. Tap a class to open it, then Edit class to change its name, link, final exam weight, target or credits.",
         "semester"
       ],
       [
         "Assessment grades and weights",
-        "Weight is the share of the entire course. Blank grade is ungraded, zero is an actual zero. Due dates are optional and do not automatically create calendar events.",
-        "Choose a course under Add or edit assessment. Enter title, weight, optional due date and grade percentage. Save. Filter by course; Edit or Delete records. Delete assessments before courses and courses before semesters.",
+        "Weight is the share of the entire course. Blank grade is ungraded, zero is an actual zero. Due dates are optional. Ungraded work with a due date shows on Home and Calendar in MyLife, and is not added to Google Calendar.",
+        "Press + Add in a class and enter the name, weight, optional due date and grade. Later, type a grade right beside the assignment; it saves when you leave the box, with Undo. The three dots edit or delete it. What if? lets you try grades without saving. All grades lists every class. Delete grades before a class, and classes before a semester.",
         "assessment"
       ],
       [
         "Current average and overall points",
         "Graded weight is total weight of graded items; overall points are sum of weight × grade ÷ 100; current average is points ÷ graded weight × 100. Ungraded items do not count as zero.",
-        "Enter grades as percentages. Review the course row. An 80% grade on a 20% assessment earns 16 overall points and an 80% average if it is the only grade.",
+        "Enter grades as percentages. The semester average counts every class equally until each one has credits. An 80% grade on a 20% assessment earns 16 overall points and an 80% average if it is the only grade.",
         "grade"
       ],
       [
-        "Final exam passing calculator",
-        "Targets 50% overall. Assumes remaining coursework averages the current coursework average. Required exam = (50 − earned points − estimated remaining coursework points) ÷ final exam weight × 100. Below zero means zero suffices under assumptions; above 100 means not achievable.",
-        "Set final exam weight on course, not as another assessment. Enter coursework weights and grades. Review calculator; total listed weights plus final weight cannot exceed 100%. Estimates become more reliable when coursework is graded.",
+        "What you need on the final",
+        "Uses your own target, 50% unless you change it. Assumes remaining coursework averages the current coursework average. Required exam = (target − earned points − estimated remaining coursework points) ÷ final exam weight × 100. Below zero means zero suffices under assumptions; above 100 means not achievable.",
+        "Set the final exam weight in Edit class, not as another assignment. Open the class to see what you need, and See more for other results. The three dots beside Final exam set its date and grade. Total weights cannot exceed 100%. Estimates become more reliable when coursework is graded.",
         "exam"
       ]
     ]
@@ -103,7 +103,7 @@ export const tutorialTopics = [
       ],
       [
         "Dashboard events and tasks",
-        "Separate Add event form creates dashboard-only events, not Google events. Empty Time means all-day. Dated unfinished To Do tasks also appear. University assessments do not auto-create events.",
+        "Separate Add event form creates dashboard-only events, not Google events. Empty Time means all-day. Dated unfinished To Do tasks also appear. Ungraded University work with a date appears too, and opens its class.",
         "Enter Event, Date, optional Time, Location/notes and Description under Add event. Save. Edit/Delete in Events register. Manage tasks in To Do.",
         "localevent"
       ],
