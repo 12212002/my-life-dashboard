@@ -37,7 +37,8 @@ const ForecastEngine=(()=>{
  const GENERIC=new Set('rbc royal bank purchase purchases expense expenses income other transaction transactions payment payments card credit debit mastercard visa interac deposit deposits withdrawal online pos contactless tap paycheck paycheque pay food gas shopping entertainment subscription subscriptions sample entry unknown misc etransfer transfer the and from for with payroll salary wages direct one off cost money in'.split(' '));
  function identity(e){
   const words=String(e.title||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w.length>1&&!GENERIC.has(w));
-  if(words.length)return words.slice(0,4).join(' ');
+  // "Rent deposit" is not the rent.
+  if(words.length)return [...words.slice(0,4),...(e.type!=='Income'&&e.kind!=='income'&&/\bdeposit\b/i.test(e.title)?['deposit']:[])].join(' ');
   return FIXED.includes(e.category)?e.category.toLowerCase():'';
  }
  const FIXED=['Car Payments','Car Insurance'];
@@ -45,6 +46,12 @@ const ForecastEngine=(()=>{
  const sameName=(a,b)=>{const x=a.split(' '),y=b.split(' ');return x.every(w=>y.includes(w))||y.every(w=>x.includes(w));};
  // The name, unless all we know is the category.
  const who=e=>{const name=identity(e);return FIXED.includes(e.category)&&name.split(' ').every(w=>['car','auto','vehicle','loan','lease','insurance','payments','bill','monthly'].includes(w))?'':name;};
+ // Words that can differ between two names for the same bill. Any other difference ("deposit", "insurance", "repair",
+ // "late fee") means a different purpose, so both are kept.
+ const FILLER=new Set('rbc royal bank purchase purchases expense payment payments transaction visa mastercard debit credit card online pos contactless tap interac pay paid autopay auto preauthorized recurring bill bills invoice monthly weekly biweekly ltd limited inc llc corp co company canada www com ca the and for from of to my jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december'.split(' '));
+ const extra=x=>/\b(bonus|severance|gift|refund|commission)\b/i.test(x.title||'');
+ const purpose=x=>[...new Set(String(x.title||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w.length>1&&!FILLER.has(w)))].sort().join(' ');
+ const filed=c=>c&&c!=='Other';
  const near=(a,b,ratio)=>Math.max(a,b)<=Math.min(a,b)*ratio;
  const CADENCES=[['Weekly',7,1,4],['Biweekly',14,2,3],['Semimonthly',15.2,3,5],['Monthly',30.44,4.5,3]];
  // The longest run of evenly spaced entries with similar amounts, ending recently enough to still be active.
@@ -85,10 +92,11 @@ const ForecastEngine=(()=>{
  function detect(input){
   const day=dn(input.day),plan=input.plan||{},groups=new Map(),streams=[],taken=new Set();
   const rows=input.entries.filter(e=>e.repeat==='Once'&&e.cents>0&&(e.type==='Income'||e.type==='Expense')&&!(plan.once||[]).includes(e.id)).map(e=>({...e,n:dn(e.date)})).sort((a,b)=>a.n-b.n);
+  const filings=new Map();for(const e of rows)if(e.type==='Expense'&&filed(e.category)&&identity(e)){const k=identity(e);if(!filings.has(k))filings.set(k,new Set());filings.get(k).add(e.category);}
   for(const e of rows){
-   const name=identity(e),income=e.type==='Income';
+   const name=identity(e),income=e.type==='Income',split=!income&&filings.get(name)?.size>1?'|'+e.category:'';
    // Nameless purchases can only match on the exact same amount.
-   const key=income?'I|'+(name||(e.category==='Paycheck'?'paycheck':'deposit')):'E|'+(name||'$'+e.cents);
+   const key=income?'I|'+(name||(e.category==='Paycheck'?'paycheck':'deposit')):'E|'+(name||'$'+e.cents)+split;
    if(!groups.has(key))groups.set(key,{key,name,income,rows:[]});
    groups.get(key).rows.push(e);
   }
@@ -124,11 +132,10 @@ const ForecastEngine=(()=>{
    const n=dn(e.date);
    if(e.repeat!=='Once'&&series.has(e.id)){series.get(e.id).ns.push(n);continue;}
    const b={ns:[n],type:e.type,cents:e.cents,title:e.title,name:who(e),category:e.category,account:e.account,card:e.account===CARD,recurring:e.repeat!=='Once'};
-   if(b.recurring){b.active=input.entries.some(x=>x.id===e.id);b.ends=!!e.end;series.set(e.id,b);}
+   if(b.recurring){b.active=input.entries.some(x=>x.id===e.id);b.ends=!!e.end&&dn(e.end)<day+365;series.set(e.id,b);}
    booked.push(b);
   }
   for(const p of planItems(input))if(p.kind!=='card')booked.push({ns:[p.n],type:p.kind==='income'?'Income':'Expense',cents:p.cents,title:p.title,name:who(p),card:!!p.card,plan:true});
-  const extra=x=>/\b(bonus|severance|gift|refund|commission)\b/i.test(x.title||'');
   const apart=(s,b)=>Math.min(99,...b.ns.flatMap(n=>s.dates.map(d=>Math.abs(d-n))));
   // How sure we are that they are the same thing: 3 same name, 2 one name inside the other, 1 no name but everything
   // else fits, 0 different. Two known names that differ are always two things, however alike the amounts.
@@ -142,8 +149,9 @@ const ForecastEngine=(()=>{
    }
    if(b.card!==s.card)return 0;
    if(named){
-    const filed=c=>c&&c!=='Other';
-    return equal?(near(b.cents,s.cents,1.35)?3:0):part&&near(b.cents,s.cents,1.1)&&!(filed(b.category)&&filed(s.category)&&b.category!==s.category)?2:0;
+    // The same company can bill for two things: different categories or purposes are never merged.
+    if(!equal&&!part||filed(b.category)&&filed(s.category)&&b.category!==s.category||purpose(b)!==purpose(s))return 0;
+    return near(b.cents,s.cents,equal?1.35:1.1)?equal?3:2:0;
    }
    if(b.plan||apart(s,b)>5)return 0;
    if(FIXED.includes(b.category)&&b.category===s.category)return near(b.cents,s.cents,b.name||names.length?1.1:1.35)?1:0;
@@ -157,24 +165,28 @@ const ForecastEngine=(()=>{
    const first=b.ns[0],last=b.ns.at(-1);
    if(s.irregular){ // No pay is drawn close to pay that is already booked, nor once a schedule has taken over.
     const wait=Math.max(...s.gaps),from=b.active?day:first-wait;used.add(b);
-    if(b.recurring){s.until=Math.min(s.until??Infinity,from);s.replaced=true;}else(s.blocked??=[]).push([from,first+Math.min(...s.gaps)]);
+    if(b.recurring){s.until=Math.min(s.until??Infinity,from);s.over=true;}else(s.blocked??=[]).push([from,first+Math.min(...s.gaps)]);
     continue;
    }
    if(b.recurring){ // Takes over from its own start, not before. A bill carries on after a schedule that ends; pay doesn't.
     const slack=s.kind==='pay'?Math.floor(s.days*.45):Math.min(5,Math.floor(s.days*.4)),from=b.active?day:first-slack;
-    used.add(b);s.replaced=true;s.dates=s.dates.filter(n=>n<from||s.kind==='bill'&&b.ends&&n>last+slack);continue;
+    const resumes=s.kind==='bill'&&b.ends,to=resumes?last+slack:Infinity;
+    used.add(b);(s.covers??=[]).push([from,to]);if(!resumes)s.over=true;s.dates=s.dates.filter(n=>n<from||n>to);continue;
    }
    if(s.kind==='pay'&&!near(b.cents,s.cents,1.6))continue;
    const reach=s.kind==='pay'?Math.max(3,Math.floor(s.days*.45)):Math.min(5,Math.floor(s.days*.4)),hit=s.dates.filter(n=>Math.abs(n-first)<=reach).sort((x,y)=>Math.abs(x-first)-Math.abs(y-first))[0];
    if(hit!==undefined){used.add(b);s.dates=s.dates.filter(n=>n!==hit);}
   }
+  // Look-alikes that were both kept: said out loud, so the user can remove one.
+  const unsure=[];
+  for(const s of streams)if(!s.rejected&&s.kind==='bill'&&s.name)for(const b of booked)if(!used.has(b)&&b.type==='Expense'&&b.name&&sameName(s.name,b.name.replace(/ deposit$/,''))&&apart(s,b)<=5)unsure.push([s.title,b.title]);
   // Past entries for something now on a schedule aren't everyday spending as well.
   for(const e of rows)if(e.type==='Expense'&&!taken.has(e.id)&&who(e)){
-   const s={kind:'bill',name:who(e),cents:e.cents,card:e.account===CARD,category:e.category,dates:[]};
+   const s={kind:'bill',title:e.title,name:who(e),cents:e.cents,card:e.account===CARD,category:e.category,dates:[]};
    if(booked.some(b=>b.recurring&&(b.active||b.ns[0]<=day+35)&&match(s,b)>1))taken.add(e.id);
   }
   const missed=rows.filter(e=>e.type==='Income'&&!taken.has(e.id)&&e.n>day-60);
-  return {streams,taken,otherIncome:{count:missed.length,cents:sum(missed.map(e=>e.cents))}};
+  return {streams,taken,unsure,otherIncome:{count:missed.length,cents:sum(missed.map(e=>e.cents))}};
  }
  // Forecast-only plans still ahead. A plan is dropped once a real entry has clearly taken its place: one that already
  // happened, or one now in the transactions with a later date. Each entry can stand in for one plan only.
@@ -184,7 +196,7 @@ const ForecastEngine=(()=>{
   // "Full balance" is only done when the payment left next to nothing owing.
   const settled=e=>input.debt-sum(input.entries.filter(x=>x.date>e.date).map(x=>effect(x)[1]))<=e.cents*.05;
   const fits=(p,e)=>e.type===type[p.kind]&&Math.abs(dn(e.date)-dn(p.date))<=3&&(p.cents==null||Math.abs(e.cents-p.cents)<=p.cents*.02)&&(p.kind!=='expense'||(e.account===CARD)===!!p.card);
-  const names=(p,e)=>p.kind==='card'||!who(p)||!who(e)||sameName(who(p),who(e));
+  const names=(p,e)=>p.kind==='card'||!who(p)||!who(e)||sameName(who(p),who(e))&&(p.kind==='expense'?purpose(p)===purpose(e):extra(p)===extra(e));
   const done=p=>{
    const e=input.entries.find(e=>!used.has(e)&&fits(p,e)&&names(p,e)&&later(p,e)&&(p.cents!=null||settled(e)))
     ||p.cents!=null&&input.scheduled.find(e=>!used.has(e)&&fits(p,e)&&names(p,e)&&(e.date===p.date||later(p,e)&&(p.kind!=='expense'||who(p)&&who(e))));
@@ -379,11 +391,25 @@ const ForecastEngine=(()=>{
  // Regular money in and out per month, for the rough view past 90 days. Card purchases count when they are made.
  function monthly(m){
   const per={Weekly:52/12,Biweekly:26/12,Semimonthly:2,Monthly:1,Yearly:1/12},seen=new Set();let into=0,out=0;
-  for(const s of m.streams){if(s.replaced||!s.irregular&&!s.dates.length)continue;const v=s.cents*(s.irregular?365.25/12/Math.max(1,s.days):per[s.cadence]);if(s.kind==='pay')into+=v;else out+=v;}
-  for(const e of m.input.scheduled){if(e.repeat==='Once'||e.end||seen.has(e.id)||['Card repayment','Account transfer'].includes(e.type))continue;seen.add(e.id);
+  for(const s of m.streams){if(s.over||!s.irregular&&!s.dates.length&&!s.covers)continue;const v=s.cents*(s.irregular?365.25/12/Math.max(1,s.days):per[s.cadence]);if(s.kind==='pay')into+=v;else out+=v;}
+  for(const e of m.input.scheduled){if(e.repeat==='Once'||e.end&&dn(e.end)<m.day+365||seen.has(e.id)||['Card repayment','Account transfer'].includes(e.type))continue;seen.add(e.id);
    const v=e.cents*per[e.repeat];if(e.type==='Income')into+=v;else out+=e.type==='Card refund'?-v:v;}
   const spend=(m.flat?m.flat.perDay*7:m.past.weekly+m.past.bigWeekly)*52/12;
   return {in:Math.round(into),bills:Math.round(out),spending:Math.round(spend),net:Math.round(into-out-spend)};
+ }
+
+ // Cash for each day from 90 to 365: scheduled money and plans on their dates, everything else at its usual rate.
+ function ahead(m,from,month){
+  const H=m.horizon,add=new Float64Array(366),per={Weekly:52/12,Biweekly:26/12,Semimonthly:2,Monthly:1},on=(d,v)=>{if(d>H&&d<=365)add[d]+=v;};
+  for(const e of m.input.scheduled){const [c,x]=effect(e);if(e.type!=='Card repayment')on(dn(e.date)-m.day,c-x);}
+  for(const p of planItems(m.input))if(p.kind!=='card')on(p.n-m.day,p.kind==='income'?p.cents:-p.cents);
+  for(const s of m.streams){
+   if(!s.irregular&&!s.dates.length&&!s.covers)continue;
+   const rate=s.cents*(s.irregular?1/Math.max(1,s.days):per[s.cadence]*12/365.25)*(s.kind==='pay'?1:-1);
+   for(let d=H+1;d<=365;d++){const n=m.day+d;if(s.irregular?irregularOpen(s,n):!(s.covers||[]).some(([a,b])=>n>=a&&n<=b))add[d]+=rate;}
+  }
+  const out=[];let v=from;for(let d=H;d<=365;d++){if(d>H)v+=add[d]-month.spending*12/365.25;out.push(Math.round(v));}
+  return out;
  }
 
  // ---- Proof: replay past dates ---------------------------------------------------------------------------------------------
@@ -425,12 +451,13 @@ const ForecastEngine=(()=>{
   if(m.card.source==='assumed')notes.push('Too few Mastercard payments to learn from, so this assumes you pay the full balance every 30 days. You can change that below.');
   if(!m.streams.some(x=>x.kind==='pay')&&!m.events.some(e=>e.kind==='pay'))notes.push('No upcoming pay found, so no future income is counted.');
   if(m.found.otherIncome.count)notes.push(m.found.otherIncome.count+' recent '+(m.found.otherIncome.count===1?'deposit doesn’t':'deposits don’t')+' follow a pattern, so nothing like '+(m.found.otherIncome.count===1?'it':'them')+' is expected again.');
-  const last=s.rows.at(-1),lowDay=s.rows.find(r=>r.p50<=low);
+  for(const [a,b] of m.found.unsure.slice(0,3))notes.push('“'+a+'” and “'+b+'” look alike but are both counted. If they’re the same payment, remove one under Pay, bills and plans.');
+  const far=ahead(m,s.rows.at(-1).p50,month),lowDay=s.rows.find(r=>r.p50<=low);
   return {day:input.day,cash:input.cash,debt:input.debt,yours:input.cash-input.debt,rows:s.rows,likely:s.likely,chance30:chanceBy(s.rows,30),chance90:chanceBy(s.rows,90),
    payday:m.payday==null?null:iso(m.day+m.payday),paydayTypical:m.guess,before:s.before,safe:safePerDay(m,sim,low),low,lowDate:lowDay?.date||null,
    movers:movers(m,sim),events:m.events.map(e=>({...e,date:iso(m.day+e.d)})),streams:m.found.streams.map(x=>({...x,next:x.dates.length?iso(x.dates[0]):null})),plans:planItems(input).map(p=>p.id),
    card:{...m.card,last:m.card.last==null?null:iso(m.card.last)},big:h.big,history:{days:h.trackedDays,weeks:h.trackedWeeks,older:h.olderWeeks,weekly:h.weekly},rough:h.trackedDays<90,
-   monthly:month,later:[180,365].map(d=>({date:iso(m.day+d),cents:Math.round(last.p50+month.net*(d-HORIZON)/(365.25/12))})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
+   monthly:month,far,later:[180,365].map(d=>({date:iso(m.day+d),cents:far[d-HORIZON]})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
  }
  return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,pinball,effect,safePerDay,HORIZON,PATHS,HORIZONS};
 })();

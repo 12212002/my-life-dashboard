@@ -179,7 +179,7 @@ const MyLifeForecast=(()=>{
  }
  function laterBox(f){
   const m=f.monthly;
-  return section('later','Beyond 90 days',`<p><em class="fc-tag">Less reliable</em> This only carries your regular monthly amounts forward.</p>${f.later.map((l,i)=>line(i?'In 12 months':'In 6 months',dl(l.date,true),'about '+whole(l.cents))).join('')}
+  return section('later','Beyond 90 days',`<p><em class="fc-tag">Less reliable</em> This carries your scheduled entries and regular amounts forward.</p>${f.later.map((l,i)=>line(i?'In 12 months':'In 6 months',dl(l.date,true),'about '+whole(l.cents))).join('')}
    <p class="muted">Each month: about ${whole(m.in)} in, ${whole(m.bills)} in bills and ${whole(m.spending)} in everyday spending, so ${m.net<0?whole(-m.net)+' less':whole(m.net)+' more'} a month.</p>`,'less reliable');
  }
  function chartBox(f){
@@ -319,7 +319,7 @@ const MyLifeForecast=(()=>{
 
  // ---- Answers for the assistant ----------------------------------------------------------------------------------------------------
  const md=(title,...parts)=>['### '+title,...parts.filter(Boolean)].join('\n\n'),table=(head,rows)=>['| '+head.join(' | ')+' |','|'+head.map((_,i)=>i?' ---: ':' --- ').join('|')+'|',...rows.map(r=>'| '+r.join(' | ')+' |')].join('\n');
- const at=(f,date)=>{const d=Math.round((Date.parse(date)-Date.parse(f.day))/864e5);return d<0?null:d<=90?{d,cash:f.rows[d].p50,row:f.rows[d]}:{d,cash:Math.round(f.rows[90].p50+f.monthly.net*(d-90)/(365.25/12)),rough:true};};
+ const at=(f,date)=>{const d=Math.round((Date.parse(date)-Date.parse(f.day))/864e5);return d<0?null:d<=90?{d,cash:f.rows[d].p50,row:f.rows[d]}:{d,cash:d<=365?f.far[d-90]:Math.round(f.far.at(-1)+f.monthly.net*(d-365)/(365.25/12)),rough:true};};
  const tail=f=>f.rough?'_Rough estimate: MyLife has '+f.history.days+' days of history so far._':'_An estimate from your history, not a promise._';
  function answer(kind,p={}){
   const f=current(),c=Math.round(Number(p.amount||0)*100);

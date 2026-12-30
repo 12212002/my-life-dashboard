@@ -125,3 +125,39 @@ test('irregular pay continues until a later schedule takes over',()=>{
  const at=start=>june({transactions:[...pays,t('s','Income',1000,start,{title:'Acme payroll',repeat:'Monthly'})]});
  assert.ok(line(at('2026-10-15'),'2026-08-20')[0]>=500000);assert.deepEqual(line(at('2026-07-15'),'2026-07-14','2026-07-20'),[400000,500000]);
 });
+// ---- Third review, and cases found while fixing it ---------------------------------------------------------------
+test('one company billing for two things is two bills',()=>{
+ const loan=rents(6,'Honda',300).map(x=>({...x,category:'Car Payments'})),cover=t('s','Expense',280,'2026-07-03',{title:'Honda',category:'Car Insurance',repeat:'Monthly'});
+ const r=june({...open(500+1800),transactions:[...loan,cover]});
+ assert.deepEqual(line(r,'2026-07-10'),[-8000]);assert.equal(r('MyLifeForecast.current().chance30'),1);assert.match(r("MyLifeForecast.current().notes.join(' ')"),/look alike but are both counted/);
+ // Both already paid for months, under the same name.
+ const past=rents(6,'Honda',280,'03').map(x=>({...x,id:'i'+x.id,category:'Car Insurance'}));
+ assert.deepEqual(line(june({...open(500+1800+1680),transactions:[...loan,...past]}),'2026-07-10','2026-08-10'),[-8000,-66000]);
+});
+test('a deposit, fee or repair never replaces the bill it is named after',()=>{
+ for(const title of ['Rent deposit','Rent late fee','Deposit for rent','Rent repair']){
+  const item={id:'p',kind:'expense',title,cents:90000,date:'2026-07-02',card:false,made:'2026-06-30',at:'2026-06-30T10:00:00.000Z'};
+  assert.deepEqual(line(june({...open(1500+5400),transactions:rents(),forecastPlan:{items:[item]}}),'2026-07-10'),[-30000],title+' planned');
+  assert.deepEqual(line(june({...open(1500+5400),transactions:[...rents(),t('d','Expense',900,'2026-07-02',{title})]}),'2026-07-10'),[-30000],title+' scheduled');
+  // Nor does the scheduled rent cross the plan off.
+  assert.deepEqual(line(june({...open(1500),transactions:[t('r','Expense',900,'2026-07-02',{title:'Rent',repeat:'Monthly'})],forecastPlan:{items:[item]}}),'2026-07-10'),[-30000],title+' with rent scheduled');
+ }
+ for(const title of ['Rent','July rent','Rent payment','Monthly rent'])assert.deepEqual(line(june({...open(1500+5400),transactions:[...rents(),t('d','Expense',900,'2026-07-02',{title})]}),'2026-07-10'),[60000],title);
+});
+test('the long-range estimate follows schedules that end, start later or fall once',()=>{
+ const f=(x,cash=5000)=>june({...open(cash),transactions:x})('(f=>[f.rows[90].p50,f.monthly.bills,f.later[0].cents,f.later[1].cents,f.far.length])(MyLifeForecast.current())');
+ const about=(a,b)=>assert.ok(Math.abs(a-b)<=45000,a+' is not about '+b);
+ const temp=f([...rents(),t('s','Expense',900,'2026-07-02',{title:'Rent',repeat:'Monthly',end:'2026-08-02'})],5000+5400);
+ assert.deepEqual(temp.slice(0,2),[230000,90000]);about(temp[2],230000-270000);about(temp[3],230000-810000);
+ // A schedule with an end past 90 days stops on that date, and one-offs further out still count.
+ const ends=f([t('s','Expense',300,'2026-07-10',{title:'Loan',repeat:'Monthly',end:'2026-11-10'}),t('o','Expense',700,'2026-11-20',{title:'Tuition'})]);
+ assert.deepEqual(ends.slice(2,4),[500000-150000-70000,500000-150000-70000]);
+ const long=f([t('s','Expense',300,'2026-07-10',{title:'Loan',repeat:'Monthly',end:'2029-11-10'})]);assert.equal(long[1],30000);assert.equal(long[3],500000-360000);
+ const pays=Array.from({length:6},(_,i)=>t('p'+i,'Income',1000,'2026-0'+(i+1)+'-15',{title:'Acme'}));
+ assert.equal(f([...pays,t('s','Income',1000,'2026-07-15',{title:'Acme',repeat:'Monthly',end:'2026-08-15'})],0)[3],800000);
+});
+test('a card purchase and a separate cash plan both count',()=>{
+ const r=june({...open(1000,0),forecastPlan:{card:{days:180,share:100},items:[{id:'p',kind:'expense',title:'Tires',cents:60000,date:'2026-07-03',card:false,made:'2026-06-29',at:'2026-06-29T12:00:00.000Z'}]},
+  transactions:[t('c','Expense',600,'2026-07-03',{title:'Tires',account:'Mastercard',addedAt:'2026-06-30T12:00:00.000Z'})]});
+ assert.deepEqual(r("(f=>[f.rows[4].p50,f.debtLine[4]])(MyLifeForecast.current())"),[40000,60000]);
+});
