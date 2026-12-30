@@ -8,7 +8,7 @@ const MyLifeForecast=(()=>{
  // Rounded down, so following it never goes past the amount kept aside.
  const limit=c=>c<2000?money(c/100):whole(Math.floor(c/100)*100);
  const dl=(d,year)=>dateObj(d).toLocaleDateString('en-CA',{weekday:year?undefined:'short',month:'short',day:'numeric',...(year?{year:'numeric'}:{})});
- let cache=null,proof=null,proofRun=null,tried=null,what={},open=new Set(),editing='',focus=null,shown='',owner='';
+ let cache=null,proof=null,proofRun=null,tried=null,what={},open=new Set(),editing='',focus=null,shown='',shownDay='',owner='';
 
  // Anything unexpected in a saved plan is ignored, never fixed up in place.
  function plan(){
@@ -192,7 +192,9 @@ const MyLifeForecast=(()=>{
  const mark=k=>`<svg class="fc-mark fc-mark-${k}" viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
  function body(){
   own();
-  const f=current();shown=f.method;
+  const f=current();shown=f.method;shownDay=today();
+  // A What if answer always uses the same method as the page around it.
+  if(tried&&tried.method!==f.method)try{const w=whatIf(what);tried={...test(w),spent:w.cents||0};}catch{tried=null;}
   const missing=displayBalances(today())?.missing||0;
   return `${state.accountOpening?'':'<p class="notice" role="status">Add your starting balances under Tracking so this can follow your cash and Mastercard separately.</p>'}${warning(f)}${top(f)}${chartBox(f)}<div class="fc-pair">${whatIfBox(f)}${moversBox(f)}</div>${knownBox(f)}${assumptions(f)}${laterBox(f)}${proofBox(f)}
    <section class="card fc-notes"><h2>Good to know</h2><ul>${[...f.notes,...(missing&&!f.notes.some(n=>n.includes('no account'))?[missing+' older entries have no account.']:[]),'“Reaches $0” means both cash accounts together. Mastercard debt only lowers cash when you pay the card.',f.rough?'This is a rough estimate until you have 90 days of history. You have '+f.history.days+'.':'Based on '+f.history.weeks+' weeks of your history. It’s an estimate, not a promise.'].map(n=>'<li>'+esc(n)+'</li>').join('')}</ul></section>`;
@@ -310,9 +312,16 @@ const MyLifeForecast=(()=>{
   record();
  }
  function planFields(f){const k=f.elements.kind.value;f.querySelector('[data-fc-for=expense]').hidden=k!=='expense';f.querySelector('[data-fc-for=name]').hidden=k==='card';f.elements.amount.placeholder=k==='card'?'Full balance':'0.00';}
+ // Left open past midnight: start again from the new day, but never while something is being typed or edited.
+ function newDay(){
+  const v=el('forecastView');
+  if(v){if(shownDay!==today()&&!editing&&!v.inert&&!(v.contains(document.activeElement)&&document.activeElement.matches('input,select')))refresh();}
+  else if(shownDay&&shownDay!==today())lowCash();
+ }
  // The same warning on the Tracking tab, worked out after the page has appeared.
  function lowCash(){
   const slot=el('lowCash');if(!slot||!state.accountOpening||!state.transactions.length)return;
+  shownDay=today();
   const who=googleOwner,fill=()=>{if(slot.isConnected&&cloudReady&&who===googleOwner)slot.innerHTML=warning(current());};
   if(cache?.sig===signature())fill();else setTimeout(fill,60);
  }
@@ -348,5 +357,5 @@ const MyLifeForecast=(()=>{
   return md('Cash forecast',f.cash<=0?'Your cash is at $0 or below now.':f.likely?'Your cash will likely reach $0 on **'+dl(f.likely)+'**.':'Reaching $0 is **not expected within 90 days**.',
    table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],['Safe to spend a day',limit(f.safe.cents)]]),tail(f));
  }
- return {view,bind,answer,current,prove,input,oldSpend,log,record,reset,get proof(){return proof;}};
+ return {view,bind,answer,current,prove,input,oldSpend,log,record,reset,newDay,get proof(){return proof;}};
 })();

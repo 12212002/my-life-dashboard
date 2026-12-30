@@ -116,8 +116,10 @@ const ForecastEngine=(()=>{
    const own=g.base+'|'+g.category;
    if(saved(own)){g.key=own;continue;}
    if(!saved(g.base))continue;
-   const all=[...groups.values()].filter(x=>x.base===g.base),owner=all.find(x=>x.category===filedAs(g.base))||all.reduce((a,x)=>x.rows.length>a.rows.length?x:a);
-   if(g===owner)g.key=g.base;
+   // A choice made for one filed category never moves to another, even once its own bill is gone.
+   const all=[...groups.values()].filter(x=>x.base===g.base),was=filedAs(g.base);
+   const owner=all.find(x=>x.category===was)||(filed(was)?all.find(x=>x.category==='Other'):all.reduce((a,x)=>x.rows.length>a.rows.length?x:a));
+   g.key=g===owner?g.base:own;
   }
   for(const g of groups.values()){
    const run=findRun(g.rows,g.income?2:g.name?1.35:1,day,g.income&&g.rows.every(r=>r.category==='Paycheck'));
@@ -459,7 +461,9 @@ const ForecastEngine=(()=>{
   for(const [a,b] of m.found.unsure.slice(0,3))notes.push('“'+a+'” and “'+b+'” look alike but are both counted. If they’re the same payment, remove one under Pay, bills and plans.');
   // Past 90 days: the same simulation carried on with fewer paths, lined up with the full one on day 90.
   const long=simulate(m,{paths:Math.min(paths,FAR_PATHS),seed}),N=long.paths,mid=d=>quantile(long.cash.slice(d*N,(d+1)*N).sort(),.5),shift=s.rows[HORIZON].p50-mid(HORIZON),owed=sim.debt[HORIZON]-long.debt[HORIZON];
-  const far=[],farDebt=[];for(let d=HORIZON;d<=YEAR;d++){far.push(Math.round(mid(d)+shift));farDebt.push(Math.round(long.debt[d]+owed));}
+  // The difference in card debt shrinks as that debt is paid, and moves to cash with the payment.
+  const far=[],farDebt=[],at90=Math.abs(long.debt[HORIZON]);
+  for(let d=HORIZON;d<=YEAR;d++){const left=owed*(at90>0?Math.min(1,Math.abs(long.debt[d])/at90):d===HORIZON?1:0);far.push(Math.round(mid(d)+shift-owed+left));farDebt.push(Math.round(long.debt[d]+left));}
   const lowDay=s.rows.find(r=>r.p50<=low);
   return {day:input.day,cash:input.cash,debt:input.debt,yours:input.cash-input.debt,rows:s.rows,likely:s.likely,chance30:chanceBy(s.rows,30),chance90:chanceBy(s.rows,90),
    payday:m.payday==null?null:iso(m.day+m.payday),paydayTypical:m.guess,before:s.before,safe:safePerDay(m,sim,low),low,lowDate:lowDay?.date||null,

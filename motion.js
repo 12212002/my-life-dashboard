@@ -156,7 +156,9 @@ const MyLifeMoves=(()=>{
   return message=>offer(message,()=>{
    if(state[key].some(a=>a.id===item.id))return;
    if(key==='courses'&&item.semesterId&&!state.semesters.some(s=>s.id===item.semesterId)||key==='university'&&item.courseId&&!state.courses.some(c=>c.id===item.courseId))throw Error('Its course or semester was deleted too, so it can’t be restored.');
-   state[key].splice(Math.min(at,state[key].length),0,item);save();render();arrive(key,item.id);notify('Restored.');
+   const back=()=>state[key].splice(Math.min(at,state[key].length),0,item);
+   if(key==='transactions')replaceEntry(null,item,back);else back();
+   save();render();arrive(key,item.id);notify('Restored.');
   });
  }
  return {cards,removed,offer,arrive};

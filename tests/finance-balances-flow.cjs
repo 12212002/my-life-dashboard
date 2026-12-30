@@ -81,6 +81,13 @@ async function run(browser,name,width,height,dark){
  await H.locator('[name=historyCategory]').selectOption('Transfer');assert.match(await H.innerText(),/Savings → Budget account/);
  await H.locator('[data-edit]').first().click();await H.locator('[name=amount]').fill('26');await H.locator('#txHistoryEditForm [type=submit]').click();
  await H.locator('#txHistoryEditForm').waitFor({state:'detached'});await H.locator('[data-history-close]').click();
+ // Deleting an entry the bank balance already covered, then Undo: the matched balances never move.
+ const kept=await get(()=>{const at='2099-01-01T00:00:00Z';state.balanceCorrections=[...(state.balanceCorrections||[]),...matchBalances({Chequing:'500','Budget account':'100',Mastercard:'20'},displayBalances(today()).balances).map((x,i)=>({...x,date:today(),at,id:'keep'+i,group:'keep'}))];state.accountOpening.cutoffIncludedIds??=[];go('Finances');return JSON.stringify(displayBalances(today()).balances)});
+ const bal=()=>get(()=>JSON.stringify(displayBalances(today()).balances)),count=()=>get(()=>state.transactions.length),had=await count();
+ const once=await get(()=>[...document.querySelectorAll('#txRecentRows [data-delete]')].map(b=>b.dataset.delete).find(k=>state.transactions.some(t=>'transactions:'+t.id===k&&t.repeat==='Once'&&t.account)));
+ await get(k=>{[...document.querySelectorAll('#txRecentRows [data-delete]')].find(b=>b.dataset.delete===k).click()},once);await page.locator('.delete-overlay [data-yes]').click();await page.waitForFunction(n=>state.transactions.length===n-1,had);
+ assert.equal(await count(),had-1);assert.equal(await bal(),kept);
+ await page.locator('#toast button',{hasText:'Undo'}).click();await page.waitForFunction(n=>state.transactions.length===n,had);assert.equal(await bal(),kept);
  const csv=await get(async()=>{let body='';const real=download;download=(n,b)=>{body=b};go('Settings');$('csv').click();download=real;return body});
  assert.match(csv.split('\r\n')[0],/account,toAccount$/);assert.match(csv,/"Account transfer".*"Savings","Budget account"/);
  assert.deepEqual(errors,[]);console.log('PASS '+name);await page.close();

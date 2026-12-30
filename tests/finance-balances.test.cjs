@@ -98,7 +98,7 @@ test('a failed cloud save puts everything back; a good one stamps the entry',asy
  assert.match(saved.addedAt,/^2026-06-15T/);assert.deepEqual(r('sent'),[2,true]);
  // Changing the account counts as adding it to that account now.
  const moved=await r("saveTransaction({...state.transactions[0],account:'Budget account'},state.transactions[0])");
- assert.ok(moved.movedAt);assert.equal(moved.id,'d');
+ assert.deepEqual(Object.keys(moved.movedAt),['Budget account']);assert.equal(moved.id,'d');
 });
 test('the assistant can draft a transfer between the cash accounts',()=>{
  const {html}=require('./finance-harness.cjs'),r=run([]);
@@ -106,4 +106,31 @@ test('the assistant can draft a transfer between the cash accounts',()=>{
  const v=r("aiContextValidate({kind:'transfer',amount:25,from:'savings',to:'Budget account'})");
  assert.deepEqual([v.key,v.record.type,v.record.account,v.record.toAccount,v.record.category],['transactions','Account transfer','Chequing','Budget account','Transfer']);
  assert.throws(()=>r("aiContextValidate({kind:'transfer',amount:25,from:'savings',to:'mastercard'})"),/two different/);
+});
+
+test('a balance matched to the bank stays put when older entries are fixed, moved, deleted or restored',async()=>{
+ const start=()=>{const r=run([debit(50,{addedAt:'2026-06-10T12:00:00Z',date:'2026-06-10'})]);
+  r("cloudReady=true;cloudSave=async()=>{};state.balanceCorrections=matchBalances({Chequing:'500','Budget account':'100',Mastercard:'20'},displayBalances(today()).balances).map((x,i)=>({...x,date:today(),at:'2026-06-15T10:00:00Z',id:'m'+i,group:'g'}));0");return r;};
+ const now=r=>r('displayBalances(today()).balances'),want={Chequing:50000,'Budget account':10000,Mastercard:2000};
+ const fix=(r,change)=>r('(()=>{const o=state.transactions[0];return saveTransaction(transactionRecord('+JSON.stringify(change)+',o),o)})()');
+ for(const change of [{amount:'80'},{date:'2026-06-02'},{type:'Income',category:'Paycheck'},{account:'Unassigned'},{amount:'5',repeat:'Weekly'}]){const r=start();await fix(r,change);assert.deepEqual(now(r),want,JSON.stringify(change));assert.deepEqual(r('displayBalances(today()).late'),[]);r('validateFinanceBackup(state);0');}
+ // Moved to another account: the old one stays, and only the new one asks.
+ let r=start();await fix(r,{account:'Budget account'});assert.deepEqual(now(r),want);assert.deepEqual(r('displayBalances(today()).late.map(x=>x.account)'),['Budget account']);
+ // Deleted, then restored, changes nothing and leaves the corrections as they were.
+ r=start();const before=r('state.balanceCorrections');
+ r("globalThis.gone=state.transactions[0];replaceEntry(gone,null,()=>{state.transactions=[]});0");assert.deepEqual(now(r),want);
+ r("replaceEntry(null,gone,()=>{state.transactions=[gone]});0");assert.deepEqual(now(r),want);assert.deepEqual(r('state.balanceCorrections'),before);
+ // An entry added after the match still counts, and so does fixing it.
+ r=start();await r("saveTransaction(transactionRecord({type:'Expense',title:'New',amount:'10',category:'Food',date:today(),repeat:'Once',end:'',account:'Chequing'}))");assert.equal(now(r).Chequing,49000);
+ await r("(()=>{const o=state.transactions[1];return saveTransaction(transactionRecord({amount:'30'},o),o)})()");assert.equal(now(r).Chequing,47000);
+ // A failed save puts the correction back too.
+ r=start();const c=r('state.balanceCorrections');r("cloudSave=async()=>{throw Error('offline')};0");await assert.rejects(fix(r,{amount:'80'}),/Not saved/);assert.deepEqual(r('state.balanceCorrections'),c);assert.deepEqual(now(r),want);
+});
+test('a newer match settles an older question for good',async()=>{
+ const r=run([debit(10,{repeat:'Weekly',date:'2026-06-02',addedAt:'2026-06-15T11:00:00Z'})]);
+ r("cloudReady=true;cloudSave=async()=>{};globalThis.match=(at,id)=>{state.balanceCorrections=[...(state.balanceCorrections||[]),...matchBalances({Chequing:'500'},displayBalances(today()).balances).map(x=>({...x,date:today(),at,id}))]};match('2026-06-15T10:00:00Z','a');0");
+ assert.equal(r('displayBalances(today()).late.length'),2);
+ r("match('2026-06-15T12:00:00Z','b');0");assert.deepEqual(r('displayBalances(today()).late'),[]);
+ await r("(()=>{const o=state.transactions[0];return saveTransaction(transactionRecord({date:'2026-06-04'},o),o)})()");
+ assert.equal(r('displayBalances(today()).balances.Chequing'),50000);assert.deepEqual(r('displayBalances(today()).late'),[]);
 });

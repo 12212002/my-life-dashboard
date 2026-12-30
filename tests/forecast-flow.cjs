@@ -88,6 +88,11 @@ async function run(browser,name,width,height,dark,cash=1150){
  // The low-cash warning also shows on Tracking.
  await page.locator('[data-bank-view=tracking]').click();if(await get(()=>!!MyLifeForecast.current().lowDate))await page.locator('#lowCash .notice').waitFor();await fits('tracking');
  for(const t of await get(()=>{financeView='forecast';render();return [...document.querySelectorAll('.fc-scroll')].map(b=>b.scrollWidth-b.clientWidth)}))assert(t<=1,'tables fit without scrolling: '+t);
+ // Left open past midnight, the page moves to the new day by itself, but waits while something is being typed.
+ await page.locator('#fcWhatForm [name=buy]').fill('12');await page.clock.setFixedTime(new Date('2026-06-16T16:00:00Z'));
+ const first=()=>get(()=>{refreshTransactionRegisterDate();return $('forecastView').querySelector('.fc-compare tbody th').textContent});
+ assert.match(await first(),/15/);await get(()=>document.activeElement.blur());assert.match(await first(),/16/);assert.equal(await page.locator('#fcWhatForm [name=buy]').inputValue(),'12');
+ await get(()=>{financeView='tracking';render()});await page.clock.setFixedTime(new Date('2026-06-15T16:00:00Z'));await get(()=>{refreshTransactionRegisterDate();financeView='forecast';render()});
  // Too little history, and none at all.
  await get(()=>{state.transactions=state.transactions.filter(t=>t.date>'2026-05-20'&&t.date<='2026-06-15');state.forecastPlan=undefined;financeView='forecast';render()});
  await page.waitForFunction(()=>MyLifeForecast.proof&&!MyLifeForecast.proof.enough);assert.match(await text(),/Rough estimate/i);assert.match(await part('proof').innerText(),/isn’t enough history/);

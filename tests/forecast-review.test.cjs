@@ -205,3 +205,21 @@ test('a weekly bill is not replaced by a monthly one of the same name',()=>{
  const gym=Array.from({length:12},(_,i)=>t('g'+i,'Expense',20,D('2026-06-29',-7*i),{title:'Gym'})),r=june({...open(1000+240),transactions:[...gym,t('s','Expense',20,'2026-07-06',{title:'Gym',repeat:'Monthly'})]});
  assert.deepEqual(line(r,'2026-07-28'),[100000-8000-2000]);
 });
+// ---- Fifth review ------------------------------------------------------------------------------------------------
+test('removing one bill never hands its saved amount or rejection to another',()=>{
+ const loan=rents(6,'Honda',300).map(x=>({...x,category:'Car Payments'})),cover=rents(6,'Honda',50,'03').map(x=>({...x,id:'i'+x.id,category:'Car Insurance'})),mine={category:'Car Insurance',next:'2026-07-03',cents:5000};
+ const at=(rows,plan)=>june({...open(250+1800),transactions:rows,forecastPlan:plan})("MyLifeForecast.current().rows[2].p50");
+ for(const plan of [{edits:{'E|honda':mine}},{edits:{'E|honda|Car Insurance':mine}},{rejected:{'E|honda':'Car Insurance'}},{rejected:{'E|honda|Car Insurance':'Car Insurance'}}])assert.equal(at(loan,plan),-5000,JSON.stringify(plan));
+ // With both there, each keeps its own.
+ const r=june({...open(5000),transactions:[...loan,...cover],forecastPlan:{edits:{'E|honda':{...mine,cents:7500}}}});
+ assert.deepEqual(r("MyLifeForecast.current().streams.map(s=>[s.filed,s.cents]).sort()"),[['Car Insurance',7500],['Car Payments',30000]]);
+ // Filing entries that had no category keeps the edit.
+ assert.equal(at(loan,{edits:{'E|honda':{cents:70000,next:'2026-07-02',category:'Other'}}}),25000-70000);
+});
+test('a full card payoff after day 90 leaves nothing owed',()=>{
+ let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,rows=[];
+ for(let i=1;i<150;i++)if(rnd()<.5)rows.push(t('c'+i,'Expense',5+Math.floor(rnd()*4000)/100,D('2026-06-30',-i),{account:'Mastercard'}));
+ const r=june({...open(9000),transactions:rows,forecastPlan:{card:{days:180,share:100},items:[{id:'p',kind:'card',title:'Card',cents:null,date:'2026-10-20',made:'2026-06-30'}]}});
+ const f=r('(f=>({debt:f.farDebt[112-90],before:f.farDebt[111-90],join:[f.far[0]-f.rows[90].p50,f.farDebt[0]-f.debtLine[90]]}))(MyLifeForecast.current())');
+ assert.equal(f.debt,0);assert.ok(f.before>0);assert.deepEqual(f.join,[0,0]);
+});

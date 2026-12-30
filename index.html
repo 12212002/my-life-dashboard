@@ -2206,7 +2206,7 @@ function validateCorrections(rows,opening){
  for(const r of rows){
    if(!r||typeof r.id!=='string'||!r.id||ids.has(r.id)||!financeDateValid(r.date)||
       !financeAccounts.includes(r.account)||typeof r.payment!=='boolean'||(r.payment&&r.account==='Mastercard')||
-      !Number.isSafeInteger(r.cents)||(!r.cents&&r.checked!==true)||typeof r.note!=='string'||r.note.length>80||
+      !Number.isSafeInteger(r.cents)||(!r.cents&&r.checked!==true&&r.set!==true)||(r.set!==undefined&&typeof r.set!=='boolean')||typeof r.note!=='string'||r.note.length>80||
       (r.included!==undefined&&typeof r.included!=='boolean')||(r.at!==undefined&&!stampValid(r.at))||
       (r.group!==undefined&&typeof r.group!=='string'))throw Error('Invalid balance correction.');
    if(!r.included)balances=changeBalances(balances,r).balances;
@@ -2218,6 +2218,8 @@ const stampValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\
 // Entries added after a balance was corrected, but dated on or before that correction. The corrected balance may
 // already contain them. Earlier dates wait for an answer; the same day counts straight away and is still asked about.
 // Each account is judged on its own. Entries saved before this feature have no added time and keep counting.
+// When an entry started affecting this account: when it was added, or when it was moved to that account.
+const entryTime=(t,account)=>t.movedAt?.[account]||t.addedAt||'';
 const lateKey=x=>x.id+'@'+x.date; // One date of a repeating entry never answers for another.
 function lateEntries(day,rows){
  const opening=state.accountOpening,out=[];
@@ -2226,13 +2228,15 @@ function lateEntries(day,rows){
  if(!fixes.length)return out;
  const included=new Set(opening.cutoffIncludedIds||[]);
  for(const t of rows||registerOccurrences(day)){
-   const at=t.movedAt||t.addedAt;
-   if(!at||t.date>day||openingIncludes(t,opening,included))continue;
+   if(!(t.addedAt||t.movedAt)||t.date>day||openingIncludes(t,opening,included))continue;
    for(const [account,cents] of Object.entries(transactionEffects(t)||{})){
+     const at=entryTime(t,account);if(!at)continue;
      const after=fixes.filter(r=>(r.account===account||r.payment&&account==='Mastercard')&&t.date<=r.date&&(r.at||'')<at);
      if(!after.length)continue;
      const answer=state.lateAnswers?.[lateKey(t)]?.[account];
-     out.push({id:t.id,title:t.title,type:t.type,date:t.date,account,cents,answered:!!answer,
+     // Matching the account to the bank after the entry was there already settled it.
+     const settled=fixes.some(r=>r.set&&r.account===account&&t.date<=r.date&&(r.at||'')>at);
+     out.push({id:t.id,title:t.title,type:t.type,date:t.date,account,cents,answered:!!answer||settled,
        counted:answer?answer.counted:!after.some(r=>t.date<r.date)});
    }
  }
@@ -2281,7 +2285,7 @@ function correctionEntry(account,action,amount,note,balances){
  const cents=action==='set'?value-balances[account]:action==='subtract'||action==='pay'?-value:value;
  if(!Number.isSafeInteger(cents))throw Error('This amount is too large.');
  if(!cents)throw Error('This already matches your balance.');
- return {account,payment,cents,note:note.trim()};
+ return {account,payment,cents,note:note.trim(),...(action==='set'?{set:true}:{})};
 }
 function correctionText(account,cents){
  if(account!=='Mastercard')return money(cents/100);
@@ -2326,7 +2330,7 @@ function matchBalances(values,balances,note=''){
  const rows=financeAccounts.filter(k=>String(values[k]??'').trim()).map(k=>{
    const cents=Math.round(parseAmount(values[k])*100)-balances[k];
    if(!Number.isSafeInteger(cents))throw Error('This amount is too large.');
-   return {account:k,payment:false,cents,note:note.trim(),...(cents?{}:{checked:true})};
+   return {account:k,payment:false,cents,note:note.trim(),set:true,...(cents?{}:{checked:true})};
  });
  if(!rows.length)throw Error('Enter at least one balance.');
  return rows;
@@ -2438,14 +2442,38 @@ async function commitFinance(change){
    }
  }finally{financeSaving=false;}
 }
+// Swaps one entry for another (either can be missing). A balance matched to the bank already took the old entry into
+// account, so fixing, moving, deleting or restoring that entry leaves the matched balance where the bank had it.
+function replaceEntry(old,entry,change){
+ const sets=state.accountOpening?activeCorrections(today()).filter(r=>r.set&&r.at).sort((a,b)=>a.date.localeCompare(b.date)||a.at.localeCompare(b.at)):[];
+ const at=r=>displayBalances(r.date).balances[r.account],before=sets.map(at);
+ change();
+ const touches=(t,k)=>!!t&&k in (transactionEffects(t)||{});
+ sets.forEach((r,i)=>{
+   const from=touches(old,r.account)?old:touches(entry,r.account)?entry:null;
+   if(!from||entryTime(from,r.account)>=r.at)return;
+   const shift=before[i]-at(r);
+   if(shift)state.balanceCorrections=state.balanceCorrections.map(x=>x.id===r.id?{...x,cents:x.cents+shift}:x);
+ });
+}
 async function saveTransaction(a,old){
  let entry=old?a:{...a,id:uid(),addedAt:stamp()};
- // Moving an entry to another account counts as adding it there now.
- const moved=old&&((old.account||'')!==(a.account||'')||(old.toAccount||'')!==(a.toAccount||''));
- if(moved)entry={...entry,movedAt:stamp()};
+ // Moving an entry to another account counts as adding it there now. Accounts it was already in are not asked about again.
+ const on=t=>Object.keys(transactionEffects(t)||{}),moved=old?on(a).filter(k=>!on(old).includes(k)):[];
+ if(moved.length)entry={...entry,movedAt:{...old.movedAt,...Object.fromEntries(moved.map(k=>[k,stamp()]))}};
  try{await commitFinance(()=>{
-   state.transactions=old?state.transactions.map(x=>x===old?entry:x):[...state.transactions,entry];
-   if(moved&&state.lateAnswers)state.lateAnswers=Object.fromEntries(Object.entries(state.lateAnswers).filter(([k])=>!k.startsWith(old.id+'@')));
+   replaceEntry(old,entry,()=>{
+     state.transactions=old?state.transactions.map(x=>x===old?entry:x):[...state.transactions,entry];
+     if(!old||!state.lateAnswers)return;
+     // Answers follow a corrected date. A newly used account is asked about afresh.
+     const next={},once=old.repeat==='Once'&&entry.repeat==='Once';
+     for(const [k,row] of Object.entries(state.lateAnswers)){
+       if(!k.startsWith(old.id+'@')){next[k]=row;continue;}
+       const keep=Object.fromEntries(Object.entries(row).filter(([account])=>!moved.includes(account)));
+       if(Object.keys(keep).length)next[once&&k===lateKey(old)?lateKey(entry):k]=keep;
+     }
+     state.lateAnswers=next;
+   });
  });}
  catch(err){throw Error(/^(Still saving|Cloud not connected)/.test(err.message)?err.message:'Not saved: the cloud didn’t confirm it. What you typed is still here, so you can try again.');}
  return entry;
@@ -2694,7 +2722,7 @@ function validateFinanceBackup(data){
   for(const a of data.transactions){
     if(!financeDateValid(a.date)||a.end&&(!financeDateValid(a.end)||a.end<a.date)||
        !Number.isFinite(a.amount)||a.amount<=0||!['Once','Weekly','Biweekly','Monthly','Yearly'].includes(a.repeat)||
-       (a.addedAt!=null&&!stampValid(a.addedAt))||(a.movedAt!=null&&!stampValid(a.movedAt))||
+       (a.addedAt!=null&&!stampValid(a.addedAt))||(a.movedAt!=null&&!(plain(a.movedAt)&&Object.entries(a.movedAt).every(([k,v])=>financeAccounts.includes(k)&&stampValid(v))))||
        !['Income','Expense',...accountTypes].includes(a.type))throw Error('Invalid transaction records.');
     if(!data.accountOpening){
       if(accountTypes.includes(a.type))throw Error('Card and transfer entries need verified opening balances.');
@@ -3074,7 +3102,7 @@ function renderTransactionHistory(keepScroll=false){
    const current=state.transactions.find(x=>String(x.id)===txHistoryEditing.id);
    if(!current||JSON.stringify(current)!==txHistoryEditing.signature){txHistoryEditing=null;renderTransactionHistory(true);notify('Transaction changed. Select it again.');return;}
    const collapse=MyLifeMotion.entry('transactions',current.id,d);
-   const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed('transactions',current);state.transactions=state.transactions.filter(x=>x!==current);txHistoryEditing=null;edit=null;save();render();collapse();offerUndo('Transaction deleted.');
+   const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed('transactions',current);replaceEntry(current,null,()=>{state.transactions=state.transactions.filter(x=>x!==current);});txHistoryEditing=null;edit=null;save();render();collapse();offerUndo('Transaction deleted.');
   }
  };
  const formEl=d.querySelector('#txHistoryEditForm');if(formEl)formEl.onsubmit=async ev=>{
@@ -3112,6 +3140,7 @@ function refreshTransactionRegisterDate(){
    const container=document.createElement('div');
    container.innerHTML=transactionRows();panel.replaceWith(container.firstElementChild);
  }
+ MyLifeForecast.newDay();
  const d=$('transactionHistoryDialog');if(d?.open&&d.dataset.asOf!==day&&!txHistoryEditing)renderTransactionHistory(true);
 }
 function upcomingPayments(m,asOf=today()){
@@ -6051,7 +6080,8 @@ async function showDelete(key,id){
     const collapse=MyLifeMotion.entry(key,id);
     if(key==='work'&&state.todo){Promise.resolve(Todo.deleteTask(id)).then(()=>{collapse();if(typeof MyLifeMoves!=='undefined'&&!state.work.some(a=>String(a.id)===id))MyLifeMoves.offer('Task deleted.',async()=>{await Todo.undoDelete();MyLifeMoves.arrive(key,id);notify('Restored.');});});return;}
     const offerUndo=typeof MyLifeMoves==='undefined'?notify:MyLifeMoves.removed(key,item);
-    state[key]=state[key].filter(a=>String(a.id)!==id);
+    const drop=()=>{state[key]=state[key].filter(a=>String(a.id)!==id);};
+    if(key==='transactions')replaceEntry(item,null,drop);else drop();
     edit=null;
     save();
     render();
@@ -7299,7 +7329,13 @@ async function aiUndo(id){
  const entries=aiJournalRead(),e=entries[0];if(!e||e.id!==id)throw Error('Only the most recent local AI change can be undone.');
  const old=state,next=JSON.parse(JSON.stringify(old)),owner=googleOwner,saver=cloudSave;
  for(const [k,v] of Object.entries(e.changes)){if(!aiUndoKeys.includes(k)||JSON.stringify(old[k])!==JSON.stringify(v.after))throw Error('Affected data has changed since this action. Undo cancelled.');next[k]=v.before;}
- state=next;try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(err){if(state===next&&googleOwner===owner)state=old;throw err;}
+ state=next;
+ if(e.changes.transactions){
+  const back=next.transactions;next.transactions=JSON.parse(JSON.stringify(old.transactions));
+  for(const t of [...next.transactions].filter(t=>!back.some(b=>b.id===t.id)))replaceEntry(t,null,()=>{state.transactions=state.transactions.filter(x=>x!==t);});
+  next.transactions=back;
+ }
+ try{await saver(JSON.parse(JSON.stringify(next)),true);}catch(err){if(state===next&&googleOwner===owner)state=old;throw err;}
  if(owner!==googleOwner||!aiAvailable())return;try{localStorage.setItem(aiJournalKey(),JSON.stringify(entries.slice(1)));}catch{}migrateUniversity();render();notify('Local AI change undone.');
 }
 
