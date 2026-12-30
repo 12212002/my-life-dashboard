@@ -40,10 +40,12 @@
 .home-page .home-next small{color:var(--text)}
 .home-week .home-agenda-meta{margin:14px 0 4px;font-size:14px}.home-week .home-agenda-meta h3{margin:0}
 .home-week .home-agenda-day{grid-template-columns:54px minmax(0,1fr);gap:16px;padding:12px 0;border:0}
-.home-week .home-agenda-date{align-self:start;gap:0;border-radius:15px;background:var(--bg);padding:7px 0 8px;line-height:1.15;font-size:12.5px;font-weight:600}
+.home-week .home-agenda-date{align-self:start;gap:0;border-radius:15px;background:var(--bg);padding:7px 0 8px;line-height:1.15;font-size:12.5px;font-weight:600;color:color-mix(in srgb,var(--muted) 80%,var(--text))}
 .home-week .home-agenda-date strong{font-size:21px;line-height:1.15;letter-spacing:-.5px;color:var(--text)}
 .home-week .home-agenda-date small{font-size:12px;font-weight:600;margin:0}
 .home-week .home-agenda-date.agenda-today{background:var(--accent)}.home-week .home-agenda-date.agenda-today :is(span,strong,small){color:var(--panel)}
+/* Long links wrap instead of running off the page. */
+.home-week :is(.home-agenda-title,.home-agenda-time),.home-page .home-next small{overflow-wrap:anywhere}
 .home-week .home-agenda-title{font-size:15.5px;font-weight:620}.home-week .home-agenda-time{font-size:14px;margin-top:2px}
 .home-week .home-agenda-event>div{padding:2px 0}
 
@@ -60,7 +62,7 @@
 /* To do */
 .home-line{display:flex;align-items:flex-start;gap:12px;padding:10px 0}
 .home-line>div{flex:1;min-width:0}.home-line strong{display:block;font-size:15.5px}
-#content .home-line>button.secondary{flex:none;align-self:center;min-height:44px;border:0;border-radius:99px;padding:9px 16px;font-size:14px;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+#content .home-line>button.secondary{flex:none;align-self:center;min-height:44px;border:0;border-radius:99px;padding:9px 16px;font-size:14px;font-weight:650;color:color-mix(in srgb,var(--accent) 82%,var(--text));background:color-mix(in srgb,var(--accent) 13%,transparent)}
 #content .home-tasks .home-task-check{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:-9px -10px -9px -11px;background:none;border:0;box-shadow:none;color:var(--accent)}
 .home-tasks .home-task-tick{opacity:0}.home-tasks .home-task-check:is(:hover,:focus-visible,:disabled) .home-task-tick{opacity:1}
 .home-dot{width:11px;height:11px;border-radius:50%;background:#d08a1e;margin:6px 5px 0;flex:none}.home-dot.late{background:var(--red)}

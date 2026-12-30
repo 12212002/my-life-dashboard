@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.29.0"><link rel="stylesheet" href="todo.css?v=1.29.0"><link rel="stylesheet" href="quick-add.css?v=1.29.0"><link rel="stylesheet" href="motion.css?v=1.29.0"><link rel="stylesheet" href="eclipse.css?v=1.29.0">
+</style><link rel="stylesheet" href="forecast.css?v=1.29.1"><link rel="stylesheet" href="todo.css?v=1.29.1"><link rel="stylesheet" href="quick-add.css?v=1.29.1"><link rel="stylesheet" href="motion.css?v=1.29.1"><link rel="stylesheet" href="eclipse.css?v=1.29.1">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1656,8 +1656,8 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.29.0"><link rel="stylesheet" href="university.css?v=1.29.0">
-<link rel="stylesheet" href="home.css?v=1.29.0"><link rel="stylesheet" href="mobile.css?v=1.29.0"><link rel="stylesheet" href="colour-themes.css?v=1.29.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.29.1"><link rel="stylesheet" href="university.css?v=1.29.1">
+<link rel="stylesheet" href="home.css?v=1.29.1"><link rel="stylesheet" href="mobile.css?v=1.29.1"><link rel="stylesheet" href="colour-themes.css?v=1.29.1">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1862,7 +1862,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.29.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.29.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2819,7 +2819,7 @@ function homeAgendaEventHTML(a){
  if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+'University · worth '+Number(a.weight)+'% of the class</div></div></button>';
  if(a.homeTask){
   const category=['School','Work','Personal','All'].includes(a.category)?a.category:'Work',cls=category.toLowerCase();
-  return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do · '+esc(category)+'</div></div></div>';
+  return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do'+(category==='All'?'':' · '+esc(category))+'</div></div></div>';
  }
  const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+(a.calendarId&&a.notes?' · '+esc(a.notes):'')+'</div></div>';
  if(a.calendarId)return '<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+accent+'"></span>'+details+'</div>';
@@ -2836,13 +2836,16 @@ async function completeHomeTask(id,button){
  catch(e){if(owner!==googleOwner||saver!==cloudSave||!cloudReady)return;if(state.work.includes(task)&&task.status==='Done')task.status=old;render();notify('Could not save task completion. Try again.');}
 }
 function homeAgendaHTML(upcoming,more=false){
- const message=homeAgendaLoading?'Loading Google Calendar events…':homeAgendaStatus||(!googleToken?'Connect Google Calendar to see your upcoming Google events.':'Next 7 days, including today.');
- const from=easternToday(),all=homeAgendaGroups(upcoming,from),groups=homeAgendaLoading?all:all.filter(([,events])=>events.length);
+ // Only say the week is empty once Google Calendar has really answered.
+ const linked=!!calendarPreference()?.enabled,waiting=homeAgendaLoading||googleRestoring||googleConnecting||!googleToken&&linked&&!calendarSyncedAt||!!googleToken&&!homeAgendaStatus;
+ const message=homeAgendaLoading||googleToken&&waiting?'Loading Google Calendar events…':waiting?'Connecting to Google Calendar…':!googleToken?(linked?'Google Calendar isn’t connected right now, so its events may be missing. Open Calendar to reconnect.':'Connect Google Calendar to see your upcoming Google events.'):homeAgendaStatus;
+ const sure=!googleToken?!linked:message==='Next 7 days, including today.';
+ const from=easternToday(),all=homeAgendaGroups(upcoming,from),groups=waiting?all:all.filter(([,events])=>events.length);
  const year=homeDateHeader(from).replace(/^Date - /,'');
  return '<div class="home-agenda-meta"><h3>Next 7 days</h3><span class="muted">'+esc(year)+'</span></div>'+(/^Next 7 days, including today\.$/.test(message)?'':'<p class="muted">'+esc(message)+'</p>')+(groups.length?'<div class="home-agenda">'+groups.map(([day,events])=>{
  const d=dateObj(day),month=day.slice(0,7)===from.slice(0,7)?'':d.toLocaleDateString('en-US',{month:'short'}),weekday=d.toLocaleDateString('en-US',{weekday:'short'});
- return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(weekday)+'</span><strong>'+Number(day.slice(-2))+'</strong>'+(month?'<small>'+month+'</small>':'')+'</div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):homeAgendaLoading?'<span class="ml-bone" aria-hidden="true"></span>':'<div class="home-agenda-empty muted">'+esc(!googleToken?'Connect Google Calendar to see events.':homeAgendaStatus&&homeAgendaStatus!=='Next 7 days, including today.'?'No available events for this day.':'No events scheduled for this day.')+'</div>')+'</div></div>';
- }).join('')+'</div>':'<div class="empty">'+(homeAgendaLoading?'Loading…':more?'Nothing else in the next 7 days.':'No calendar events in the next 7 days.')+'</div>');
+ return '<div class="home-agenda-day"><div class="home-agenda-date '+(day===from?'agenda-today':'')+'"><span>'+esc(weekday)+'</span><strong>'+Number(day.slice(-2))+'</strong>'+(month?'<small>'+month+'</small>':'')+'</div><div class="home-agenda-events">'+(events.length?events.map(homeAgendaEventHTML).join(''):'<span class="ml-bone" aria-hidden="true"></span>')+'</div></div>';
+ }).join('')+'</div>':!sure?'':'<div class="empty">'+(more?'Nothing else in the next 7 days.':'No calendar events in the next 7 days.')+'</div>');
 }
 async function refreshHomeAgenda(silent=false){
  if(!cloudReady||!googleToken||homeAgendaLoading)return;
@@ -2955,14 +2958,23 @@ async function syncOnce(button){
 // The next event with a time, or one that is on now. All-day events and tasks don't count.
 function homeNext(rows){
  const now=easternParts(new Date()),here=now.date+'T'+now.time;
- return rows.filter(a=>a.time&&!a.all&&a.kind!=='work'&&(a.date+'T'+a.time>=here||a.endTime&&(a.endDate||a.date)+'T'+a.endTime>here)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]||null;
+ // Something that started and lasts a day or more, like a trip, gives way to the next real appointment.
+ const long=a=>a.date+'T'+a.time<here&&!!a.endTime&&Date.parse((a.endDate||a.date)+'T'+a.endTime+'Z')-Date.parse(a.date+'T'+a.time+'Z')>=864e5;
+ return rows.filter(a=>a.time&&!a.all&&a.kind!=='work'&&(a.date+'T'+a.time>=here||a.endTime&&(a.endDate||a.date)+'T'+a.endTime>here)).sort((a,b)=>Number(long(a))-Number(long(b))||(a.date+a.time).localeCompare(b.date+b.time))[0]||null;
+}
+// Over: past its end time. With no end time, an hour after it starts, or three hours for a final exam.
+function homeOver(a){
+ if(!a.time||a.all||a.kind==='work')return false;
+ const now=easternParts(new Date()),here=now.date+'T'+now.time;
+ if(a.endTime)return (a.endDate||a.date)+'T'+a.endTime<=here;
+ return Date.parse(a.date+'T'+a.time+'Z')+(a.kind==='school'?3:1)*36e5<=Date.parse(here+'Z');
 }
 function homeNextHTML(a){
  if(!a)return '';
  const now=Date.now(),start=Date.parse(easternInstant(a.date+'T'+a.time)),mins=Math.ceil((start-now)/6e4),day=easternToday();
  const when=mins<=0?'On now':a.date===day?(mins<60?'in '+mins+' min':mins%60?'in '+Math.floor(mins/60)+' hr '+mins%60+' min':mins===60?'in 1 hour':'in '+mins/60+' hours'):a.date===shiftDay(day,1)?'tomorrow':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long'});
  const place=a.calendarId?a.notes:'';
- return '<button type="button" class="home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><span class="home-pill">'+(mins<=0?when:'Next up · '+when)+'</span><strong>'+esc(a.title)+'</strong><small>'+(a.date===day?'Today':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))+', '+esc(homeAgendaTime(a))+'</small>'+(place?'<small>'+esc(place)+'</small>':'')+'</button>';
+ return '<button type="button" class="home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><span class="home-pill">'+(mins<=0?when:'Next up · '+when)+'</span><strong>'+esc(a.title)+'</strong><small>'+(a.endDate&&a.endDate!==a.date&&a.endTime?esc(homeDateLabel(a.date)+', '+timeLabel(a.time)+' – '+homeDateLabel(a.endDate)+', '+timeLabel(a.endTime)):(a.date===day?'Today':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))+', '+esc(homeAgendaTime(a)))+'</small>'+(place?'<small>'+esc(place)+'</small>':'')+'</button>';
 }
 // Things only the owner of the account can settle. Nothing here changes any data by itself.
 function homeNeeds(accounts){
@@ -3009,13 +3021,34 @@ function homeVehicleHTML(){
  return '<section class="card home-vehicle" data-home-go="Vehicle">'+homeHead('Vehicle','Vehicle','Open Vehicle')+'<div class="home-odo"><div><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></div><small>'+(a?.date?'Last updated<br>'+dateObj(a.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'Add it with a service record')+'</small></div></section>';
 }
 function homeHead(title,to,text){return '<div class="home-head">'+navMonoIcons[to]+'<h2>'+title+'</h2><button type="button" class="bank-link" data-go="'+to+'">'+text+'</button></div>';}
+// Today's tasks are under To do, and the next event has its own spot above the list. Finished events drop off.
+function homeWeekHTML(){
+ const day=easternToday(),upcoming=homeUpcoming().filter(a=>!homeOver(a)),next=homeNext(upcoming),week=upcoming.filter(a=>a!==next&&!(a.kind==='work'&&a.date===day));
+ return homeHead('Calendar','Calendar','Open Calendar')+homeNextHTML(next)+homeAgendaHTML(week,!!next);
+}
+let homeWeekShown='',homeDayShown='';
+const homeDays=()=>today()+easternToday();
+// Keeps Home right while it is left open: the countdown, finished events, and everything else once a new day starts.
+function homeTick(){
+ if(page!=='Home'||!cloudReady||document.hidden||document.querySelector('dialog[open]'))return;
+ if(homeDayShown!==homeDays()){render();if(googleToken&&homeAgendaDay!==easternToday())void refreshHomeAgenda(true);return;}
+ const box=document.querySelector('.home-week'),html=homeWeekHTML();
+ if(!box||html===homeWeekShown||box.querySelector('[data-home-task-done]:disabled'))return;
+ const pill=/(<span class="home-pill">)[^<]*/,rest=s=>s.replace(pill,'$1');
+ if(rest(html)===rest(homeWeekShown)){const now=document.createElement('div');now.innerHTML=html;box.querySelector('.home-pill').textContent=now.querySelector('.home-pill').textContent;}
+ else{
+  const old=box.contains(document.activeElement)?document.activeElement:null;
+  box.innerHTML=html;
+  if(old)([...box.querySelectorAll('button')].find(b=>b.outerHTML===old.outerHTML)||box.querySelector('button')).focus({preventScroll:true});
+ }
+ homeWeekShown=html;
+}
 function home(){
-  const day=easternToday(),t=totals(today().slice(0,7),today()),upcoming=homeUpcoming(),accounts=displayBalances(today());
-  // Today's tasks are under To do, and the next event has its own spot above the list.
-  const next=homeNext(upcoming),week=upcoming.filter(a=>a!==next&&!(a.kind==='work'&&a.date===day));
+  const day=easternToday(),t=totals(today().slice(0,7),today()),accounts=displayBalances(today());
+  homeDayShown=homeDays();homeWeekShown=homeWeekHTML();
   const depart=sdAllowed()&&(sdSettings().enabled||sdSettings().autoDepart)?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Open Smart Depart</button>').replace('class="card','class="home-depart card'):'';
   return manualSyncCard()+'<div class="home-page">'+homeMoneyHTML(accounts,t)+
-    '<section class="card home-week" data-home-go="Calendar">'+homeHead('Calendar','Calendar','Open Calendar')+homeNextHTML(next)+homeAgendaHTML(week,!!next)+'</section>'+
+    '<section class="card home-week" data-home-go="Calendar">'+homeWeekShown+'</section>'+
     homeTasksHTML(day,accounts)+homeClassesHTML()+homeVehicleHTML()+depart+'</div>';
 }
 const cats=['Food','Paycheck','Other Income','Car Payments','Car Insurance','Gas','Shopping','Entertainment','Subscriptions','Other'];
@@ -5887,7 +5920,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.29.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.29.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6508,9 +6541,9 @@ function bind(){
   }
 }
 window.addEventListener('focus',refreshSpendingBudgetDate);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSpendingBudgetDate();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshSpendingBudgetDate();homeTick();}});
 setInterval(tickDepartTrips,1000);
-setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();if(cloudReady && page==='Calendar')clockLine();},15000);
+setInterval(()=>{refreshSpendingBudgetDate();refreshTransactionRegisterDate();homeTick();if(cloudReady && page==='Calendar')clockLine();},15000);
 </script>
 <script>
 /* Display helpers only. No timers run while the dashboard is idle. */
@@ -6772,18 +6805,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.29.0"></script>
-<script src="todo-logic.js?v=1.29.0"></script>
-<script src="todo-files.js?v=1.29.0"></script>
-<script src="todo.js?v=1.29.0"></script>
-<script src="quick-add.js?v=1.29.0"></script>
-<script src="card-due.js?v=1.29.0"></script>
-<script src="forecast-engine.js?v=1.29.0"></script>
-<script src="forecast.js?v=1.29.0"></script>
-<script src="university.js?v=1.29.0"></script>
-<script src="motion.js?v=1.29.0"></script>
-<script src="eclipse.js?v=1.29.0"></script>
-<script src="mobile.js?v=1.29.0"></script>
+<script src="todo-model.js?v=1.29.1"></script>
+<script src="todo-logic.js?v=1.29.1"></script>
+<script src="todo-files.js?v=1.29.1"></script>
+<script src="todo.js?v=1.29.1"></script>
+<script src="quick-add.js?v=1.29.1"></script>
+<script src="card-due.js?v=1.29.1"></script>
+<script src="forecast-engine.js?v=1.29.1"></script>
+<script src="forecast.js?v=1.29.1"></script>
+<script src="university.js?v=1.29.1"></script>
+<script src="motion.js?v=1.29.1"></script>
+<script src="eclipse.js?v=1.29.1"></script>
+<script src="mobile.js?v=1.29.1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";

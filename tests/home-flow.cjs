@@ -24,6 +24,11 @@ async function run(browser,name,width,height,dark){
  const chart=()=>get(()=>({line:document.querySelector('#homeForecast .fc-line-mid')?.getAttribute('d').split('L').length,chance:document.querySelector('#homeChance strong').textContent,label:document.querySelector('#homeForecast').getAttribute('aria-label')}));
  const cast=await chart();assert.equal(cast.line,91);assert.match(cast.label,/90 days\. .+/);const tab=await get(()=>{const f=MyLifeForecast.current();return [f.cash,MyLifeForecast.view()]});assert.equal(tab[0],131510);assert(tab[1].includes('<strong class="'+(tab[1].match(/Chance of \$0 in 90 days<\/span><strong class="([^"]*)"/)[1])+'">'+cast.chance+'</strong>'),'same chance');
  await home();await L('#homeForecast').click();assert.equal(await at(),'Finances');await p.locator('#forecastView').waitFor();await home();
+ // Home makes the same accuracy check as Finances, so both use the same method.
+ await get(()=>{window.kept=state.transactions;const more=[];for(let i=0;i<106;i++)more.push({id:'d'+i,type:'Income',title:'Tip',category:'Other Income',account:'Chequing',amount:1,date:shiftDay('2027-01-12',-i),repeat:'Once',end:''});state.transactions=[...kept,...more];});
+ await home();for(let i=0;i<80&&!(await get(()=>!!MyLifeForecast.proof));i++){await p.clock.runFor(200);await p.waitForTimeout(15);}
+ const both=()=>get(()=>[MyLifeForecast.current().method,MyLifeForecast.proof?.best,document.querySelector('#homeForecast .fc-line-mid').getAttribute('d')]);await p.clock.runFor(300);const seen=await both();assert(seen[1]);assert.equal(seen[0],seen[1]);await home();assert.equal((await both())[2],seen[2],'graph already matched');
+ await get(()=>{state.transactions=kept});await home();
  const classes=await L('.home-classes').innerText();assert.match(classes,/78%\s+STAT 2000 Statistics\s+84\.5%\s+BIOL 1010 Biology\s+–\s+HIST 1200 History\s+No grades yet/);
  assert.match(await L('.home-vehicle').innerText(),/84,210 km[\s\S]*Last updated\s+December 20, 2026/);assert.equal(await L('.tile').count(),0);
  // Tasks: past due and today here, later ones in the week, and never twice.
@@ -39,6 +44,21 @@ async function run(browser,name,width,height,dark){
  await home();await L('[data-home-need="label"]').click();await p.clock.runFor(700);await p.locator('#bankEditor').waitFor();assert.equal(await p.locator('#bankEditor [name=amount]').inputValue(),'14.66');await p.locator('#bankEditor [data-bank-close]').first().click();
  await get(()=>{state.transactions.push({id:'m',type:'Expense',title:'Snack',category:'Food',amount:3,date:'2027-01-12',repeat:'Once',end:''});state.balanceCorrections=[{id:'k',account:'Chequing',action:'set',amount:800,set:80000,cents:-31510,date:'2027-01-12',at:'2027-01-12T15:00:00.000Z',note:''}];});await home();
  await L('[data-home-need="account"]').click();await p.locator('#transactionHistoryDialog').waitFor();assert.match(await p.locator('#transactionHistoryDialog').innerText(),/Snack/);await get(()=>{$('transactionHistoryDialog').close();txAccount='All'});
+ // Left open: the countdown moves, finished events go, a trip gives way, long links wrap and "All" is not a label.
+ await get(()=>{const g=(id,title,date,time,endTime,notes='',endDate=date)=>({id,calendarId:'g',calendarName:'Main',kind:'event',color:'#4285f4',title,date,time,endDate,endTime,calendar:'Main',notes,all:!time,link:''});window.fetch=()=>new Promise(()=>{});window.calendarCheck=()=>{};
+  googleCalendars=[{id:'g',summary:'Main',backgroundColor:'#4285f4',accessRole:'owner'}];googleVisible=new Set(['g']);const link='https://meet.example/j/'+'abcdefghij'.repeat(9);
+  homeAgendaRows=[g('t','Trip','2027-01-12','09:00','18:00','','2027-01-16'),g('o','Finished','2027-01-13','08:00','09:00'),g('n','Lecture','2027-01-13','11:30','12:00',link),g('m','Gym','2027-01-13','13:30','14:00',link),g('x','Morrow','2027-01-14','09:00','10:00',link)];
+  state.calendar=[];state.work.push({id:'z',title:'No label',date:'2027-01-15',status:'To do',category:'All'});});
+ const up=()=>L('.home-next').innerText(),later=()=>L('.home-week').innerText(),start=await get(()=>Date.now()),wait=async m=>{await p.clock.setSystemTime(new Date(start+m*6e4));await p.clock.runFor(16000)};
+ await home();assert.match(await up(),/in (29|30) min[\s\S]*Lecture/);assert.match(await later(),/Trip/);assert.doesNotMatch(await later(),/Finished|To Do · All/);await fits();
+ await wait(10);assert.match(await up(),/in (19|20) min/,'counts down');await L('.home-next').focus();await wait(75);assert.match(await up(),/Gym/);assert.doesNotMatch(await later(),/Lecture/);assert.equal(await get(()=>!!document.activeElement.closest('.home-week')),true,'keeps your place');
+ await p.clock.setSystemTime(new Date('2027-01-14T05:10:00Z'));await p.clock.runFor(16000);assert.match(await up(),/Morrow[\s\S]*Today/);assert.match(await L('.home-tasks').innerText(),/Past due/);assert.match(await L('.agenda-today').first().innerText(),/14/);
+ await p.clock.setSystemTime(new Date(start));
+ // Only a trip left: it shows with both dates.
+ await get(()=>{homeAgendaRows=homeAgendaRows.slice(0,1);state.courses.forEach(c=>delete c.finalExamDateTime)});await home();assert.match(await up(),/On now[\s\S]*Jan 12, 9:00 AM – Jan 16, 6:00 PM/);
+ // Google still connecting, failed, or disconnected is never reported as an empty week.
+ for(const [what,set,want] of [['connecting',()=>{googleToken='';googleRestoring=true},/Connecting to Google Calendar/],['failed',()=>{googleRestoring=false;googleToken='t';homeAgendaStatus='Unable to load Google Calendar events.'},/Unable to load/],['lost',()=>{googleToken='';calendarPreference=()=>({enabled:true})},/isn’t connected right now/]]){await get(()=>{resetHomeAgenda();state.work=[];state.university=[]});await get(set);await home();const w=await later();assert.match(w,want,what);assert.doesNotMatch(w,/No calendar events|Connect Google/,what);}
+ await get(()=>{calendarPreference=()=>null;googleToken='t';homeAgendaStatus='Next 7 days, including today.'});
  // With nothing to do and nothing saved, it stays calm.
  await get(()=>{Object.assign(state,{transactions:[],balanceCorrections:[],cardDue:undefined,work:[],calendar:[],university:[],courses:[],vehicle:[]})});await home();assert.equal(await L('.home-needs').count()+await L('.home-next').count(),0);assert.match(await L('.home-page').innerText(),/Add transactions in Finances[\s\S]*No calendar events[\s\S]*Nothing due today[\s\S]*Add a class[\s\S]*Not added yet/);await fits();await shot('empty');
  assert.deepEqual(errors,[]);await p.close();console.log('PASS '+name);

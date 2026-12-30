@@ -27,9 +27,9 @@ export const tutorialTopics = [
         "calendar"
       ],
       [
-        "Coming up",
-        "Seven days including today and empty dates; local events, visible Google calendars, dated tasks, and ungraded assignments and final exams from University.",
-        "Connect Google Calendar in Calendar if desired. Tick visible calendars. Return to Home to review dates and event times.",
+        "Calendar on Home",
+        "Next up is your next event with a time. Below it are the next 7 days: MyLife events, visible Google calendars, dated tasks, and ungraded assignments and final exams from University. Days with nothing on them are left out, and events drop off once they are over. Today's tasks are under To do.",
+        "Connect Google Calendar in Calendar if desired. Tick visible calendars. Return to Home to see what is next.",
         "agenda"
       ]
     ]

@@ -8,7 +8,7 @@ const MyLifeForecast=(()=>{
  // Rounded down, so following it never goes past the amount kept aside.
  const limit=c=>c<2000?money(c/100):whole(Math.floor(c/100)*100);
  const dl=(d,year)=>dateObj(d).toLocaleDateString('en-CA',{weekday:year?undefined:'short',month:'short',day:'numeric',...(year?{year:'numeric'}:{})});
- let cache=null,proof=null,proofRun=null,tryout=null,what={},open=new Set(),editing='',focus=null,shown='',shownDay='',owner='';
+ let cache=null,proof=null,proofRun=null,tryout=null,what={},open=new Set(),editing='',focus=null,shown='',shownDay='',owner='',homeMethod='';
 
  // Anything unexpected in a saved plan is ignored, never fixed up in place.
  function plan(){
@@ -255,7 +255,9 @@ const MyLifeForecast=(()=>{
    try{
     const f=current(),[title,note]=headline(f);
     chance.innerHTML=f.cash<=0?`<small>${title}</small>`:`<small>Chance of reaching $0 in 90 days</small><strong>${pct(f.chance90)}</strong>${f.likely?`<small>Likely around ${dl(f.likely)}</small>`:''}${f.rough?'<small>Rough estimate</small>':''}`;
-    slot.setAttribute('aria-label','Cash forecast for the next 90 days. '+title+'. '+note);draw(true);
+    slot.setAttribute('aria-label','Cash forecast for the next 90 days. '+title+'. '+note);draw(true);homeMethod=f.method;
+    // The same check the Forecast tab makes, so both pages use the method that fits best.
+    if(proof?.sig!==cache.sig)prove(proved);
    }catch(err){console.error('Home forecast',err);slot.textContent='Your forecast isn’t available right now.';chance.replaceChildren();}
   };
   if(cache?.sig===signature())fill();else setTimeout(fill,60);
@@ -321,6 +323,7 @@ const MyLifeForecast=(()=>{
  }
  // The page is only redrawn if the check picked another method, and never while someone is typing.
  function proved(){
+  if(el('homeForecast')&&proof.best!==homeMethod)homeCast();
   const v=el('forecastView');if(!v)return;
   const typing=()=>v.contains(document.activeElement)&&document.activeElement.matches('input,select');
   if(proof.best===shown){
