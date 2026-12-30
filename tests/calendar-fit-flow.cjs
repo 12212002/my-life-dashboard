@@ -23,28 +23,27 @@ const mint='#9fe1e7',red='#fc573b',green='#16a765',blue='#4986e7';
 window.rows=[g('a','Sushi','2027-01-10','12:00','13:00',mint),g('b','Late','2027-01-10','21:00','22:00',mint),g('b2','8:41 PM: leave','2027-01-10','20:41','21:00',blue),g('c','Friends coming over','2027-01-11','17:00','18:00',mint),g('d','Winter fest','2027-01-12','20:00','21:00',mint),g('e','Work','2027-01-13','08:30','17:00',red),g('f','Call','2027-01-13','12:00','12:20',green),g('h','Add a feature','2027-01-13','16:30','17:30',green),g('i','Amount search project','2027-01-13','17:30','18:30',green),g('j','5:50 PM: leave','2027-01-13','17:50','18:10',blue),g('k','Birthday','2027-01-13','19:00','20:00',mint,'Restaurant, 12 Main St'),g('l','Work','2027-01-14','08:30','17:00',red),g('m','Going away party','2027-01-16','18:45','19:45',mint),g('p','PAY DAY','2027-01-13','','','#616161'),g('q','Help with room','2027-01-14','','','#e37400')];googleEvents=rows;googleRefresh=async()=>{};go('Calendar')});
 await p.clock.runFor(900);
 const phone=width<761,show=async v=>{await get(v=>{calView=v;render()},v);await p.clock.runFor(400)};
-const fit=()=>get(()=>{const r=document.querySelector('.cal-scroll').getBoundingClientRect(),t=document.querySelector('.week-time-scroll'),c=t?.getBoundingClientRect();return {gap:innerHeight-r.bottom,wide:document.documentElement.scrollWidth-innerWidth,cut:t?[...t.querySelectorAll('.week-event')].filter(e=>{const b=e.getBoundingClientRect();return b.top<c.top-1||b.bottom>c.bottom+1}).length:0,hour:t?document.querySelector('.week-day').offsetHeight/24:0}});
+const fit=()=>get(()=>{const r=document.querySelector('.cal-scroll').getBoundingClientRect(),t=document.querySelector('.week-time-scroll'),c=t?.getBoundingClientRect();return {gap:(innerWidth<761?document.getElementById('dashboardSidebar').getBoundingClientRect().top:innerHeight)-r.bottom,wide:document.documentElement.scrollWidth-innerWidth,cut:t?[...t.querySelectorAll('.week-event')].filter(e=>{const b=e.getBoundingClientRect();return b.top<c.top-1||b.bottom>c.bottom+1}).length:0,hour:t?document.querySelector('.week-day').offsetHeight/24:0}});
 const good=async what=>{const f=await fit();assert(f.gap>=0&&f.gap<=45,name+' '+what+' fills the screen '+JSON.stringify(f));assert.equal(f.cut,0,name+' '+what+' shows every event');assert.equal(f.wide,0);return f};
 await show('Week');
-if(phone){const f=await fit();assert.equal(f.hour,32,'phones keep their size');assert.equal(await L('.week-time-scroll').evaluate(e=>e.clientHeight),400);await show('Month');assert.equal(await L('.month-more').count(),0);}
-else{
+{
  await good('week');await p.screenshot(out?{path:path.join(out,name+'-week.png')}:{});
  // Lines, events and the time marker use the same scale.
  const line=await get(()=>{const d=document.querySelector('.week-day.is-today'),h=d.offsetHeight/24,w=[...d.querySelectorAll('.week-event')].find(e=>/^Work/.test(e.innerText));return [w.offsetTop/h,w.offsetHeight/h,document.querySelector('.now-line').offsetTop/h]});assert(Math.abs(line[0]-8.5)<.06&&Math.abs(line[1]-8.5)<.06&&Math.abs(line[2]-11)<.06,JSON.stringify(line));
  // The buttons never cover the calendar.
- assert(await get(()=>{const c=document.querySelector('.cal-scroll').getBoundingClientRect();return ['quickAdd','mylifeAiOpen'].map($).filter(e=>e&&!e.hidden).every(e=>{const b=e.getBoundingClientRect();return b.right<=c.left||b.top>=c.bottom})}),'buttons clear');
+ assert(await get(()=>{const c=document.querySelector('.cal-scroll').getBoundingClientRect();return (innerWidth<761?['quickAdd']:['quickAdd','mylifeAiOpen']).map($).filter(e=>e&&!e.hidden).every(e=>{const b=e.getBoundingClientRect();return b.right<=c.left||b.top>=c.bottom})}),'buttons clear');
  // Something early or late widens the hours shown. The night is still a scroll away.
  await L('.week-time-scroll').evaluate(e=>e.scrollTop=0);assert.equal(await L('.week-time-scroll').evaluate(e=>e.scrollTop),0);await get(()=>render());assert.equal(await L('.week-time-scroll').evaluate(e=>e.scrollTop),0,'stays where you scrolled');
  await get(()=>{const e=rows[0];googleEvents=[...rows,{...e,id:'early',title:'Airport',date:'2027-01-15',endDate:'2027-01-15',time:'05:30',endTime:'06:30'},{...e,id:'night',title:'Movie',date:'2027-01-15',endDate:'2027-01-15',time:'22:30',endTime:'23:45'}];render()});await good('long day');await get(()=>{googleEvents=rows;render()});
  // Resizing the window refits it.
- for(const h of [height+120,height]){await p.setViewportSize({width,height:h});await p.waitForTimeout(150);await p.clock.runFor(400);await good('resized '+h);}
+ if(!phone)for(const h of [height+120,height]){await p.setViewportSize({width,height:h});await p.waitForTimeout(150);await p.clock.runFor(400);await good('resized '+h);}
  // Hiding a calendar refits as well.
  await get(()=>{const box=document.createElement('input');document.querySelector('#content').append(box);googleVisible=new Set();refreshCalendarVisibility(box);box.remove();googleVisible=new Set(['g']);render()});await good('after hiding');
  // Month: a busy day folds into a link that opens its week, and nothing is lost.
  await show('Month');await good('month');await p.screenshot(out?{path:path.join(out,name+'-month.png')}:{});
  const wed=await get(()=>{const l=document.querySelector('.month-week-timed[data-day="2027-01-13"]'),w=l.closest('.month-week').getBoundingClientRect(),v=[...l.children].filter(e=>e.offsetHeight);return {all:l.querySelectorAll('.cal-event').length,seen:v.filter(e=>e.matches('.cal-event')).length,more:l.querySelector('.month-more')?.textContent||'',inside:v.every(e=>e.getBoundingClientRect().bottom<=w.bottom)}});
- assert(wed.inside,'nothing cut off');assert.equal(wed.more,wed.seen<wed.all?'+'+(wed.all-wed.seen)+' more':'',JSON.stringify(wed));if(height<700)assert(wed.more);
- if(wed.more){await L('.month-week-timed[data-day="2027-01-13"] .month-more').click();assert.deepEqual(await get(()=>[calView,weekStart(calAnchor)]),['Week','2027-01-10']);}
+ assert(wed.inside,'nothing cut off');assert.equal(wed.more,wed.seen<wed.all?'+'+(wed.all-wed.seen)+(phone?'':' more'):'',JSON.stringify(wed));if(height<700)assert(wed.more);
+ if(wed.more){await L('.month-week-timed[data-day="2027-01-13"] .month-more').click();assert.deepEqual(await get(()=>[calView,weekStart(calAnchor)]),['Week','2027-01-10']);assert.equal(await L('.week-day').count(),phone?3:7);}
 }
 assert.deepEqual(errors,[]);await p.close();console.log('PASS '+name);}
 (async()=>{const b=await chromium.launch();await Promise.all([['computer',1463,790,false],['big',1920,950,true],['phone',390,844,false],['laptop',1280,620,false],['narrow',900,700,true]].map(a=>run(b,...a).catch(e=>{console.error('FAIL '+a[0]+': '+e.message.slice(0,600));process.exitCode=1;})));await b.close()})();

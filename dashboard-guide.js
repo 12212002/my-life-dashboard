@@ -86,31 +86,31 @@ export const tutorialTopics = [
       [
         "Schedule and views",
         "Local events, dated unfinished tasks and visible Google events in Toronto time. Week is a time grid, Month a date grid. Google colors use available calendar/event colors; work tasks orange, personal blue, both split.",
-        "Choose Week or Month. Arrows move one period; Today returns to current date. Scroll time grid. Click event for details where supported.",
+        "Choose Week or Month. Arrows move one period; Today returns to the current date. On a phone, Week shows three days at a time. Scroll inside the calendar for the hours not shown. Click an event for its details, and to edit or delete it.",
         "calendar"
       ],
       [
         "Connect Google calendars",
         "Separate optional authorization. Checkboxes control visibility not deletion; owner/writer calendars editable. Authorization can expire.",
-        "Click Connect Google Calendar and approve permissions. Tick calendars to display. Refresh reloads, Reconnect renews authorization, Disconnect removes connection. Sign out clears connection.",
+        "Press Calendars, or the three dots on a phone. Press Connect Google Calendar and approve permissions. Tick calendars to display. Refresh reloads, Reconnect renews authorization, Disconnect removes connection. Sign out clears connection.",
         "connect"
       ],
       [
         "Create and edit Google events",
         "Google events live in connected calendar. All-day end is inclusive in form. Timed end must follow start. Toronto time; no automatic guest invitations.",
-        "In Add Google event choose writable calendar, title, All day if needed, Start/End, location and description. Click Add Google event. Click an event then pencil to edit, Save Google event; trash to delete with confirmation. Recurring occurrence only; no guest/series editor.",
+        "Press Add event, or the three dots on a phone. Enter the event, choose a calendar under Save to, then the date and times. Ends on another day adds a last day. More options has repeat and description. Press Save event. Click an event, then Edit or Delete. For a repeating event, choose this event, this and following, or all. Guests can’t be added.",
         "googleevent"
       ],
       [
         "Dashboard events and tasks",
-        "Separate Add event form creates dashboard-only events, not Google events. Empty Time means all-day. Dated unfinished To Do tasks also appear. Ungraded University work with a date appears too, and opens its class.",
-        "Enter Event, Date, optional Time, Location/notes and Description under Add event. Save. Edit/Delete in Events register. Manage tasks in To Do.",
+        "Choose MyLife only under Save to, and the event stays in MyLife and isn’t added to Google. These have a start time but no end time. Dated unfinished To Do tasks also appear. Ungraded University work with a date appears too, and opens its class.",
+        "Press Add event, choose MyLife only under Save to, and press Save event. To edit or delete it later, click it in the calendar or find it with Search. Manage tasks in To Do.",
         "localevent"
       ],
       [
         "Search events",
         "Search all connected Google calendars including hidden ones, local events and task matches, including recurring occurrences. Blank dates default to today through three years ahead.",
-        "Enter search term and optional From/To at Search events. Click Search. Click result for details; edit/delete if permitted. Clear resets. Some calendar failures may yield partial results.",
+        "Press the magnifying glass, or the three dots on a phone. Enter a search term and optional From/To. Click Search. Click result for details; edit/delete if permitted. Clear resets. Some calendar failures may yield partial results.",
         "search"
       ]
     ]

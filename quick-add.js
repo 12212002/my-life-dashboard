@@ -76,7 +76,7 @@ const QuickAdd=(()=>{
   box().innerHTML='<header><h2 id="quickAddTitle">Add</h2><button type="button" class="secondary" data-qa-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>'+
    chips('data-qa-kind',kinds.map(k=>[k,k]),kind)+
    '<form novalidate>'+fields[kind]()+'<p class="qa-error" role="alert" hidden></p>'+(noForm?'':'<button type="submit" class="qa-save">Save '+(kind==='Spending'&&saveLabel[money_]||kind.toLowerCase())+'</button>')+
-   (kind==='Spending'?'<button type="button" class="qa-more" data-qa-full>Income, refund or repeating? Use the full form</button>':'')+'</form>';
+   (kind==='Spending'?'<button type="button" class="qa-more" data-qa-full>Income, refund or repeating? Use the full form</button>':kind==='Event'?'<button type="button" class="qa-more" data-qa-event>Repeats or lasts several days? Use the full form</button>':'')+'</form>';
   if(title&&form().elements.title)form().elements.title.value=title;
   sync();
   (form().querySelector('input:not([type=hidden])')||box().querySelector('[data-qa-close]')).focus();
@@ -201,6 +201,13 @@ const QuickAdd=(()=>{
   }
   if(d.qaDay)f.elements.date.value=shiftDay(easternToday(),Number(d.qaDay));
   if(d.qaGo){close();go(d.qaGo);}
+  if(b.hasAttribute('data-qa-event')){
+   const from=f.elements;close();if(page!=='Calendar')go('Calendar');calPanelOpen('form');
+   const to=$('googleEventForm')?.elements;if(!to)return;
+   to.summary.value=from.title.value;to.location.value=from.location.value;to.calendarId.value=from.calendar.value;to.calendarId.dispatchEvent(new Event('change',{bubbles:true}));
+   for(const [name,value] of [['date',from.date.value],['time',from.time.value],['endTime',from.end.value]])if(value){to[name].value=value;to[name].dispatchEvent(new Event('change',{bubbles:true}));}
+   return;
+  }
   if(b.hasAttribute('data-qa-full')){close();go('Finances');document.querySelector('#content [data-add-tx="Expense"]')?.click();}
  }
  $('quickAdd').onclick=open;

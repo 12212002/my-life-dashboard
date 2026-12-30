@@ -92,7 +92,7 @@ function aiCasualPlan(casual,now){
  return [{domain:"agenda",metric:"list",from,to,includeOverdue:from===now}];
 }
 
-import { dashboardHelpKnowledge } from './dashboard-guide.js?v=1.30.0';
+import { dashboardHelpKnowledge } from './dashboard-guide.js?v=1.31.0';
 // Optional, isolated AI feature. No executable model output or direct database tools.
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js";
