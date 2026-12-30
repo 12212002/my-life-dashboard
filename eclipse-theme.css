@@ -86,7 +86,7 @@ body.eclipse-theme #authGate :is(#accessRequestPanel button,#gateLogout){backgro
 body.eclipse-theme #authGate .login-feature svg{color:#b9aa9b}
 body.eclipse-theme #authGate.restoring-session .session-loader{color:#b0a69e}
 /* The choice in Settings */
-.colour-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.colour-choice{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,42%),1fr));gap:12px;margin-top:14px}
 .card .colour-choice button{display:grid;gap:10px;justify-items:start;align-content:start;text-align:left;padding:14px;min-height:44px;border-radius:14px!important;background:var(--bg);color:var(--text);border:2px solid var(--line);font-size:15px}
 .card .colour-choice button[aria-pressed=true]{border-color:var(--accent)}
 .colour-choice i{display:flex;border-radius:9px;overflow:hidden;width:100%;height:34px;border:1px solid #80808040}

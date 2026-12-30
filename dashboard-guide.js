@@ -132,7 +132,7 @@ export const tutorialTopics = [
       ],
       [
         "Recurring payments and register",
-        "Once, Weekly, Biweekly, Monthly, Yearly. Dates automatically affect balance; future entries affect forecast. Editing/deleting a series affects all occurrences. Register date filters apply to series start dates.",
+        "Once, Weekly, Biweekly, Monthly, Yearly. Dates automatically affect balance; future entries affect forecast. Editing/deleting a series affects all occurrences. Register date filters apply to series start dates. Filter > Amount: 32 finds dollars containing 32 ($332.10, $32.12); 0.32 finds amounts with 32 cents; 32.1 matches both parts.",
         "Set a first date, repeat interval and optional end date. To change future payments, end the old series and create another. Use Filter to narrow entries by account, date or category. View full history includes future entries.",
         "repeat"
       ],
@@ -274,7 +274,7 @@ export const tutorialTopics = [
       [
         "Preferences and theme",
         "Opening balance immediately before earliest entry. Savings target percentage for recommendation; monthly spending budget for variable spending. Appearance light/dark.",
-        "Enter values in Preferences, choose Appearance, Save preferences. Daily/yearly equivalents displayed. Top Theme button also switches theme.",
+        "Enter values in Preferences, choose Appearance, Save preferences. Daily/yearly equivalents displayed. Top Theme button also switches theme. Settings > Colours: Eclipse, Forest, Ocean, Graphite or Original.",
         "settings"
       ],
       [

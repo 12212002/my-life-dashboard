@@ -1,0 +1,253 @@
+/* Made by tools/make-themes.py from the Eclipse colours. Change those and run it again instead of editing this. */
+/* Forest */
+body.eclipse-theme.theme-forest{--bg:#eff2ef;--panel:#fdfffd;--text:#1d211d;--muted:#5e685e;--line:#d6e0d6;--accent:#317050;--on-accent:#fff;--side:#141614;--side-text:#becbbe;--side-on:#24342c;--gold:#82d8ad;--strong:#317050;--strong-hover:#24593f;--hover-line:#50a77c}
+body.eclipse-theme.theme-forest.dark{--bg:#0f0f0f;--panel:#191b19;--text:#eaf3ea;--muted:#9eab9e;--line:#333833;--accent:#77d0a3;--on-accent:#0d1c14;--strong:#77d0a3;--strong-hover:#9be0be;--side:#0a0a0a;--hover-line:#77d0a3}
+body.eclipse-theme.theme-forest aside{background:var(--side)}
+body.eclipse-theme.theme-forest #dashboardSidebar{background:var(--side)}
+body.eclipse-theme.theme-forest aside small{color:#97a497}
+body.eclipse-theme.theme-forest nav button{color:var(--side-text)}
+body.eclipse-theme.theme-forest nav button:hover{background:#202620;color:#d1f4e2}
+body.eclipse-theme.theme-forest nav button.active{background:var(--side-on);color:#d1f4e2}
+body.eclipse-theme.theme-forest nav .ml-pill{background:var(--side-on)}
+body.eclipse-theme.theme-forest :is(.sidebar-brand img,.session-loader img,.login-brand img,.login-logo){content:url(mylife-sidebar-forest.svg)}
+body.eclipse-theme.theme-forest [fill="#647fa9"]{fill:#75857d}
+body.eclipse-theme.theme-forest [stroke="#91a8ce"]{stroke:#9eb1a7}
+body.eclipse-theme.theme-forest [fill="#91a8ce"]{fill:#9eb1a7}
+body.eclipse-theme.theme-forest [fill="#ff8a3d"]{fill:#57c48e}
+body.eclipse-theme.theme-forest [stroke="#ff8a3d"]{stroke:#57c48e}
+body.eclipse-theme.theme-forest [fill="#142037"]{fill:#141614}
+body.eclipse-theme.theme-forest [fill="#3b82f6"]{fill:var(--accent)}
+body.eclipse-theme.theme-forest [stroke="#3b82f6"]{stroke:var(--accent)}
+body.eclipse-theme.theme-forest [stop-color="#4285f4"]{stop-color:#43956c}
+body.eclipse-theme.theme-forest [stop-color="#9d84ec"]{stop-color:#57c48e}
+body.eclipse-theme.theme-forest [stop-color="#e9a0bd"]{stop-color:#b8e8d0}
+body.eclipse-theme.theme-forest :is(#quickAdd,.qa-chips button[aria-pressed="true"],#quickAddDialog .qa-save,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#correctionForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected,#content .breakdown-day[aria-pressed="true"]){background:var(--strong);border-color:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-forest :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
+body.eclipse-theme.theme-forest #content[data-page="Finances"],body.eclipse-theme.theme-forest #correctionDialog{--bank-quiet:#566256;--bank-link:#317050;--bank-tint:#e1f1e9}
+body.eclipse-theme.theme-forest.dark #content[data-page="Finances"],body.eclipse-theme.theme-forest.dark #correctionDialog{--bank-quiet:#abbbab;--bank-link:#86d6ae;--bank-tint:#203229}
+body.eclipse-theme.theme-forest .bank-credit{background:linear-gradient(118deg,#151815,#222f29 61%,#2f5944);box-shadow:0 7px 17px #0f170f1c}
+body.eclipse-theme.theme-forest .bank-credit .bank-card-label{color:#d0eadd}
+body.eclipse-theme.theme-forest .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-forest .cal-scroll .week-head.is-today{color:var(--accent)}
+body.eclipse-theme.theme-forest.dark .cal-scroll{--calendar-grid:#333833;--calendar-bg:#171917;--calendar-text:#e4eee4;--calendar-muted:#93a093}
+body.eclipse-theme.theme-forest .cal-scroll{--calendar-grid:#d2dcd2;--calendar-text:#333a33;--calendar-muted:#646f64}
+body.eclipse-theme.theme-forest .google-details-panel{background:#ecf5ec;color:#1d211d}
+body.eclipse-theme.theme-forest.dark .google-details-panel{background:#212421;color:#e4eee4}
+body.eclipse-theme.theme-forest .google-details-toolbar button:hover{background:#798e8426}
+body.eclipse-theme.theme-forest .google-details-description a{color:var(--accent)}
+body.eclipse-theme.theme-forest #mylifeAiDialog .mylife-ai-brand{background:#e1f1e9;color:#317050}
+body.eclipse-theme.theme-forest.dark #mylifeAiDialog .mylife-ai-brand{background:#24342c;color:#82d8ad}
+body.eclipse-theme.theme-forest #mylifeAiDialog .mylife-ai-preview-tab{background:#24342c}
+body.eclipse-theme.theme-forest .mylife-ai-launcher-outline{stroke:#c5d5c5}
+body.eclipse-theme.theme-forest.dark .mylife-ai-launcher-outline{fill:#202320;stroke:#4c6257}
+body.eclipse-theme.theme-forest #mylifeAiDialog .mylife-ai-message-label svg{color:#50a77c}
+body.eclipse-theme.theme-forest #mylifeAiDialog[open]{--ai-ink:#286446;--ai-soft:#e2f2ea;--ai-soft2:#e5eee5;--ai-teal:#3c6953;--ai-quiet:#5e685e;box-shadow:0 24px 80px #0d1d152e,0 4px 14px #0d1d1512}
+body.eclipse-theme.theme-forest.dark #mylifeAiDialog[open]{--ai-ink:#97ddba;--ai-soft:#213129;--ai-soft2:#242924;--ai-teal:#9fd5ba;--ai-quiet:#a5b4a5;box-shadow:0 22px 74px #0008}
+body.eclipse-theme.theme-forest #mylifeAiDialog .ai-compose:focus-within{border-color:#50a77c;box-shadow:0 0 0 3px #50a77c24}
+body.eclipse-theme.theme-forest .depart-hero{background:#141614;border-color:#2e4138}
+body.eclipse-theme.theme-forest .depart-ring{color:#c8d7d0}
+body.eclipse-theme.theme-forest .depart-ring [fill="#1c2b49"]{fill:#202320}
+body.eclipse-theme.theme-forest .depart-ring :is([stroke="#2b3f66"],[stroke="#2a3d63"],[stroke="#2c4164"]){stroke:#354135}
+body.eclipse-theme.theme-forest .depart-ring.soon{color:#ffb84d}
+body.eclipse-theme.theme-forest .depart-ring.now{color:#ff7b86}
+body.eclipse-theme.theme-forest .depart-ring small{color:#c8d7d0}
+body.eclipse-theme.theme-forest .depart-hero .actions a{color:#141614}
+body.eclipse-theme.theme-forest .depart-hero .actions button:hover:not(:disabled){background:#24342c}
+body.eclipse-theme.theme-forest .depart-hero :focus-visible{outline-color:#82d8ad}
+body.eclipse-theme.theme-forest .td{--brand:var(--strong)}
+body.eclipse-theme.theme-forest .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:var(--accent)}
+body.eclipse-theme.theme-forest .ml-track{background:#859285}
+body.eclipse-theme.theme-forest .ml-undo{background:#222722}
+body.eclipse-theme.theme-forest :is(#toast button,.ml-undo button){color:#222722}
+body.eclipse-theme.theme-forest.dark button.action-edit{color:#ccdacc!important;border-color:#5e6e5e!important}
+body.eclipse-theme.theme-forest :is(#tutorialNav .guide-active,#mylifeAiDialog .mylife-ai-faux-button){color:var(--on-accent)}
+body.eclipse-theme.theme-forest .eclipse-shade{background:#0a0a0a}
+body.eclipse-theme.theme-forest :is(dialog,#moreMenu,#quickAddDialog,#bankEditor,#bankNames,#correctionDialog,#mylifeAiDialog,#dashboardTutorialDialog,#aiEligibilityDialog)::backdrop{background:#09100999}
+body.eclipse-theme.theme-forest #authGate{background:#0f0f0f;color:#eaf3ea}
+body.eclipse-theme.theme-forest #authGate :is(.login-feature,.login-card){background:#191b19}
+body.eclipse-theme.theme-forest #authGate .login-card{border-color:#333833}
+body.eclipse-theme.theme-forest #authGate .login-feature:hover{background:#212721}
+body.eclipse-theme.theme-forest #authGate #googleLogin:hover:not(:disabled){background:#e0f1e9}
+body.eclipse-theme.theme-forest #authGate .login-card h2{color:#eaf3ea}
+body.eclipse-theme.theme-forest #authGate .login-intro h1 span{color:#82d8ad}
+body.eclipse-theme.theme-forest #authGate :is(.login-description,.login-first,#authMessage,.login-footer a){color:#9eab9e}
+body.eclipse-theme.theme-forest #authGate :is(.login-private,.login-footer){color:#9eb1a7;border-color:#333833}
+body.eclipse-theme.theme-forest #authGate :is(#accessRequestPanel button,#gateLogout){background:#24342c;color:#eaf3ea;border-color:#75857d}
+body.eclipse-theme.theme-forest #authGate .login-feature svg{color:#9eb1a7}
+body.eclipse-theme.theme-forest #authGate.restoring-session .session-loader{color:#9eab9e}
+:where(body.eclipse-theme.theme-forest.dark) button{color:var(--on-accent)}
+body.eclipse-theme.theme-forest.dark :is(.tab-button.active,.spending-period .active,.custom-element-block button){color:var(--on-accent)}
+body.eclipse-theme.theme-forest .weight-exam{background:#75857d}
+body.eclipse-theme.theme-forest :is(.sd-preview-tabs button[aria-pressed=true],.sd-preview-calculate,.sd-wide .sd-preview-calculate){background:var(--strong)!important;color:var(--on-accent)!important}
+body.eclipse-theme.theme-forest .sd-map-choice[aria-pressed=true]{border-color:var(--accent)!important}
+body.eclipse-theme.theme-forest #content [style*="#4263eb"]:not(.colour-choice b){background:var(--accent)!important}
+body.eclipse-theme.theme-forest #content .uni,body.eclipse-theme.theme-forest #uniDialog{--on:var(--on-accent)}
+body.eclipse-theme.theme-forest #uniDialog::backdrop{background:#0a0f0a80}
+/* Ocean */
+body.eclipse-theme.theme-ocean{--bg:#eef2f4;--panel:#fdfeff;--text:#1d2023;--muted:#5d676e;--line:#d5dee4;--accent:#266d7e;--on-accent:#fff;--side:#141617;--side-text:#bdc9d2;--side-on:#223337;--gold:#7bd3e9;--strong:#266d7e;--strong-hover:#1b5766;--hover-line:#41a3bb}
+body.eclipse-theme.theme-ocean.dark{--bg:#0f0f10;--panel:#191b1c;--text:#ebf2f7;--muted:#9daab2;--line:#32383c;--accent:#6fcbe2;--on-accent:#0a1b20;--strong:#6fcbe2;--strong-hover:#96ddee;--side:#0a0a0b;--hover-line:#6fcbe2}
+body.eclipse-theme.theme-ocean aside{background:var(--side)}
+body.eclipse-theme.theme-ocean #dashboardSidebar{background:var(--side)}
+body.eclipse-theme.theme-ocean aside small{color:#96a2ab}
+body.eclipse-theme.theme-ocean nav button{color:var(--side-text)}
+body.eclipse-theme.theme-ocean nav button:hover{background:#1f252a;color:#cff2fb}
+body.eclipse-theme.theme-ocean nav button.active{background:var(--side-on);color:#cff2fb}
+body.eclipse-theme.theme-ocean nav .ml-pill{background:var(--side-on)}
+body.eclipse-theme.theme-ocean :is(.sidebar-brand img,.session-loader img,.login-brand img,.login-logo){content:url(mylife-sidebar-ocean.svg)}
+body.eclipse-theme.theme-ocean [fill="#647fa9"]{fill:#738489}
+body.eclipse-theme.theme-ocean [stroke="#91a8ce"]{stroke:#9bb0b5}
+body.eclipse-theme.theme-ocean [fill="#91a8ce"]{fill:#9bb0b5}
+body.eclipse-theme.theme-ocean [fill="#ff8a3d"]{fill:#4dbeda}
+body.eclipse-theme.theme-ocean [stroke="#ff8a3d"]{stroke:#4dbeda}
+body.eclipse-theme.theme-ocean [fill="#142037"]{fill:#141617}
+body.eclipse-theme.theme-ocean [fill="#3b82f6"]{fill:var(--accent)}
+body.eclipse-theme.theme-ocean [stroke="#3b82f6"]{stroke:var(--accent)}
+body.eclipse-theme.theme-ocean [stop-color="#4285f4"]{stop-color:#3591a8}
+body.eclipse-theme.theme-ocean [stop-color="#9d84ec"]{stop-color:#4dbeda}
+body.eclipse-theme.theme-ocean [stop-color="#e9a0bd"]{stop-color:#b5e5f2}
+body.eclipse-theme.theme-ocean :is(#quickAdd,.qa-chips button[aria-pressed="true"],#quickAddDialog .qa-save,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#correctionForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected,#content .breakdown-day[aria-pressed="true"]){background:var(--strong);border-color:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-ocean :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
+body.eclipse-theme.theme-ocean #content[data-page="Finances"],body.eclipse-theme.theme-ocean #correctionDialog{--bank-quiet:#556068;--bank-link:#266d7e;--bank-tint:#e0f0f4}
+body.eclipse-theme.theme-ocean.dark #content[data-page="Finances"],body.eclipse-theme.theme-ocean.dark #correctionDialog{--bank-quiet:#aab9c3;--bank-link:#7fd2e7;--bank-tint:#1e3237}
+body.eclipse-theme.theme-ocean .bank-credit{background:linear-gradient(118deg,#151719,#202f33 61%,#285763);box-shadow:0 7px 17px #0e161c1c}
+body.eclipse-theme.theme-ocean .bank-credit .bank-card-label{color:#cee9f0}
+body.eclipse-theme.theme-ocean .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-ocean .cal-scroll .week-head.is-today{color:var(--accent)}
+body.eclipse-theme.theme-ocean.dark .cal-scroll{--calendar-grid:#32383c;--calendar-bg:#17191a;--calendar-text:#e4ecf2;--calendar-muted:#929fa7}
+body.eclipse-theme.theme-ocean .cal-scroll{--calendar-grid:#d1dae0;--calendar-text:#33393e;--calendar-muted:#636d75}
+body.eclipse-theme.theme-ocean .google-details-panel{background:#ecf4f9;color:#1d2023}
+body.eclipse-theme.theme-ocean.dark .google-details-panel{background:#212325;color:#e4ecf2}
+body.eclipse-theme.theme-ocean .google-details-toolbar button:hover{background:#768e9326}
+body.eclipse-theme.theme-ocean .google-details-description a{color:var(--accent)}
+body.eclipse-theme.theme-ocean #mylifeAiDialog .mylife-ai-brand{background:#e0f0f4;color:#266d7e}
+body.eclipse-theme.theme-ocean.dark #mylifeAiDialog .mylife-ai-brand{background:#223337;color:#7bd3e9}
+body.eclipse-theme.theme-ocean #mylifeAiDialog .mylife-ai-preview-tab{background:#223337}
+body.eclipse-theme.theme-ocean .mylife-ai-launcher-outline{stroke:#c4d3dd}
+body.eclipse-theme.theme-ocean.dark .mylife-ai-launcher-outline{fill:#1f2325;stroke:#496167}
+body.eclipse-theme.theme-ocean #mylifeAiDialog .mylife-ai-message-label svg{color:#41a3bb}
+body.eclipse-theme.theme-ocean #mylifeAiDialog[open]{--ai-ink:#1e6172;--ai-soft:#e1f1f5;--ai-soft2:#e6edf2;--ai-teal:#356773;--ai-quiet:#5d676e;box-shadow:0 24px 80px #0a1c212e,0 4px 14px #0a1c2112}
+body.eclipse-theme.theme-ocean.dark #mylifeAiDialog[open]{--ai-ink:#92d9eb;--ai-soft:#1e3035;--ai-soft2:#24292c;--ai-teal:#9ad2e0;--ai-quiet:#a4b2bc;box-shadow:0 22px 74px #0008}
+body.eclipse-theme.theme-ocean #mylifeAiDialog .ai-compose:focus-within{border-color:#41a3bb;box-shadow:0 0 0 3px #41a3bb24}
+body.eclipse-theme.theme-ocean .depart-hero{background:#141617;border-color:#2b4046}
+body.eclipse-theme.theme-ocean .depart-ring{color:#c7d7db}
+body.eclipse-theme.theme-ocean .depart-ring [fill="#1c2b49"]{fill:#1f2325}
+body.eclipse-theme.theme-ocean .depart-ring :is([stroke="#2b3f66"],[stroke="#2a3d63"],[stroke="#2c4164"]){stroke:#343f48}
+body.eclipse-theme.theme-ocean .depart-ring.soon{color:#ffb84d}
+body.eclipse-theme.theme-ocean .depart-ring.now{color:#ff7b86}
+body.eclipse-theme.theme-ocean .depart-ring small{color:#c7d7db}
+body.eclipse-theme.theme-ocean .depart-hero .actions a{color:#141617}
+body.eclipse-theme.theme-ocean .depart-hero .actions button:hover:not(:disabled){background:#223337}
+body.eclipse-theme.theme-ocean .depart-hero :focus-visible{outline-color:#7bd3e9}
+body.eclipse-theme.theme-ocean .td{--brand:var(--strong)}
+body.eclipse-theme.theme-ocean .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:var(--accent)}
+body.eclipse-theme.theme-ocean .ml-track{background:#849199}
+body.eclipse-theme.theme-ocean .ml-undo{background:#212629}
+body.eclipse-theme.theme-ocean :is(#toast button,.ml-undo button){color:#212629}
+body.eclipse-theme.theme-ocean.dark button.action-edit{color:#ccd8e1!important;border-color:#5d6c77!important}
+body.eclipse-theme.theme-ocean :is(#tutorialNav .guide-active,#mylifeAiDialog .mylife-ai-faux-button){color:var(--on-accent)}
+body.eclipse-theme.theme-ocean .eclipse-shade{background:#0a0a0b}
+body.eclipse-theme.theme-ocean :is(dialog,#moreMenu,#quickAddDialog,#bankEditor,#bankNames,#correctionDialog,#mylifeAiDialog,#dashboardTutorialDialog,#aiEligibilityDialog)::backdrop{background:#070f1499}
+body.eclipse-theme.theme-ocean #authGate{background:#0f0f10;color:#ebf2f7}
+body.eclipse-theme.theme-ocean #authGate :is(.login-feature,.login-card){background:#191b1c}
+body.eclipse-theme.theme-ocean #authGate .login-card{border-color:#32383c}
+body.eclipse-theme.theme-ocean #authGate .login-feature:hover{background:#21262a}
+body.eclipse-theme.theme-ocean #authGate #googleLogin:hover:not(:disabled){background:#dff1f5}
+body.eclipse-theme.theme-ocean #authGate .login-card h2{color:#ebf2f7}
+body.eclipse-theme.theme-ocean #authGate .login-intro h1 span{color:#7bd3e9}
+body.eclipse-theme.theme-ocean #authGate :is(.login-description,.login-first,#authMessage,.login-footer a){color:#9daab2}
+body.eclipse-theme.theme-ocean #authGate :is(.login-private,.login-footer){color:#9bb0b5;border-color:#32383c}
+body.eclipse-theme.theme-ocean #authGate :is(#accessRequestPanel button,#gateLogout){background:#223337;color:#ebf2f7;border-color:#738489}
+body.eclipse-theme.theme-ocean #authGate .login-feature svg{color:#9bb0b5}
+body.eclipse-theme.theme-ocean #authGate.restoring-session .session-loader{color:#9daab2}
+:where(body.eclipse-theme.theme-ocean.dark) button{color:var(--on-accent)}
+body.eclipse-theme.theme-ocean.dark :is(.tab-button.active,.spending-period .active,.custom-element-block button){color:var(--on-accent)}
+body.eclipse-theme.theme-ocean .weight-exam{background:#738489}
+body.eclipse-theme.theme-ocean :is(.sd-preview-tabs button[aria-pressed=true],.sd-preview-calculate,.sd-wide .sd-preview-calculate){background:var(--strong)!important;color:var(--on-accent)!important}
+body.eclipse-theme.theme-ocean .sd-map-choice[aria-pressed=true]{border-color:var(--accent)!important}
+body.eclipse-theme.theme-ocean #content [style*="#4263eb"]:not(.colour-choice b){background:var(--accent)!important}
+body.eclipse-theme.theme-ocean #content .uni,body.eclipse-theme.theme-ocean #uniDialog{--on:var(--on-accent)}
+body.eclipse-theme.theme-ocean #uniDialog::backdrop{background:#090f1380}
+/* Graphite */
+body.eclipse-theme.theme-graphite{--bg:#f1f1f3;--panel:#fefeff;--text:#1f2021;--muted:#63656a;--line:#dbdde1;--accent:#5f656c;--on-accent:#fff;--side:#151617;--side-text:#c5c8cc;--side-on:#2f3032;--gold:#c3c7cc;--strong:#5f656c;--strong-hover:#4b5056;--hover-line:#93979e}
+body.eclipse-theme.theme-graphite.dark{--bg:#0f0f10;--panel:#1a1b1b;--text:#eff1f4;--muted:#a5a8ad;--line:#363739;--accent:#babec4;--on-accent:#18191b;--strong:#babec4;--strong-hover:#cfd2d6;--side:#0a0a0b;--hover-line:#babec4}
+body.eclipse-theme.theme-graphite aside{background:var(--side)}
+body.eclipse-theme.theme-graphite #dashboardSidebar{background:var(--side)}
+body.eclipse-theme.theme-graphite aside small{color:#9ea1a6}
+body.eclipse-theme.theme-graphite nav button{color:var(--side-text)}
+body.eclipse-theme.theme-graphite nav button:hover{background:#232527;color:#ebecee}
+body.eclipse-theme.theme-graphite nav button.active{background:var(--side-on);color:#ebecee}
+body.eclipse-theme.theme-graphite nav .ml-pill{background:var(--side-on)}
+body.eclipse-theme.theme-graphite :is(.sidebar-brand img,.session-loader img,.login-brand img,.login-logo){content:url(mylife-sidebar-graphite.svg)}
+body.eclipse-theme.theme-graphite [fill="#647fa9"]{fill:#808183}
+body.eclipse-theme.theme-graphite [stroke="#91a8ce"]{stroke:#abacae}
+body.eclipse-theme.theme-graphite [fill="#91a8ce"]{fill:#abacae}
+body.eclipse-theme.theme-graphite [fill="#ff8a3d"]{fill:#acb1b8}
+body.eclipse-theme.theme-graphite [stroke="#ff8a3d"]{stroke:#acb1b8}
+body.eclipse-theme.theme-graphite [fill="#142037"]{fill:#151617}
+body.eclipse-theme.theme-graphite [fill="#3b82f6"]{fill:var(--accent)}
+body.eclipse-theme.theme-graphite [stroke="#3b82f6"]{stroke:var(--accent)}
+body.eclipse-theme.theme-graphite [stop-color="#4285f4"]{stop-color:#80878f}
+body.eclipse-theme.theme-graphite [stop-color="#9d84ec"]{stop-color:#acb1b8}
+body.eclipse-theme.theme-graphite [stop-color="#e9a0bd"]{stop-color:#dbdde1}
+body.eclipse-theme.theme-graphite :is(#quickAdd,.qa-chips button[aria-pressed="true"],#quickAddDialog .qa-save,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#correctionForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected,#content .breakdown-day[aria-pressed="true"]){background:var(--strong);border-color:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-graphite :is(#quickAdd,.bank-nav .bank-add,#bankEditor [data-save-form],#bankNameForm button[type=submit],#mylifeAiDialog #mylifeAiAnalyze,#mylifeAiDialog .mylife-ai-actions button#mylifeAiSaveSelected):hover{background:var(--strong-hover)}
+body.eclipse-theme.theme-graphite #content[data-page="Finances"],body.eclipse-theme.theme-graphite #correctionDialog{--bank-quiet:#5c5f64;--bank-link:#5f656c;--bank-tint:#ecedee}
+body.eclipse-theme.theme-graphite.dark #content[data-page="Finances"],body.eclipse-theme.theme-graphite.dark #correctionDialog{--bank-quiet:#b4b7bd;--bank-link:#c2c6cb;--bank-tint:#2d2f31}
+body.eclipse-theme.theme-graphite .bank-credit{background:linear-gradient(118deg,#161718,#2c2d2e 61%,#4e5156);box-shadow:0 7px 17px #1315191c}
+body.eclipse-theme.theme-graphite .bank-credit .bank-card-label{color:#e3e4e6}
+body.eclipse-theme.theme-graphite .cal-scroll .is-today .cal-date{background:var(--strong);color:var(--on-accent)}
+body.eclipse-theme.theme-graphite .cal-scroll .week-head.is-today{color:var(--accent)}
+body.eclipse-theme.theme-graphite.dark .cal-scroll{--calendar-grid:#363739;--calendar-bg:#181919;--calendar-text:#e9ebee;--calendar-muted:#9a9da2}
+body.eclipse-theme.theme-graphite .cal-scroll{--calendar-grid:#d7d9dd;--calendar-text:#37383b;--calendar-muted:#696c70}
+body.eclipse-theme.theme-graphite .google-details-panel{background:#f1f3f6;color:#1f2021}
+body.eclipse-theme.theme-graphite.dark .google-details-panel{background:#222324;color:#e9ebee}
+body.eclipse-theme.theme-graphite .google-details-toolbar button:hover{background:#888a8c26}
+body.eclipse-theme.theme-graphite .google-details-description a{color:var(--accent)}
+body.eclipse-theme.theme-graphite #mylifeAiDialog .mylife-ai-brand{background:#ecedee;color:#5f656c}
+body.eclipse-theme.theme-graphite.dark #mylifeAiDialog .mylife-ai-brand{background:#2f3032;color:#c3c7cc}
+body.eclipse-theme.theme-graphite #mylifeAiDialog .mylife-ai-preview-tab{background:#2f3032}
+body.eclipse-theme.theme-graphite .mylife-ai-launcher-outline{stroke:#ced1d6}
+body.eclipse-theme.theme-graphite.dark .mylife-ai-launcher-outline{fill:#222224;stroke:#5b5d5f}
+body.eclipse-theme.theme-graphite #mylifeAiDialog .mylife-ai-message-label svg{color:#93979e}
+body.eclipse-theme.theme-graphite #mylifeAiDialog[open]{--ai-ink:#545a61;--ai-soft:#edeeef;--ai-soft2:#eaecef;--ai-teal:#5d6065;--ai-quiet:#63656a;box-shadow:0 24px 80px #181a1c2e,0 4px 14px #181a1c12}
+body.eclipse-theme.theme-graphite.dark #mylifeAiDialog[open]{--ai-ink:#cbced3;--ai-soft:#2c2d2f;--ai-soft2:#27282a;--ai-teal:#c7c9cd;--ai-quiet:#adb0b6;box-shadow:0 22px 74px #0008}
+body.eclipse-theme.theme-graphite #mylifeAiDialog .ai-compose:focus-within{border-color:#93979e;box-shadow:0 0 0 3px #93979e24}
+body.eclipse-theme.theme-graphite .depart-hero{background:#151617;border-color:#3c3d3f}
+body.eclipse-theme.theme-graphite .depart-ring{color:#d3d4d5}
+body.eclipse-theme.theme-graphite .depart-ring [fill="#1c2b49"]{fill:#222224}
+body.eclipse-theme.theme-graphite .depart-ring :is([stroke="#2b3f66"],[stroke="#2a3d63"],[stroke="#2c4164"]){stroke:#3b3e43}
+body.eclipse-theme.theme-graphite .depart-ring.soon{color:#ffb84d}
+body.eclipse-theme.theme-graphite .depart-ring.now{color:#ff7b86}
+body.eclipse-theme.theme-graphite .depart-ring small{color:#d3d4d5}
+body.eclipse-theme.theme-graphite .depart-hero .actions a{color:#151617}
+body.eclipse-theme.theme-graphite .depart-hero .actions button:hover:not(:disabled){background:#2f3032}
+body.eclipse-theme.theme-graphite .depart-hero :focus-visible{outline-color:#c3c7cc}
+body.eclipse-theme.theme-graphite .td{--brand:var(--strong)}
+body.eclipse-theme.theme-graphite .pass-course-compact .exam-countdown[data-exam-tone="normal"]{color:var(--accent)}
+body.eclipse-theme.theme-graphite .ml-track{background:#8c8f94}
+body.eclipse-theme.theme-graphite .ml-undo{background:#242527}
+body.eclipse-theme.theme-graphite :is(#toast button,.ml-undo button){color:#242527}
+body.eclipse-theme.theme-graphite.dark button.action-edit{color:#d4d6dc!important;border-color:#676a71!important}
+body.eclipse-theme.theme-graphite :is(#tutorialNav .guide-active,#mylifeAiDialog .mylife-ai-faux-button){color:var(--on-accent)}
+body.eclipse-theme.theme-graphite .eclipse-shade{background:#0a0a0b}
+body.eclipse-theme.theme-graphite :is(dialog,#moreMenu,#quickAddDialog,#bankEditor,#bankNames,#correctionDialog,#mylifeAiDialog,#dashboardTutorialDialog,#aiEligibilityDialog)::backdrop{background:#0c0e1199}
+body.eclipse-theme.theme-graphite #authGate{background:#0f0f10;color:#eff1f4}
+body.eclipse-theme.theme-graphite #authGate :is(.login-feature,.login-card){background:#1a1b1b}
+body.eclipse-theme.theme-graphite #authGate .login-card{border-color:#363739}
+body.eclipse-theme.theme-graphite #authGate .login-feature:hover{background:#242528}
+body.eclipse-theme.theme-graphite #authGate #googleLogin:hover:not(:disabled){background:#ecedef}
+body.eclipse-theme.theme-graphite #authGate .login-card h2{color:#eff1f4}
+body.eclipse-theme.theme-graphite #authGate .login-intro h1 span{color:#c3c7cc}
+body.eclipse-theme.theme-graphite #authGate :is(.login-description,.login-first,#authMessage,.login-footer a){color:#a5a8ad}
+body.eclipse-theme.theme-graphite #authGate :is(.login-private,.login-footer){color:#abacae;border-color:#363739}
+body.eclipse-theme.theme-graphite #authGate :is(#accessRequestPanel button,#gateLogout){background:#2f3032;color:#eff1f4;border-color:#808183}
+body.eclipse-theme.theme-graphite #authGate .login-feature svg{color:#abacae}
+body.eclipse-theme.theme-graphite #authGate.restoring-session .session-loader{color:#a5a8ad}
+:where(body.eclipse-theme.theme-graphite.dark) button{color:var(--on-accent)}
+body.eclipse-theme.theme-graphite.dark :is(.tab-button.active,.spending-period .active,.custom-element-block button){color:var(--on-accent)}
+body.eclipse-theme.theme-graphite .weight-exam{background:#808183}
+body.eclipse-theme.theme-graphite :is(.sd-preview-tabs button[aria-pressed=true],.sd-preview-calculate,.sd-wide .sd-preview-calculate){background:var(--strong)!important;color:var(--on-accent)!important}
+body.eclipse-theme.theme-graphite .sd-map-choice[aria-pressed=true]{border-color:var(--accent)!important}
+body.eclipse-theme.theme-graphite #content [style*="#4263eb"]:not(.colour-choice b){background:var(--accent)!important}
+body.eclipse-theme.theme-graphite #content .uni,body.eclipse-theme.theme-graphite #uniDialog{--on:var(--on-accent)}
+body.eclipse-theme.theme-graphite #uniDialog::backdrop{background:#0d0e1180}

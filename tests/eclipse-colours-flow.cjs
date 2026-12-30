@@ -28,6 +28,17 @@ async function run(browser,name,width,mode){
  await open('original');await page.getByRole('button',{name:/^Eclipse/}).click();assert.deepEqual(await look(),eclipse,'and back again');assert.deepEqual(await icons(),mine);
  await page.evaluate(()=>go('Workspace'));await page.waitForFunction(()=>$('workspaceFrame')?.contentDocument?.querySelector('.tab-button'));assert.deepEqual((await look(true)).slice(0,4),eclipse.slice(0,4));
  assert.ok(await page.evaluate(()=>{go('Settings');return document.documentElement.scrollWidth<=innerWidth}));
+ // Forest, Ocean and Graphite: page, icons, Workspace, and the loading screen after a reload.
+ for(const x of ['forest','ocean','graphite']){
+  await page.evaluate(()=>go('Settings'));await page.locator('[data-colours="'+x+'"]').click();assert.equal(await page.evaluate(()=>state.colours),x);
+  const now=await look();for(const other of [eclipse,original[mode]])assert(now[0]!==other[0]&&now[3]!==other[3],x);
+  const pics=['1./mylife-favicon-'+x+'.svg','1./mylife-apple-touch-icon-'+x+'.png'];assert.deepEqual(await icons(),pics);for(const f of pics)assert.ok(fs.existsSync(path.join(root,f.slice(3))));
+  await page.evaluate(()=>go('Workspace'));await page.waitForFunction(()=>$('workspaceFrame')?.contentDocument?.querySelector('.tab-button'));assert.deepEqual((await look(true)).slice(0,4),now.slice(0,4),x+' Workspace');
+  await page.reload();assert.equal(await page.evaluate(()=>document.body.className.match(/theme-\w+$|theme-\w+/g).pop()),'theme-'+x);await open(x);
+ }
+ // The extra themes cover every eclipse rule, so none is left half gold.
+ const count=(f,t)=>fs.readFileSync(path.join(root,f),'utf8').replace(/\/\*[^]*?\*\//g,'').split('{').filter(s=>s.split('}').pop().includes(t)).length;
+ for(const x of ['forest','ocean','graphite'])assert.equal(count('colour-themes.css','theme-'+x),count('eclipse-theme.css','body.eclipse-theme')+count('university.css','body.eclipse-theme'),'run tools/make-themes.py');
  assert.deepEqual(errors,[]);await page.close();console.log('PASS '+name);
 }
 (async()=>{const browser=await chromium.launch();const all=await Promise.allSettled([run(browser,'phone',390,'light'),run(browser,'phone dark',390,'dark'),run(browser,'small',320,'light'),run(browser,'desktop',1280,'dark')]);

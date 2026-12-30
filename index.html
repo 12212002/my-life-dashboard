@@ -1178,7 +1178,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="todo.css?v=1.24.0"><link rel="stylesheet" href="quick-add.css?v=1.24.0"><link rel="stylesheet" href="motion.css?v=1.24.0"><link rel="stylesheet" href="eclipse.css?v=1.24.0">
+</style><link rel="stylesheet" href="todo.css?v=1.25.0"><link rel="stylesheet" href="quick-add.css?v=1.25.0"><link rel="stylesheet" href="motion.css?v=1.25.0"><link rel="stylesheet" href="eclipse.css?v=1.25.0">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1378,6 +1378,7 @@ body.dark #content[data-page="Finances"]{--bank-quiet:#b6c4db;--bank-link:#a5b8f
 #bankFilters:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
 #bankFilters input,#bankFilters select,#bankFilters label{min-width:0;max-width:100%}
 #bankFilters .bank-link{justify-self:start}
+#bankFilters .tx-amount-search{grid-column:1/-1}
 #txRecentRows table{min-width:0;width:100%;border-collapse:collapse;margin:9px 0 5px;table-layout:auto}
 #txRecentRows td{padding:13px 6px;vertical-align:middle;border-color:var(--line);white-space:normal;font-size:14px}
 #txRecentRows td:first-child{padding-left:0;width:40px}
@@ -1626,10 +1627,10 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.24.0"><link rel="stylesheet" href="university.css?v=1.24.0"><link rel="stylesheet" href="mobile.css?v=1.24.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.25.0"><link rel="stylesheet" href="university.css?v=1.25.0"><link rel="stylesheet" href="mobile.css?v=1.25.0"><link rel="stylesheet" href="colour-themes.css?v=1.25.0">
 </head>
 <body class="eclipse-theme">
-<script>try{if(localStorage.getItem('mylife.colours')==='original')document.body.classList.remove('eclipse-theme')}catch{}</script>
+<script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
 <style>
 #authGate{position:fixed;inset:0;z-index:100000;background:#101624;display:grid;place-items:center;padding:24px;color:#eff4ff}
 #authGate[hidden]{display:none}
@@ -1831,7 +1832,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.24.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.25.0</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -1942,7 +1943,7 @@ function go(p){
   const changed=p!==page;
   if(p==='Calendar'&&changed){calView='Week';calAnchor=easternToday();calMonth=calAnchor.slice(0,7);}
   if(p==='To Do'&&changed)workFormOpen=false;
-  if(p==='Finances'){spendingPeriod='Month';spendingAnchor=null;financeView='tracking';txAccount='All';txFiltersOpen=!!(txFrom||txTo||txCategory!=='All');financeReportsOpen=false;}
+  if(p==='Finances'){spendingPeriod='Month';spendingAnchor=null;financeView='tracking';txAccount='All';txAmount='';txFiltersOpen=!!(txFrom||txTo||txCategory!=='All');financeReportsOpen=false;}
   if(p==='Smart Depart'&&changed){sdMode='calendar';sdTab='Departure';}
   page=p;
   edit=null;
@@ -1961,28 +1962,42 @@ function updateMobileNav(){
 }
 window.addEventListener('resize',updateMobileNav);
 // Colours only: the eclipse set, or the original navy and blue. Saved with the account; remembered here for the sign-in page.
+// Forest, Ocean and Graphite are made from the eclipse set by tools/make-themes.py.
+const colourThemes={
+  eclipse:{name:'Eclipse',note:'Silver, black and gold',swatches:['#f3f1ee','#181516','#8a5a1f','#ecb468'],bar:'#181516',page:['#f3f1ee','#100f10'],icons:['./mylife-favicon-eclipse.svg','./mylife-apple-touch-icon-eclipse.png']},
+  forest:{name:'Forest',note:'Sage and deep green',swatches:['#eff2ef','#141614','#317050','#77d0a3'],bar:'#141614',page:['#eff2ef','#0f0f0f'],icons:['./mylife-favicon-forest.svg','./mylife-apple-touch-icon-forest.png']},
+  ocean:{name:'Ocean',note:'Teal and cool blue-grey',swatches:['#eef2f4','#141617','#266d7e','#6fcbe2'],bar:'#141617',page:['#eef2f4','#0f0f10'],icons:['./mylife-favicon-ocean.svg','./mylife-apple-touch-icon-ocean.png']},
+  graphite:{name:'Graphite',note:'Black, white and grey',swatches:['#f1f1f3','#151617','#5f656c','#babec4'],bar:'#151617',page:['#f1f1f3','#0f0f10'],icons:['./mylife-favicon-graphite.svg','./mylife-apple-touch-icon-graphite.png']},
+  original:{name:'Original',note:'Navy and blue',swatches:['#f4f6fa','#142037','#4263eb','#8398ff'],bar:'#111827',page:['#f4f6fa','#101624'],icons:['./mylife-favicon.svg?v=4','./mylife-apple-touch-icon-v2.png']}
+};
+function colourName(value=state.colours){return Object.hasOwn(colourThemes,value)?value:'eclipse';}
+function colourBody(body,name){
+  if(!body)return;
+  body.classList.toggle('eclipse-theme',name!=='original');
+  for(const x of Object.keys(colourThemes))if(!['eclipse','original'].includes(x))body.classList.toggle('theme-'+x,x===name);
+}
 function applyColours(){
-  let original=state.colours==='original';
-  try{if(cloudReady)localStorage.setItem('mylife.colours',original?'original':'eclipse');else original=localStorage.getItem('mylife.colours')==='original';}catch{}
-  document.body.classList.toggle('eclipse-theme',!original);
-  $('workspaceFrame')?.contentDocument?.body?.classList.toggle('eclipse-theme',!original);
-  document.querySelector('meta[name="theme-color"]').content=original?'#111827':'#181516';
+  let name=colourName();
+  try{if(cloudReady)localStorage.setItem('mylife.colours',name);else name=colourName(localStorage.getItem('mylife.colours'));}catch{}
+  const look=colourThemes[name];
+  colourBody(document.body,name);colourBody($('workspaceFrame')?.contentDocument?.body,name);
+  document.querySelector('meta[name="theme-color"]').content=look.bar;
   // The tab icon follows at once. A Home Screen icon is copied by the phone when it is added, so it only follows then.
-  for(const [rel,href] of [['icon',original?'./mylife-favicon.svg?v=4':'./mylife-favicon-eclipse.svg'],['apple-touch-icon',original?'./mylife-apple-touch-icon-v2.png':'./mylife-apple-touch-icon-eclipse.png']]){
+  for(const [rel,href] of [['icon',look.icons[0]],['apple-touch-icon',look.icons[1]]]){
     const old=document.querySelector('link[rel="'+rel+'"]');if(old.getAttribute('href')===href)continue;
     const link=old.cloneNode();link.setAttribute('href',href);old.replaceWith(link);
   }
 }
 function coloursCard(){
-  const pick=(id,name,note,swatches)=>`<button type="button" data-colours="${id}" aria-pressed="${(state.colours==='original'?'original':'eclipse')===id}"><i aria-hidden="true">${swatches.map(c=>`<b style="background:${c}"></b>`).join('')}</i>${name}<span>${note}</span></button>`;
-  return card('Colours',`<p class="muted">Changes the colours only. Light and dark both still work.</p><div class="colour-choice" role="group" aria-label="Colours">${pick('eclipse','Eclipse','Silver, black and gold',['#f3f1ee','#181516','#8a5a1f','#ecb468'])}${pick('original','Original','Navy and blue',['#f4f6fa','#142037','#4263eb','#8398ff'])}</div>`);
+  const now=colourName();
+  return card('Colours','<p class="muted">Changes the colours only. Light and dark both still work.</p><div class="colour-choice" role="group" aria-label="Colours">'+Object.entries(colourThemes).map(([id,x])=>`<button type="button" data-colours="${id}" aria-pressed="${id===now}"><i aria-hidden="true">${x.swatches.map(c=>`<b style="background:${c}"></b>`).join('')}</i>${x.name}<span>${x.note}</span></button>`).join('')+'</div>');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-colours]');if(!b||!cloudReady)return;
-  if((state.colours==='original'?'original':'eclipse')===b.dataset.colours)return;
+  if(colourName()===b.dataset.colours)return;
   state.colours=b.dataset.colours;save();applyColours();MyLifeMotion.refreshTheme();
   for(const x of document.querySelectorAll('[data-colours]'))x.setAttribute('aria-pressed',String(x===b));
-  notify(state.colours==='original'?'Original colours are back.':'Eclipse colours are on.');
+  notify(state.colours==='original'?'Original colours are back.':colourThemes[colourName()].name+' colours are on.');
 });
 function render(){
   const finishMotion=MyLifeMotion.before();
@@ -2401,7 +2416,7 @@ function editBankNames(){
  d.showModal();
 }
 
-let financeView='tracking',txAccount='All',txFiltersOpen=false,financeReportsOpen=false;
+let txAmount='',financeView='tracking',txAccount='All',txFiltersOpen=false,financeReportsOpen=false;
 function bankIcon(name){
  const paths={
    bank:'M2 9 12 3l10 6H2Zm3 4v5m7-5v5m7-5v5M3 21h18',
@@ -2745,7 +2760,16 @@ function transactionFilterDropdown(){
  const option=(name,group)=>'<button type="button" class="tx-filter-option '+(group?'tx-filter-group':'tx-filter-child')+'" data-tx-filter="'+esc(name)+'" aria-pressed="'+(txCategory===name)+'">'+esc(name)+'</button>';
  return '<div class="tx-filter-field"><label id="txFilterLabel">Category</label><details class="tx-filter-dropdown" id="txFilterDropdown"><summary aria-labelledby="txFilterLabel txFilterValue"><span id="txFilterValue">'+esc(txCategory)+'</span><span aria-hidden="true" class="tx-filter-chevron"></span></summary><div class="tx-filter-options" role="group" aria-label="Transaction category filters">'+registerFilters().map(([group,children])=>option(group,true)+children.map(n=>option(n,false)).join('')).join('')+'</div></details></div>';
 }
-let txHistoryAccount='All',txHistoryTab='all',txHistoryFrom='',txHistoryTo='',txHistoryCategory='All',txHistoryEditing=null;
+let txHistoryAmount='',txHistoryAccount='All',txHistoryTab='all',txHistoryFrom='',txHistoryTo='',txHistoryCategory='All',txHistoryEditing=null;
+// 32 finds dollars with 32 in them ($332.10, $32.12). A point also looks at the cents, and 0.32 finds any amount with 32 cents.
+function amountMatches(amount,search){
+ const q=String(search||'').replace(/[$,\s]/g,'');if(!q)return true;
+ if(!/^\d*\.?\d*$/.test(q))return false;
+ const [dollars,cents]=Math.abs(Number(amount)||0).toFixed(2).split('.'),[d,c]=q.split('.');
+ if(c===undefined)return dollars.includes(d);
+ return cents.startsWith(c)&&(!Number(d)||dollars.endsWith(d));
+}
+function amountField(name,value){return '<label class="tx-amount-search">Amount<input name="'+name+'" type="text" inputmode="decimal" autocomplete="off" placeholder="32, or 0.32 for cents" value="'+esc(value)+'"></label>';}
 function registerRows(rows,mode,from,to,category,day){
  return rows.filter(a=>(mode==='all'||(mode==='future'?a.date>day:a.date<=day))&&(!from||a.date>=from)&&(!to||a.date<=to)&&transactionCategoryMatches(a,category)).sort((a,b)=>mode==='future'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
 }
@@ -2766,8 +2790,8 @@ function bankFilter(name,value){
  return `<label>Account<select name="${name}">${['All',...financeAccounts,'Unassigned'].map(k=>`<option value="${k}" ${value===k?'selected':''}>${k==='All'?'All accounts':esc(financeLabel(k))}</option>`).join('')}</select></label>`;
 }
 function transactionRows(){
- const day=today(),rows=bankRows(registerRows([...state.transactions].reverse(),'history',txFrom,txTo,txCategory,day),txAccount);
- const recent=rows.slice(0,10);
+ const day=today(),rows=bankRows(registerRows([...state.transactions].reverse(),'history',txFrom,txTo,txCategory,day),txAccount).filter(a=>amountMatches(a.amount,txAmount));
+ const recent=txAmount.trim()?rows:rows.slice(0,10);
  const items=recent.map(a=>{
    const credit=a.type==='Income'||a.type==='Card refund',transfer=a.type==='Card repayment';
    const name=financeLabel(a.account);
@@ -2782,7 +2806,7 @@ function transactionRows(){
     <td class="bank-actions"><button type="button" data-edit="transactions:${id}" aria-label="Edit ${title}" title="Edit">${bankIcon('edit')}</button><button type="button" data-delete="transactions:${id}" aria-label="Delete ${title}" title="Delete">${bankIcon('delete')}</button></td>
    </tr>`;
  }).join('');
- const filtered=txAccount!=='All'||txFrom||txTo||txCategory!=='All';
+ const filtered=txAmount.trim()||txAccount!=='All'||txFrom||txTo||txCategory!=='All';
  return `<div id="txRecentRows" data-as-of="${day}">
   ${items?`<table aria-label="Recent transactions"><tbody>${items}</tbody></table>`:`<div class="empty">${filtered?'No matches. Try clearing the filters.':'No transactions yet.'}</div>`}
   ${recent.some(t=>t.repeat!=='Once')?'<small class="bank-series">Recurring entries appear once, by start date.</small>':''}
@@ -2790,10 +2814,10 @@ function transactionRows(){
  </div>`;
 }
 function transactionRegisterCard(){
- const active=!!(txFrom||txTo||txAccount!=='All'||txCategory!=='All');
+ const active=!!(txAmount.trim()||txFrom||txTo||txAccount!=='All'||txCategory!=='All');
  return `<section class="card bank-activity"><div class="bank-row"><h2>Recent transactions</h2>
     <button type="button" class="secondary" data-bank-filter aria-controls="bankFilters" aria-expanded="${txFiltersOpen}">${bankIcon('filter')}${active?'Filtered':'Filter'}</button></div>
-   <div id="bankFilters" ${txFiltersOpen?'':'hidden'}>${bankFilter('txAccount',txAccount)}${transactionFilterDropdown()}${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}
+   <div id="bankFilters" ${txFiltersOpen?'':'hidden'}>${amountField('txAmount',txAmount)}${bankFilter('txAccount',txAccount)}${transactionFilterDropdown()}${field('From date','txFrom',txFrom,'date')}${field('To date','txTo',txTo,'date')}
     <button type="button" class="bank-link" data-clear-tx>Clear filters</button></div>${transactionRows()}</section>`;
 }
 
@@ -2805,13 +2829,14 @@ function closeTransactionHistory(){
 }
 function openTransactionHistory(tab){
  if(!cloudReady||page!=='Finances')return;
- txHistoryAccount=txAccount;txHistoryTab=['all','history','future'].includes(tab)?tab:'all';txHistoryFrom=txFrom;txHistoryTo=txTo;txHistoryCategory=txCategory;txHistoryEditing=null;
+ txHistoryAccount=txAccount;txHistoryTab=['all','history','future'].includes(tab)?tab:'all';txHistoryFrom=txFrom;txHistoryTo=txTo;txHistoryCategory=txCategory;txHistoryAmount=txAmount;txHistoryEditing=null;
  const d=$('transactionHistoryDialog');renderTransactionHistory();if(!d.open)d.showModal();d.querySelector('[data-history-close]').focus();
 }
+function txHistoryRows(){return bankRows(registerRows(state.transactions,txHistoryTab,txHistoryFrom,txHistoryTo,txHistoryCategory,today()),txHistoryAccount).filter(a=>amountMatches(a.amount,txHistoryAmount));}
 function renderTransactionHistory(keepScroll=false){
  const d=$('transactionHistoryDialog');if(!d)return;
  const old=d.querySelector('.tx-history-scroll'),top=keepScroll?old?.scrollTop||0:0,left=keepScroll?old?.scrollLeft||0:0;
- const day=today(),rows=bankRows(registerRows(state.transactions,txHistoryTab,txHistoryFrom,txHistoryTo,txHistoryCategory,day),txHistoryAccount);
+ const day=today(),rows=txHistoryRows();
  d.dataset.asOf=day;
  const e=txHistoryEditing?state.transactions.find(x=>String(x.id)===txHistoryEditing.id):null;
  if(txHistoryEditing&&!e)txHistoryEditing=null;
@@ -2824,15 +2849,23 @@ function renderTransactionHistory(keepScroll=false){
   else editor+='<form id="txHistoryEditForm"><div class="formgrid">'+transactionFields(e)+number('Amount (CAD)','amount',e.amount)+field('Start date','date',e.date,'date','required')+select('Category','category',financeCategories(e.type),financeCategory(e.type,e.category))+financeDescriptionField(e)+select('Repeat','repeat',['Once','Weekly','Biweekly','Monthly','Yearly'],e.repeat||'Once')+field('End date (optional)','end',e.end||'','date')+'</div><p class="muted">Editing a recurring entry changes its entire series.</p><div class="actions"><button type="submit">Save changes</button><button type="button" class="secondary" data-history-cancel>Cancel</button></div></form>';
   editor+='<p class="red" id="txHistoryError" role="alert" hidden></p></section>';
  }
- d.innerHTML='<div class="tx-history-head"><h2 id="transactionHistoryTitle">Transaction history</h2><button type="button" class="secondary" data-history-close>✕ Close</button></div><div class="tx-history-tabs" role="group" aria-label="Transaction date view">'+tabs+'</div><div class="tx-history-filters">'+field('From date','historyFrom',txHistoryFrom,'date')+field('To date','historyTo',txHistoryTo,'date')+txHistoryCategoryHTML()+bankFilter('historyAccount',txHistoryAccount)+'<button type="button" class="secondary" data-history-clear>Clear filters</button></div><p class="filter-summary" role="status">'+rows.length+' matching entries · Scroll to view all</p>'+editor+'<div class="tx-history-scroll" tabindex="0" aria-label="Scrollable transaction list">'+transactionTable(rows)+'</div><small class="tx-history-footer">All '+rows.length+' matching entries on one page. Each recurring series is listed once, by its start date.</small>';
+ d.innerHTML='<div class="tx-history-head"><h2 id="transactionHistoryTitle">Transaction history</h2><button type="button" class="secondary" data-history-close>✕ Close</button></div><div class="tx-history-tabs" role="group" aria-label="Transaction date view">'+tabs+'</div><div class="tx-history-filters">'+amountField('historyAmount',txHistoryAmount)+field('From date','historyFrom',txHistoryFrom,'date')+field('To date','historyTo',txHistoryTo,'date')+txHistoryCategoryHTML()+bankFilter('historyAccount',txHistoryAccount)+'<button type="button" class="secondary" data-history-clear>Clear filters</button></div><p class="filter-summary" role="status">'+rows.length+' matching entries · Scroll to view all</p>'+editor+'<div class="tx-history-scroll" tabindex="0" aria-label="Scrollable transaction list">'+transactionTable(rows)+'</div><small class="tx-history-footer">All '+rows.length+' matching entries on one page. Each recurring series is listed once, by its start date.</small>';
  const scroll=d.querySelector('.tx-history-scroll');scroll.scrollTop=top;scroll.scrollLeft=left;
+ // Only the list changes while typing, so the box keeps its place and the keyboard stays up.
+ d.oninput=ev=>{
+  if(ev.target.name!=='historyAmount')return;
+  txHistoryAmount=ev.target.value;const found=txHistoryRows();
+  d.querySelector('.filter-summary').textContent=found.length+' matching entries · Scroll to view all';
+  const list=d.querySelector('.tx-history-scroll');list.innerHTML=transactionTable(found);list.scrollTop=0;
+  const foot=d.querySelector('.tx-history-footer');foot.textContent=foot.textContent.replace(/^All \d+/,'All '+found.length);
+ };
  d.onchange=ev=>{const el=ev.target;if(el.name==='historyFrom')txHistoryFrom=el.value;else if(el.name==='historyTo')txHistoryTo=el.value;else if(el.name==='historyAccount')txHistoryAccount=el.value;else if(el.name==='historyCategory')txHistoryCategory=el.value;else if(el.form?.id==='txHistoryEditForm'){if(el.name==='type')updateFinanceCategories(el.form);if(el.name==='category')updateFinanceDescription(el.form);return;}else return;renderTransactionHistory();};
  d.onclick=async ev=>{
   if(ev.target===d){const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)closeTransactionHistory();return;}
   const b=ev.target.closest('button');if(!b||!cloudReady)return;
   if(b.hasAttribute('data-history-close')){closeTransactionHistory();return;}
   if(b.dataset.historyTab){txHistoryTab=b.dataset.historyTab;txHistoryEditing=null;renderTransactionHistory();return;}
-  if(b.hasAttribute('data-history-clear')){txHistoryAccount='All';txHistoryFrom='';txHistoryTo='';txHistoryCategory='All';renderTransactionHistory();return;}
+  if(b.hasAttribute('data-history-clear')){txHistoryAccount='All';txHistoryAmount='';txHistoryFrom='';txHistoryTo='';txHistoryCategory='All';renderTransactionHistory();return;}
   if(b.hasAttribute('data-history-cancel')){txHistoryEditing=null;renderTransactionHistory(true);return;}
   if(b.dataset.edit||b.dataset.delete){
    const action=b.dataset.edit||b.dataset.delete,id=action.slice('transactions:'.length),row=state.transactions.find(x=>String(x.id)===id);
@@ -5586,7 +5619,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.24.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.25.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -5927,6 +5960,10 @@ function bind(){
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
   root.onfocusout=e=>{const d=e.target.closest('.tx-filter-dropdown');if(d?.open&&e.relatedTarget&&!d.contains(e.relatedTarget))d.open=false;};
   root.oninput=e=>{
+    if(e.target.name==='txAmount'){
+      txAmount=e.target.value;const list=document.createElement('div');list.innerHTML=transactionRows();$('txRecentRows').replaceWith(list.firstElementChild);
+      const on=txAmount.trim()||txFrom||txTo||txAccount!=='All'||txCategory!=='All';root.querySelector('[data-bank-filter]').lastChild.textContent=on?'Filtered':'Filter';return;
+    }
     if(e.target.name==='monthlySpendingBudget'&&$('spendingSettingsPreview'))$('spendingSettingsPreview').textContent=spendingSettingsPreview(e.target.value);
     if(e.target.name==='linkQuery'){
       linkQuery=e.target.value;
@@ -5992,7 +6029,7 @@ function bind(){
       b.setAttribute('aria-expanded',String(txFiltersOpen));return;
     }
     if(b.hasAttribute('data-find-unassigned')){
-      txAccount='Unassigned';txFrom=txTo='';txCategory='All';txFiltersOpen=true;
+      txAccount='Unassigned';txAmount='';txFrom=txTo='';txCategory='All';txFiltersOpen=true;
       render();openTransactionHistory('history');return;
     }
     if(b.hasAttribute('data-home-task-done')){completeHomeTask(b.dataset.homeTaskDone,b);return;}
@@ -6042,7 +6079,7 @@ function bind(){
     if(b.hasAttribute('data-toggle-completed')){state.hideCompletedTasks=!state.hideCompletedTasks;save();render();$('content').querySelector('[data-toggle-completed]')?.focus();return;}
     if(b.hasAttribute('data-clear-work')){workFilter='All';workCategoryFilter='All';render();return;}
     if(b.hasAttribute('data-clear-tx')){
-      txFiltersOpen=false;txAccount='All';
+      txFiltersOpen=false;txAccount='All';txAmount='';
       txFrom='';
       txTo='';
       txCategory='All';
@@ -6231,7 +6268,7 @@ const MyLifeMotion=(()=>{
     const layer=document.createElement('div');
     layer.className='ml-wipe';
     layer.setAttribute('aria-hidden','true');
-    layer.style.background=state.colours==='original'?(state.theme==='dark'?'#101624':'#f4f6fa'):(state.theme==='dark'?'#100f10':'#f3f1ee');
+    layer.style.background=colourThemes[colourName()].page[state.theme==='dark'?1:0];
     document.body.append(layer);
     const circle=n=>'circle('+n+'px at '+x+'px '+y+'px)';
     const effect=layer.animate([
@@ -6466,15 +6503,15 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.24.0"></script>
-<script src="todo-logic.js?v=1.24.0"></script>
-<script src="todo-files.js?v=1.24.0"></script>
-<script src="todo.js?v=1.24.0"></script>
-<script src="quick-add.js?v=1.24.0"></script>
-<script src="university.js?v=1.24.0"></script>
-<script src="motion.js?v=1.24.0"></script>
-<script src="eclipse.js?v=1.24.0"></script>
-<script src="mobile.js?v=1.24.0"></script>
+<script src="todo-model.js?v=1.25.0"></script>
+<script src="todo-logic.js?v=1.25.0"></script>
+<script src="todo-files.js?v=1.25.0"></script>
+<script src="todo.js?v=1.25.0"></script>
+<script src="quick-add.js?v=1.25.0"></script>
+<script src="university.js?v=1.25.0"></script>
+<script src="motion.js?v=1.25.0"></script>
+<script src="eclipse.js?v=1.25.0"></script>
+<script src="mobile.js?v=1.25.0"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
