@@ -18,11 +18,11 @@ async function run(browser,name,width,height,dark){
  await get(dark=>{googleOwner='fixture';cloudReady=true;accessOwner=true;cloudSave=async d=>{if(window.failSave)throw Error('offline');window.saved=d;};
   Object.assign(state,{aiConsent:true,theme:dark?'dark':'light',accountOpening:{cutoff:'2026-06-01',balances:{Chequing:70000,'Budget account':20000,Mastercard:35000}},transactions:[]});
   document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();go('Finances');},dark);
- const D=page.locator('#cardDueDialog'),button=page.locator('[data-card-due]'),toast=()=>page.locator('#toast').innerText(),shut=()=>D.waitFor({state:'hidden'}),save=()=>D.locator('[type=submit]').click();
- const shot=async n=>{if(out){await page.clock.runFor(600);await page.screenshot({path:path.join(out,name+'-'+n+'.png')});}},fits=async n=>assert(await get(()=>document.documentElement.scrollWidth<=innerWidth),n+' fits');
+ const D=page.locator('#cardDueDialog'),card=page.locator('.bank-credit [data-card-open]'),K=page.locator('#cardDialog'),button={innerText:()=>card.innerText(),waitFor:()=>card.waitFor(),click:async()=>{await card.click();await K.locator('[data-card-due]').click();}},toast=()=>page.locator('#toast').innerText(),shut=()=>D.waitFor({state:'hidden'}),save=()=>D.locator('[type=submit]').click();
+ const shot=async n=>{if(out){await page.clock.runFor(600);await page.waitForTimeout(500);await page.screenshot({path:path.join(out,name+'-'+n+'.png')});}},fits=async n=>assert(await get(()=>document.documentElement.scrollWidth<=innerWidth),n+' fits');
  const set=async v=>{await button.click();await D.locator('[name=date]').fill(v);},error=async re=>{const e=D.locator('[role=alert]:not([hidden])');await e.waitFor();assert.match(await e.innerText(),re);};
  // Without Google Calendar: only MyLife's own reminder.
- assert.equal(await button.innerText(),'Add due date');await shot('empty');await set('2026-06-10');await save();await error(/today or a later/);await D.locator('[name=date]').fill('2027-06-10');await save();await error(/2 months/);
+ assert.equal(await button.innerText(),'Statement and due date');await shot('empty');await set('2026-06-10');await save();await error(/today or a later/);await D.locator('[name=date]').fill('2027-06-10');await save();await error(/2 months/);
  assert(await D.locator('[name=phone]').isDisabled());await D.locator('[name=date]').fill('2026-06-30');assert.match(await D.innerText(),/from .*Jun.* 23/);
  await get(()=>{failSave=true});await save();await error(/Not saved/);assert.equal(await get(()=>state.cardDue),undefined);await get(()=>{failSave=false});await save();await shut();
  assert.match(await button.innerText(),/Jun.* 30 · in 15 days/);assert.equal(await page.locator('.card-due-notice').count(),0);assert.deepEqual(await get(()=>saved.cardDue),{date:'2026-06-30'});assert.deepEqual(calls,[]);
@@ -42,7 +42,22 @@ async function run(browser,name,width,height,dark){
  await get(()=>{googleToken='';render()});await set('2026-06-27');await save();await error(/Reconnect/);await D.locator('[data-due-close]').click();
  await get(()=>{googleToken='t';render()});await button.click();await D.locator('[name=phone]').uncheck();await save();await shut();assert.equal(events.size,0);assert.deepEqual(await get(()=>state.cardDue),{date:'2026-06-21'});
  await set('2026-06-21');await D.locator('[name=phone]').check();await save();await shut();assert.equal(events.size,1);await button.click();await D.locator('[data-due-remove]').click();await shut();
- assert.equal(events.size,0);assert.equal(await get(()=>'cardDue' in state),false);assert.equal(await button.innerText(),'Add due date');
+ assert.equal(events.size,0);assert.equal(await get(()=>'cardDue' in state),false);assert.equal(await button.innerText(),'Statement and due date');
+ // The card opens anywhere, split like a bank app. Record payment on the card still works by itself.
+ await get(()=>{state.cardDue={date:'2026-06-20'};state.transactions=[{id:'n',type:'Expense',title:'Shoes',category:'Shopping',account:'Mastercard',amount:81.35,date:'2026-06-14',repeat:'Once',end:''}];render()});
+ await page.clock.runFor(6000);const spot=await get(()=>{const t=document.querySelector('.bank-credit .bank-total');t.scrollIntoView({block:'center'});const r=t.getBoundingClientRect();return [r.x+4,r.y+4]});await page.mouse.click(...spot);await K.waitFor();assert.match(await K.innerText(),/not your total/);await shot('card-new');
+ await K.locator('[data-card-edit]').click();const F=K.locator('form'),bad=async re=>{const e=F.locator('[role=alert]:not([hidden])');await e.waitFor();assert.match(await e.innerText(),re);},press=()=>F.locator('[type=submit]').click();
+ await press();await bad(/Enter your statement/);await F.locator('[name=amount]').fill('1,350.00');await F.locator('[name=date]').fill('2026-06-20');await press();await bad(/future/);await F.locator('[name=date]').fill('2026-04-01');await press();await bad(/latest statement/);
+ await F.locator('[name=date]').fill('2026-05-28');await F.locator('[name=min]').fill('2000');await press();await bad(/more than/);await F.locator('[name=amount]').fill('350');await F.locator('[name=min]').fill('10');await fits('statement form');await shot('card-form');
+ await get(()=>{failSave=true});await press();await bad(/Not saved/);assert.equal(await get(()=>'cardStatement' in state),false);await get(()=>{failSave=false});await press();
+ await K.locator('.card-pay').waitFor();const said=await K.innerText();for(const re of [/Left to pay[\s\S]*\$350\.00/,/by .*Jun.* 20/,/Minimum payment[\s\S]*\$10\.00/,/New since your statement[\s\S]*\$81\.35/,/Total balance[\s\S]*\$431\.35/])assert.match(said,re);
+ assert.deepEqual(await get(()=>saved.cardStatement),{cents:35000,date:'2026-05-28',min:1000});await page.clock.runFor(6000);await fits('card');await shot('card');await K.locator('[data-card-close]').click();
+ assert.match(await card.innerText(),/\$350\.00 due/);await shot('card-tracking');
+ await get(()=>go('Home'));await page.locator('.card-due-notice').waitFor();assert.match(await page.locator('.card-due-notice').innerText(),/Pay \$350\.00/);await shot('card-home');await get(()=>go('Finances'));
+ const editor=page.locator('#bankEditor');await page.locator('.bank-credit [data-add-tx]').click();await editor.waitFor();assert(!await K.isVisible());await editor.locator('[data-bank-close]').first().click();
+ await card.click();await K.locator('[data-add-tx]').click();await editor.waitFor();assert(!await K.isVisible());assert.equal(await editor.locator('[name=type]').inputValue(),'Card repayment');await editor.locator('[name=account]').selectOption('Chequing');await editor.locator('[name=amount]').fill('350');await editor.locator('[data-save-form]').click();await editor.waitFor({state:'hidden'});
+ assert.match(await card.innerText(),/Statement paid/);assert.equal(await page.locator('.card-due-notice').count(),0);await page.clock.runFor(6000);await card.click();assert.match(await K.innerText(),/due .*Jul.* 20[\s\S]*Total balance[\s\S]*\$81\.35/);await shot('card-paid');
+ await K.locator('[data-card-edit]').click();await K.locator('[data-card-clear]').click();await page.waitForFunction(()=>!('cardStatement' in state));
  assert.deepEqual(errors,[]);console.log('PASS '+name);await page.close();
 }
 (async()=>{const browser=await chromium.launch();try{await Promise.all([run(browser,'phone',390,844),run(browser,'small',360,640,true),run(browser,'desktop',1440,900)]);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

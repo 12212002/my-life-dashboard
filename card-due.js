@@ -1,4 +1,5 @@
-/* When the Mastercard payment is due. The date repeats every month. MyLife shows a reminder from a week before, and can
+/* The Mastercard, split the way a bank splits it: the statement balance is what the due date is for, and the total also
+   has purchases since the statement closed, which go on the next one. When the payment is due. The date repeats every month. MyLife shows a reminder from a week before, and can
    keep one private monthly event in Google Calendar, whose own alert reaches the phone. No server of ours is involved. */
 const CardDue=(()=>{
  const EARLY=7,TITLE='Mastercard payment due',ALERT=EARLY*1440-540; // 9 AM, a week before an all-day event.
@@ -21,17 +22,104 @@ const CardDue=(()=>{
   const paid=registerOccurrences(day).filter(t=>t.type==='Card repayment'&&t.date>before&&t.date<=day).reduce((c,t)=>c+Math.round(t.amount*100),0);
   return {date,days:daysTo(day,date),before,paid};
  }
- const when=d=>d===0?'today':d===1?'tomorrow':'in '+d+' days';
+ const when=d=>d===0?'today':d===1?'tomorrow':d<0?(d===-1?'yesterday':-d+' days ago'):'in '+d+' days';
  const long=d=>dateObj(d).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'});
- function line(){
-  const i=info();
-  return `<button type="button" class="bank-due" data-card-due>${i?'Due '+long(i.date)+' · '+when(i.days):'Add due date'}</button>`;
+
+ // ---- Statement -----------------------------------------------------------------------------------------------------
+ const cents=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e10;
+ const validStatement=v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&financeDateValid(v.date)&&cents(v.cents)&&(v.min===undefined||cents(v.min)&&v.min<=v.cents);
+ const entered=()=>validStatement(state.cardStatement)?state.cardStatement:null;
+ const total=()=>displayBalances(today())?.balances.Mastercard??0;
+ // A statement is due at least two weeks after it closes: the first due day from then on.
+ function dueAfter(closed){
+  const due=saved();if(!due)return '';
+  const from=shiftDay(closed,14),n=Number(due.date.slice(8)),here=inMonth(from.slice(0,7),n);
+  return here>=from?here:inMonth(step(from.slice(0,7),1),n);
  }
- // Shown on Home and Tracking for the last week, while something is still owed.
+ // The latest statement closed by a day. Until the real figure is typed in, later months are worked out from the entries.
+ function statement(day=today()){
+  const base=entered();if(!base||base.date>day)return null;
+  let closed=base.date;
+  for(let k=1;;k++){const d=inMonth(step(base.date.slice(0,7),k),Number(base.date.slice(8)));if(d>day)break;closed=d;}
+  const guess=closed!==base.date,was=guess?displayBalances(closed)?.balances.Mastercard:base.cents;
+  if(was===undefined)return null;
+  const amount=Math.max(0,was),paid=registerOccurrences(day).filter(t=>t.type==='Card repayment'&&t.date>closed&&t.date<=day).reduce((c,t)=>c+Math.round(t.amount*100),0);
+  const owed=total(),left=owed<=0?0:Math.max(0,amount-paid),due=dueAfter(closed);
+  return {closed,guess,amount,paid,left,due,days:due?daysTo(day,due):null,min:guess?undefined:base.min,total:owed,fresh:owed-left,next:!due||due<day?next(day):inMonth(step(due.slice(0,7),1),Number(saved().date.slice(8)))};
+ }
+ function line(){
+  const i=info(),s=statement();
+  const button=(text)=>`<button type="button" class="bank-due" data-card-open>${text}</button>`;
+  if(!s)return button(i?'Due '+long(i.date)+' · '+when(i.days):'Statement and due date');
+  if(!s.left)return button(s.amount?'Statement paid'+(i?' · next due '+bankDate(s.next):''):'Nothing due on your statement');
+  return button((s.guess?'About ':'')+money(s.left/100)+' due'+(s.due?' '+long(s.due)+' · '+when(s.days):' on your statement'));
+ }
+ // Shown on Home and Tracking for the last week, and after it, while the statement isn't paid.
  function notice(home=false){
-  const i=info();if(!i||i.days>EARLY)return '';
-  const owed=displayBalances(today())?.balances.Mastercard??0;if(owed<=0)return '';
-  return `<p class="notice card-due-notice" role="status"><strong>Your Mastercard payment is due ${when(i.days)}</strong>${i.days>1?' ('+long(i.date)+')':''}. You owe ${money(owed/100)}.${i.paid?' You’ve paid '+money(i.paid/100)+' since '+bankDate(i.before)+'.':''}${home?' <button type="button" class="bank-link" data-go="Finances">Open Finances</button>':''}</p>`;
+  const s=statement(),i=info(),owed=total(),open=home?' <button type="button" class="bank-link" data-go="Finances">Open Finances</button>':'';
+  if(owed<=0||!i)return '';
+  if(s&&s.due){
+   if(!s.left||s.days>EARLY)return '';
+   const amount=(s.guess?'about ':'')+money(s.left/100);
+   return `<p class="notice card-due-notice" role="status"><strong>${s.days<0?'Your Mastercard statement was due '+when(s.days):'Your Mastercard statement is due '+when(s.days)}</strong>${s.days>1||s.days<-1?' ('+long(s.due)+')':''}. ${s.days<0?'MyLife still shows '+amount+' unpaid.':'Pay '+amount+'.'}${s.paid?' You’ve paid '+money(s.paid/100)+' since it closed.':''}${open}</p>`;
+  }
+  if(i.days>EARLY)return '';
+  return `<p class="notice card-due-notice" role="status"><strong>Your Mastercard payment is due ${when(i.days)}</strong>${i.days>1?' ('+long(i.date)+')':''}. Your total balance is ${money(owed/100)}. Add your statement balance to see how much of it is due.${open}</p>`;
+ }
+
+ // ---- Card details --------------------------------------------------------------------------------------------------
+ const row=(name,value,small='',cls='')=>`<div class="card-row${cls}"><span>${name}${small?'<small>'+small+'</small>':''}</span><strong>${value}</strong></div>`;
+ function details(){
+  const s=statement(),i=info(),owed=total(),old=entered(),about=s?.guess?'About ':'';
+  const top=s?`<div class="card-pay"><span>${s.left?'Left to pay on your statement':s.amount?'Statement paid':'Nothing due on your statement'}</span><strong class="metric">${about}${money(s.left/100)}</strong>
+    <p>${!s.left?(i?'Your next statement is due '+long(s.next)+'.':'You’re all caught up.'):s.due?(s.days<0?'This was due '+long(s.due)+'. If you’ve paid it, record the payment.':'Pay this by <b>'+long(s.due)+'</b> ('+when(s.days)+') to avoid interest.'):'Add a due date to get a reminder.'}</p></div>`
+   :`<p class="card-due-hint">Your due date is for your <b>statement balance</b>, not your total. Add it from your bank app or latest statement to see how much is due.</p>`;
+  const rows=s?row('Statement balance',about+money(s.amount/100),'Closed '+bankDate(s.closed,true))+(s.paid?row('Paid since then','−'+money(s.paid/100)):'')+(s.min!==undefined?row('Minimum payment',money(s.min/100),s.paid>=s.min?'Covered':'Avoids a late fee, but interest still applies'):'')+
+    (s.fresh>=0?row('New since your statement',money(s.fresh/100),'Goes on your next statement'):''):'';
+  const check=s&&s.fresh<0?`<p class="card-due-hint">Your total is lower than what’s left on this statement. A refund can cause that, or a missing purchase. Check your bank app.</p>`:'';
+  const guess=s?.guess?`<p class="card-due-hint">MyLife worked out this statement from your entries. Add the real balance when your bank posts it.</p>`:'';
+  return `<dialog id="cardDialog" class="card-due-dialog" aria-labelledby="cardTitle"><div class="bank-row"><h2 id="cardTitle">Mastercard</h2><button type="button" aria-label="Close" class="secondary" data-card-close>${bankIcon('close')}</button></div>
+   <div data-card-view>${top}<div class="card-rows">${rows}${row(owed<0?'Total credit':'Total balance',money(Math.abs(owed)/100),'Everything on the card today',' card-total')}</div>${check}${guess}
+   <div class="card-actions"><button type="button" data-card-edit>${old?'Update statement':'Add statement balance'}</button><button type="button" class="secondary" data-add-tx="Card repayment">Record payment</button><button type="button" class="secondary" data-card-due>${i?'Change due date':'Add due date'}</button></div></div>
+   <form id="cardStatementForm" novalidate hidden><label>Statement balance (CAD)<input name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></label><p class="card-due-hint">Your bank may call it “New balance”. Don’t use your current or total balance.</p>
+   <label>Statement closing date<input name="date" type="date" required></label><p class="card-due-hint">The last day the statement covers. It’s not the due date.</p>
+   <label>Minimum payment (optional)<input name="min" inputmode="decimal" autocomplete="off" placeholder="0.00"></label><p class="red" role="alert" hidden></p>
+   <div class="bank-row"><button type="button" class="bank-link" data-card-back>Back</button><button type="submit">Save statement</button></div>${old?'<button type="button" class="bank-link" data-card-clear>Remove statement</button>':''}</form></dialog>`;
+ }
+ function openCard(){
+  const d=$('cardDialog'),q=s=>d.querySelector(s),f=$('cardStatementForm'),view=q('[data-card-view]'),error=f.querySelector('[role=alert]'),{amount,date,min}=f.elements,owner=googleOwner,old=entered(),s=statement();
+  let pending=false;
+  const edit=on=>{view.hidden=on;f.hidden=!on;error.hidden=true;if(!on)return;const same=old&&!s?.guess;f.reset();amount.value=same?(old.cents/100).toFixed(2):'';min.value=same&&old.min!==undefined?(old.min/100).toFixed(2):'';date.value=s?.closed||old?.date||'';date.max=today();amount.focus();};
+  const shut=()=>{if(!pending)d.close();};
+  async function save(value,said){
+   if(pending||!cloudReady||owner!==googleOwner||!d.isConnected)return;
+   error.hidden=true;pending=f.inert=true;
+   try{
+    if(JSON.stringify(entered())!==JSON.stringify(old))throw Error('The statement changed on another device. Close this and open it again.');
+    await commitFinance(()=>{if(value)state.cardStatement=value;else delete state.cardStatement;}).catch(()=>{throw Error('Not saved: the cloud didn’t confirm it. Try again.');});
+    if(owner!==googleOwner||!cloudReady)return;
+    d.close();render();notify(said);if(page==='Finances'&&$('cardDialog'))openCard();
+   }catch(e){if(owner===googleOwner&&d.isConnected){error.textContent=e.message;error.hidden=false;}}
+   finally{pending=f.inert=false;}
+  }
+  edit(false);
+  q('[data-card-close]').onclick=shut;d.oncancel=e=>{if(pending)e.preventDefault();};
+  q('[data-card-edit]').onclick=()=>edit(true);q('[data-card-back]').onclick=()=>edit(false);
+  for(const b of view.querySelectorAll('[data-add-tx],[data-card-due]'))b.addEventListener('click',shut,{once:true,capture:true});
+  if(old)q('[data-card-clear]').onclick=()=>void save(null,'Statement removed.');
+  f.onsubmit=e=>{
+   e.preventDefault();
+   const fail=m=>{error.textContent=m;error.hidden=false;},read=(el,what)=>{const n=Math.round(parseAmount(el.value.replace(/[$\s]|,(?=\d{3})/g,''))*100);if(!cents(n))throw Error('Enter '+what+' as 0 or more.');return n;};
+   try{
+    if(!amount.value.trim())throw Error('Enter your statement balance.');
+    const value={cents:read(amount,'your statement balance'),date:date.value};
+    if(!financeDateValid(value.date)||value.date>today())throw Error('Choose the day your latest statement closed. It can’t be in the future.');
+    if(daysTo(value.date,today())>45)throw Error('Use your latest statement. It should have closed in the last month or so.');
+    if(min.value.trim()){value.min=read(min,'the minimum payment');if(value.min>value.cents)throw Error('The minimum payment can’t be more than the statement balance.');}
+    void save(value,'Statement saved.');
+   }catch(err){fail(err.message);}
+  };
+  if(!d.open)d.showModal();
  }
 
  // ---- Google Calendar -----------------------------------------------------------------------------------------------
@@ -109,5 +197,5 @@ const CardDue=(()=>{
   });
   d.showModal();
  }
- return {next,info,line,notice,dialog,open,valid,event};
+ return {next,info,line,notice,dialog:()=>dialog()+details(),open,openCard,statement,valid,validStatement,event};
 })();

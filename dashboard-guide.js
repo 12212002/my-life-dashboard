@@ -180,7 +180,7 @@ export const tutorialTopics = [
       ],
       [
         "Correct balance, late entries and duplicates",
-        "Set when your Mastercard is due on its card, and MyLife reminds you from a week before. Correct balance can match all three accounts in one step, and Undo takes the whole step back. If you add an entry dated before a correction, it isn't counted until you answer Already included? Entries from the same day are counted but still asked about. Actually yours is cash minus what you owe on Mastercard.",
+        "Tap the Mastercard to see your statement balance, what's left to pay on it, new purchases and your total. The due date is for the statement balance, and MyLife reminds you from a week before. Correct balance can match all three accounts in one step, and Undo takes the whole step back. If you add an entry dated before a correction, it isn't counted until you answer Already included? Entries from the same day are counted but still asked about. Actually yours is cash minus what you owe on Mastercard.",
         "Open Tracking and choose Correct balance. Answer Already included? when it appears. If a form warns about a likely duplicate, change it or choose Save anyway. Wait for Transaction saved before closing.",
         "metrics"
       ]
