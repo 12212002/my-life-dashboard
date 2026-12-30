@@ -28,9 +28,13 @@ const tidy=async()=>assert.deepEqual(await get(()=>{const e=document.getElementB
 await get(()=>{googleCalendars=[{id:'g',summary:'Main',backgroundColor:'#4285f4',accessRole:'owner',primary:true},{id:'h',summary:'Family',backgroundColor:'#16a765',accessRole:'writer'},{id:'r',summary:'Holidays',backgroundColor:'#fc573b',accessRole:'reader'}];
  googleEvents.forEach(a=>{a.editable=true;Object.assign(a.raw,{summary:a.title,location:a.notes})});googleEvents.find(a=>a.id==='k').raw.htmlLink='https://www.google.com/calendar/event?eid=abc';window.writes=[];window.failing=false;googleSeriesWrite=async(...a)=>{if(failing)throw Error('Google said no.');writes.push(a.map(x=>x===undefined?null:x));};window.refreshes=0;googleRefresh=async()=>{refreshes++};googleSearch=undefined;render();});
 // Only the calendar is on the page.
-assert.equal(await L('.card').count(),0);assert.equal(await L('.week-day').count(),phone?3:7);assert.equal(await L('form').count(),0);
-assert.equal(await L('.cal-title').innerText(),phone?'Jan 13 – 15':'January 10 – 16');await snap('week');
-await L('[data-cal="1"]').click();assert.equal(await L('.cal-title').innerText(),phone?'Jan 16 – 18':'January 17 – 23');await L('[data-cal=today]').click();
+assert.equal(await L('.card').count(),0);assert.equal(await L('.week-day').count(),phone?5:7);assert.equal(await L('form').count(),0);
+assert.equal(await L('.cal-title').innerText(),phone?'Jan 11 – 15':'January 10 – 16');await snap('week');
+const titles=[];for(const by of [1,1,-1,-1,-1]){await L('[data-cal="'+by+'"]').click();titles.push(await L('.cal-title').innerText()+' '+await L('.week-day').count());}
+assert.deepEqual(titles,phone?['Jan 16 – 17 2','Jan 18 – 22 5','Jan 16 – 17 2','Jan 11 – 15 5','Jan 9 – 10 2']:['January 17 – 23 7','January 24 – 30 7','January 17 – 23 7','January 10 – 16 7','January 3 – 9 7']);
+// Any day opens the group that holds it, and everything shown has been loaded.
+for(const [d,first,count] of [['2027-01-16','2027-01-16',2],['2027-01-17','2027-01-16',2],['2027-01-18','2027-01-18',5]])assert.deepEqual(await get(d=>{calAnchor=d;const w=calWeekDays(),r=calendarRange();return [calPhone()?w[0]:'',calPhone()?w.length:0,w[0]>=r.start&&w.at(-1)<r.end]},d),[phone?first:'',phone?count:0,true]);
+await L('[data-cal=today]').click();assert.equal(await L('.cal-title').innerText(),phone?'Jan 11 – 15':'January 10 – 16');
 // Details open beside the event.
 const ev=L('.cal-event').filter({hasText:'Birthday'}).first();await ev.scrollIntoViewIfNeeded();await ev.click();assert.match(await det.innerText(),/Birthday[\s\S]*Restaurant, 12 Main St[\s\S]*Main/);
 assert.equal(await det.getByText('Open in Google').getAttribute('rel'),'noopener noreferrer');

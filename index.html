@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.31.0"><link rel="stylesheet" href="todo.css?v=1.31.0"><link rel="stylesheet" href="quick-add.css?v=1.31.0"><link rel="stylesheet" href="motion.css?v=1.31.0"><link rel="stylesheet" href="eclipse.css?v=1.31.0">
+</style><link rel="stylesheet" href="forecast.css?v=1.31.1"><link rel="stylesheet" href="todo.css?v=1.31.1"><link rel="stylesheet" href="quick-add.css?v=1.31.1"><link rel="stylesheet" href="motion.css?v=1.31.1"><link rel="stylesheet" href="eclipse.css?v=1.31.1">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1656,8 +1656,8 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.31.0"><link rel="stylesheet" href="university.css?v=1.31.0">
-<link rel="stylesheet" href="home.css?v=1.31.0"><link rel="stylesheet" href="mobile.css?v=1.31.0"><link rel="stylesheet" href="calendar.css?v=1.31.0"><link rel="stylesheet" href="colour-themes.css?v=1.31.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.31.1"><link rel="stylesheet" href="university.css?v=1.31.1">
+<link rel="stylesheet" href="home.css?v=1.31.1"><link rel="stylesheet" href="mobile.css?v=1.31.1"><link rel="stylesheet" href="calendar.css?v=1.31.1"><link rel="stylesheet" href="colour-themes.css?v=1.31.1">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1880,7 +1880,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.31.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.31.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -3740,11 +3740,16 @@ function weekStart(s){
   return shiftDay(s,-dateObj(s).getDay())
 }
 
-// Phones show three days at a time, computers a whole week.
+// Phones show Monday to Friday, then the weekend on its own. Computers show the whole week.
 const calPhone=()=>typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
-function calWeekDays(){const phone=calPhone(),start=phone?calAnchor:weekStart(calAnchor);return Array.from({length:phone?3:7},(_,i)=>shiftDay(start,i));}
+function calWeekDays(){
+ const sunday=weekStart(calAnchor),day=dateObj(calAnchor).getDay();
+ const [start,length]=!calPhone()?[sunday,7]:day===0?[shiftDay(sunday,-1),2]:day===6?[calAnchor,2]:[shiftDay(sunday,1),5];
+ return Array.from({length},(_,i)=>shiftDay(start,i));
+}
+function calWeekMove(by){const days=calWeekDays();return calPhone()?by>0?shiftDay(days.at(-1),1):shiftDay(days[0],-1):shiftDay(calAnchor,7*by);}
 // A phone loads two weeks, so moving a few days inside them asks Google for nothing.
-function calendarRange(){const week=calView==='Week',start=weekStart(week?calAnchor:calAnchor.slice(0,7)+'-01');return {start,end:shiftDay(start,week?(calPhone()?14:7):42)};}
+function calendarRange(){const week=calView==='Week',start=weekStart(week?calWeekDays()[0]:calAnchor.slice(0,7)+'-01');return {start,end:shiftDay(start,week?(calPhone()?14:7):42)};}
 function calendarMoved(){
  render();if(!googleToken)return;
  const {start,end}=calendarRange();
@@ -4716,7 +4721,7 @@ function calendar(){
   const {grid,title}=calendarGrid(),week=calView==='Week';
   const open=(name,label,cls,text='')=>`<button type="button" class="${cls}" data-cal-panel="${name}" aria-haspopup="dialog"${` aria-label="${label||text}" title="${label||text}"`}>${calIcons[name]}${text?'<span>'+text+'</span>':''}</button>`;
   // Before Google is ever connected, the Connect line says all there is to say.
-  return (googleToken||calendarPreference()?.enabled===true?manualSyncCard():'')+`<div class="cal-page"><div data-render-day="${easternToday()}" class="cal-toolbar"><h2 class="cal-title">${title}</h2>${open('menu','Search, calendars and more','secondary cal-round cal-phone')}<div class="row cal-move"><button type="button" class="secondary cal-round" data-cal="-1" aria-label="Earlier">${calIcon('<path d="m15 5-7 7 7 7"/>')}</button><button type="button" class="secondary" data-cal="today">Today</button><button type="button" class="secondary cal-round" data-cal="1" aria-label="Later">${calIcon('<path d="m9 5 7 7-7 7"/>')}</button></div><div class="row cal-views"><button class="${week?'':'secondary'}" data-cal-view="Week" aria-pressed="${week}">Week</button><button class="${week?'secondary':''}" data-cal-view="Month" aria-pressed="${!week}">Month</button></div><div class="row cal-tools">${open('search','Search events','secondary cal-round')}${open('calendars','','secondary','Calendars')}${open('form','','','Add event')}</div></div>${calNotice()}<div class="cal-scroll ${week?'cal-week-scroll':''}" data-week-key="${week?calWeekDays()[0]:''}" style="--days:${calWeekDays().length}">${grid}</div></div>`+(sdAllowed()&&sdSettings().enabled?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Manage monitoring</button>'):'')+calPanelHTML();
+  return (googleToken||calendarPreference()?.enabled===true?manualSyncCard():'')+`<div class="cal-page"><div data-render-day="${easternToday()}" class="cal-toolbar"><h2 class="cal-title">${title}</h2>${open('menu','Search, calendars and more','secondary cal-round cal-phone')}<div class="row cal-move"><button type="button" class="secondary cal-round" data-cal="-1" aria-label="Earlier">${calIcon('<path d="m15 5-7 7 7 7"/>')}</button><button type="button" class="secondary" data-cal="today">Today</button><button type="button" class="secondary cal-round" data-cal="1" aria-label="Later">${calIcon('<path d="m9 5 7 7-7 7"/>')}</button></div><div class="row cal-views"><button class="${week?'':'secondary'}" data-cal-view="Week" aria-pressed="${week}">Week</button><button class="${week?'secondary':''}" data-cal-view="Month" aria-pressed="${!week}">Month</button></div><div class="row cal-tools">${open('search','Search events','secondary cal-round')}${open('calendars','','secondary','Calendars')}${open('form','','','Add event')}</div></div>${calNotice()}<div class="cal-scroll ${week?'cal-week-scroll cal-days-'+calWeekDays().length:''}" data-week-key="${week?calWeekDays()[0]:''}" style="--days:${calWeekDays().length}">${grid}</div></div>`+(sdAllowed()&&sdSettings().enabled?card('Smart Depart','<div data-sd-summary>'+sdSummary()+'</div><button data-go="Smart Depart">Manage monitoring</button>'):'')+calPanelHTML();
 }
 function calPanelKey(){return calPanel+':'+(edit?.key==='calendar'?'l'+edit.id:googleEdit?'g'+googleEdit.id+(googleEdit.scope||''):'');}
 function calPanelHTML(){
@@ -6123,7 +6128,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.31.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.31.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6459,7 +6464,7 @@ function bind(){
   if(sdAllowed())sdBind(root);
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.31.0');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.31.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -6579,7 +6584,7 @@ function bind(){
     if(b.hasAttribute('data-google-details')){calendarDetails(Number(b.dataset.googleDetails),b);return;}
     if(b.dataset.googleAction){googleAction(b.dataset.googleAction,b.dataset.googleIndex);return;}
     if(b.dataset.cal){
-      calAnchor=b.dataset.cal==='today'?easternToday():calView==='Week'?shiftDay(calAnchor,(calPhone()?3:7)*Number(b.dataset.cal)):addMonths(calAnchor,Number(b.dataset.cal));
+      calAnchor=b.dataset.cal==='today'?easternToday():calView==='Week'?calWeekMove(Number(b.dataset.cal)):addMonths(calAnchor,Number(b.dataset.cal));
       calMonth=calAnchor.slice(0,7);
       calendarMoved();
     }
@@ -7010,18 +7015,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.31.0"></script>
-<script src="todo-logic.js?v=1.31.0"></script>
-<script src="todo-files.js?v=1.31.0"></script>
-<script src="todo.js?v=1.31.0"></script>
-<script src="quick-add.js?v=1.31.0"></script>
-<script src="card-due.js?v=1.31.0"></script>
-<script src="forecast-engine.js?v=1.31.0"></script>
-<script src="forecast.js?v=1.31.0"></script>
-<script src="university.js?v=1.31.0"></script>
-<script src="motion.js?v=1.31.0"></script>
-<script src="eclipse.js?v=1.31.0"></script>
-<script src="mobile.js?v=1.31.0"></script>
+<script src="todo-model.js?v=1.31.1"></script>
+<script src="todo-logic.js?v=1.31.1"></script>
+<script src="todo-files.js?v=1.31.1"></script>
+<script src="todo.js?v=1.31.1"></script>
+<script src="quick-add.js?v=1.31.1"></script>
+<script src="card-due.js?v=1.31.1"></script>
+<script src="forecast-engine.js?v=1.31.1"></script>
+<script src="forecast.js?v=1.31.1"></script>
+<script src="university.js?v=1.31.1"></script>
+<script src="motion.js?v=1.31.1"></script>
+<script src="eclipse.js?v=1.31.1"></script>
+<script src="mobile.js?v=1.31.1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7791,7 +7796,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.31.0');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.31.1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

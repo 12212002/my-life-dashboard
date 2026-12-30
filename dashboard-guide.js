@@ -86,7 +86,7 @@ export const tutorialTopics = [
       [
         "Schedule and views",
         "Local events, dated unfinished tasks and visible Google events in Toronto time. Week is a time grid, Month a date grid. Google colors use available calendar/event colors; work tasks orange, personal blue, both split.",
-        "Choose Week or Month. Arrows move one period; Today returns to the current date. On a phone, Week shows three days at a time. Scroll inside the calendar for the hours not shown. Click an event for its details, and to edit or delete it.",
+        "Choose Week or Month. Arrows move one period; Today returns to the current date. On a phone, Week shows Monday to Friday, and the arrows go to the weekend and then the next week. Scroll inside the calendar for the hours not shown. Click an event for its details, and to edit or delete it.",
         "calendar"
       ],
       [

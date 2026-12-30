@@ -96,7 +96,7 @@ body .cal-panel:not(.cal-panel-form) .cal-panel-note{background:var(--bg);color:
  .cal-page .cal-scroll.cal-week-scroll .week-time-scroll{min-height:0}
  .cal-page .cal-week-scroll .week-hours,.cal-page .cal-week-scroll .week-day{height:calc(1440 * var(--minute-px))}
  .cal-page .cal-week-scroll .week-day{background-image:repeating-linear-gradient(to bottom,var(--calendar-grid) 0px,var(--calendar-grid) 1px,transparent 1px,transparent calc(60 * var(--minute-px)))}
- .cal-page .cal-week-scroll .week-grid,.cal-page .cal-week-scroll .week-banner-grid{grid-template-columns:46px repeat(var(--days,3),minmax(0,1fr))}
+ .cal-page .cal-week-scroll .week-grid,.cal-page .cal-week-scroll .week-banner-grid{grid-template-columns:46px repeat(var(--days,5),minmax(0,1fr))}
  .cal-page .cal-week-scroll .week-fixed .week-head{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 2px;font-size:12px}
  .cal-page .cal-week-scroll .week-fixed .week-head br{display:none}
  .cal-page .cal-week-scroll .week-fixed .cal-date{width:31px;height:31px;margin:0;font-size:18px}
@@ -117,6 +117,13 @@ body .cal-panel:not(.cal-panel-form) .cal-panel-note{background:var(--bg);color:
  .cal-page .cal-scroll .month-grid .cal-event:not(.local-dashboard-event){border-left:3px solid var(--event-color,var(--accent))}
  .cal-page .cal-scroll .month-week .month-span{margin:1px 2px;padding:2px 3px;text-overflow:clip;border-radius:5px}
  .month-more{padding:0 1px;font-size:11px;overflow:hidden;white-space:nowrap}
+ .cal-page .cal-week-scroll.cal-days-5 :is(.week-grid,.week-banner-grid){grid-template-columns:38px repeat(5,minmax(0,1fr))}
+ .cal-page .cal-week-scroll.cal-days-5 .week-fixed .week-head{flex-direction:column;gap:1px}
+ .cal-page .cal-week-scroll.cal-days-5 .hour-label{font-size:10px;right:4px}
+ .cal-page .cal-week-scroll.cal-days-5 .week-event,.cal-page .cal-week-scroll.cal-days-5 .week-event.compact{padding-left:3px;padding-right:2px}
+ .cal-page .cal-week-scroll.cal-days-5 .week-event :is(.event-title,.event-time){font-size:11px;text-overflow:clip}
+ .cal-page .cal-week-scroll.cal-days-5 .week-event .local-calendar-icon{display:none}
+ .cal-page .cal-week-scroll.cal-days-5 .week-banner{padding:3px 4px;font-size:11px;text-overflow:clip}
  .cal-notice{flex-wrap:wrap}
  .cal-panel{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 }

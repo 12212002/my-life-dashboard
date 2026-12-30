@@ -43,7 +43,7 @@ await show('Week');
  await show('Month');await good('month');await p.screenshot(out?{path:path.join(out,name+'-month.png')}:{});
  const wed=await get(()=>{const l=document.querySelector('.month-week-timed[data-day="2027-01-13"]'),w=l.closest('.month-week').getBoundingClientRect(),v=[...l.children].filter(e=>e.offsetHeight);return {all:l.querySelectorAll('.cal-event').length,seen:v.filter(e=>e.matches('.cal-event')).length,more:l.querySelector('.month-more')?.textContent||'',inside:v.every(e=>e.getBoundingClientRect().bottom<=w.bottom)}});
  assert(wed.inside,'nothing cut off');assert.equal(wed.more,wed.seen<wed.all?'+'+(wed.all-wed.seen)+(phone?'':' more'):'',JSON.stringify(wed));if(height<700)assert(wed.more);
- if(wed.more){await L('.month-week-timed[data-day="2027-01-13"] .month-more').click();assert.deepEqual(await get(()=>[calView,weekStart(calAnchor)]),['Week','2027-01-10']);assert.equal(await L('.week-day').count(),phone?3:7);}
+ if(wed.more){await L('.month-week-timed[data-day="2027-01-13"] .month-more').click();assert.deepEqual(await get(()=>[calView,weekStart(calAnchor)]),['Week','2027-01-10']);assert.equal(await L('.week-day').count(),phone?5:7);}
 }
 assert.deepEqual(errors,[]);await p.close();console.log('PASS '+name);}
 (async()=>{const b=await chromium.launch();await Promise.all([['computer',1463,790,false],['big',1920,950,true],['phone',390,844,false],['laptop',1280,620,false],['narrow',900,700,true]].map(a=>run(b,...a).catch(e=>{console.error('FAIL '+a[0]+': '+e.message.slice(0,600));process.exitCode=1;})));await b.close()})();
