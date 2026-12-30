@@ -33,7 +33,9 @@ await show('Week');
  // The buttons never cover the calendar.
  assert(await get(()=>{const c=document.querySelector('.cal-scroll').getBoundingClientRect();return (innerWidth<761?['quickAdd']:['quickAdd','mylifeAiOpen']).map($).filter(e=>e&&!e.hidden).every(e=>{const b=e.getBoundingClientRect();return b.right<=c.left||b.top>=c.bottom})}),'buttons clear');
  // Something early or late widens the hours shown. The night is still a scroll away.
- await L('.week-time-scroll').evaluate(e=>e.scrollTop=0);assert.equal(await L('.week-time-scroll').evaluate(e=>e.scrollTop),0);await get(()=>render());assert.equal(await L('.week-time-scroll').evaluate(e=>e.scrollTop),0,'stays where you scrolled');
+ await L('.week-time-scroll').evaluate(e=>e.scrollTop=0);await get(()=>render());assert(await L('.week-time-scroll').evaluate(e=>e.scrollTop===calendarFitTop&&(calendarFitTop>0||innerHeight>1000)),'never left at midnight');
+ await get(()=>{document.querySelector('main').style.display='none'});await p.waitForTimeout(80);await get(()=>{document.querySelector('main').style.display=''});await p.waitForTimeout(120);assert(await L('.week-time-scroll').evaluate(e=>Math.abs(e.scrollTop-calendarFitTop)<2),'right hours after being hidden');
+ await L('.week-time-scroll').evaluate(e=>{e.dispatchEvent(new WheelEvent('wheel',{bubbles:true}));e.scrollTop=0});await get(()=>render());assert.equal(await L('.week-time-scroll').evaluate(e=>e.scrollTop),0,'stays where you scrolled');
  await get(()=>{const e=rows[0];googleEvents=[...rows,{...e,id:'early',title:'Airport',date:'2027-01-15',endDate:'2027-01-15',time:'05:30',endTime:'06:30'},{...e,id:'night',title:'Movie',date:'2027-01-15',endDate:'2027-01-15',time:'22:30',endTime:'23:45'}];render()});await good('long day');await get(()=>{googleEvents=rows;render()});
  // Resizing the window refits it.
  if(!phone)for(const h of [height+120,height]){await p.setViewportSize({width,height:h});await p.waitForTimeout(150);await p.clock.runFor(400);await good('resized '+h);}

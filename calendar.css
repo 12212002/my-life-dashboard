@@ -52,15 +52,6 @@ body .cal-panel:not(.cal-panel-form) .cal-panel-note{background:var(--bg);color:
 .cal-panel-calendars>.actions{margin-top:16px}
 .cal-menu{display:grid;gap:10px}
 .cal-menu button{display:flex;align-items:center;gap:13px;min-height:54px;padding:0 18px;font-size:17px;text-align:left}
-#eventSearchResults{margin-top:16px;font-size:15px}
-.cal-results{margin-top:8px}
-#content .cal-results button{display:flex;gap:12px;width:100%;padding:11px 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:400;white-space:normal}
-#content .cal-results button:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
-.cal-results i{flex:none;width:5px;border-radius:5px}
-.cal-results span{min-width:0;overflow-wrap:anywhere}
-.cal-results b{display:block;font-size:16px;line-height:1.35}
-.cal-results small{display:block;margin-top:2px;color:var(--muted);font-size:14px;line-height:1.4}
-
 /* An event's details */
 .google-details-panel .google-details-toolbar{position:relative;z-index:1;margin-bottom:-38px}
 #googleDetails .google-details-toolbar+.google-details-row{margin-top:4px;padding-right:44px}
@@ -127,6 +118,64 @@ body .cal-panel:not(.cal-panel-form) .cal-panel-note{background:var(--bg);color:
  .cal-notice{flex-wrap:wrap}
  .cal-panel{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 }
+/* Search, on the page */
+#content .cal-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+#content .cal-find [hidden]{display:none}
+#content .cal-find input{box-sizing:border-box;width:auto;min-width:0;height:40px;min-height:40px;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);font-size:15px}
+#content .cal-find input[type=search]{flex:1 1 200px}
+#content .cal-find button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;font-size:15px}
+#content .cal-find .cal-round{width:40px;min-width:40px;height:40px;padding:0;border-radius:50%}
+.cal-find-step,.cal-find-view,.cal-find-dates{display:inline-flex;align-items:center;gap:6px}
+.cal-find-step b{min-width:66px;text-align:center;font-size:15px;white-space:nowrap}
+.cal-find-dates{order:1;flex:1 0 100%;gap:14px}
+#content .cal-find-dates label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600}
+.cal-find-note{order:2;flex:1 0 100%;margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.cal-page .is-dim{opacity:.26}
+.cal-page .cal-scroll :is(.cal-event,.week-banner).is-match{outline:2px solid var(--accent);outline-offset:1px}
+.cal-page .cal-scroll :is(.cal-event,.week-banner).is-current{outline:3px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 28%,transparent);z-index:44!important}
+.cal-page .month-week-timed:has(.is-match){overflow:visible}
+.cal-page .cal-scroll .is-found{background-color:color-mix(in srgb,var(--accent) 13%,transparent)}
+#content .cal-page .month-more:is(.is-match,.is-current){background:var(--accent);color:var(--panel)}
+.cal-find-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+#content .cal-find-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);text-align:left;font-weight:400;white-space:normal}
+#content .cal-find-list button:first-child{border-top:0}
+#content .cal-find-list button:is(:hover,.is-now){background:color-mix(in srgb,var(--accent) 11%,transparent);color:var(--text)}
+.cal-find-list i{flex:none;align-self:stretch;width:4px;border-radius:4px}
+.cal-find-list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cal-find-list b{display:block;font-size:15px;line-height:1.35}
+.cal-find-list small{display:block;margin-top:1px;color:var(--muted);font-size:13px;line-height:1.35}
+.cal-panel{scrollbar-width:thin}
+@media(min-width:761px){
+ .cal-page .cal-week-scroll .week-event .event-location{display:none}
+ #content .cal-toolbar button{min-height:40px;font-size:15px}
+ #content .cal-toolbar .cal-round{width:40px;min-width:40px;height:40px}
+ #content .cal-find-list button{min-height:34px;padding:5px 14px 5px 10px}
+ .cal-find-list span{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr);gap:16px;align-items:baseline}
+ .cal-find-list :is(b,small){margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .cal-find-list small{font-size:13px}
+}
+@media(max-width:760px){
+ #content .cal-find{gap:7px;margin-bottom:10px}
+ #content .cal-find input{font-size:16px}
+ #content .cal-find input[type=search]{flex:1 1 45%}
+ #content .cal-find button{padding:0 12px;font-size:14px}
+ #content .cal-find [data-find=dates]{order:0}
+ .cal-find-step{flex:1 0 auto}
+ .cal-find-step b{min-width:56px}
+ #content .cal-find-dates label{flex:1 1 0;min-width:0;display:block;font-size:13px}
+ .cal-find-dates{gap:8px;min-width:0;max-width:100%}
+ #content .cal-find-dates input{padding:6px 10px}
+ #content .cal-find-dates input{width:100%;margin-top:4px}
+}
+@media(max-width:379px){
+ #content .cal-find{gap:6px}
+ #content .cal-find button{padding:0 9px;font-size:13px}
+ #content .cal-find .cal-round{width:36px;min-width:36px;height:36px;min-height:36px}
+ .cal-find-step,.cal-find-view{gap:3px}
+ .cal-find-step b{min-width:48px;font-size:13px}
+ #content .cal-find-dates input{padding:6px;font-size:14px}
+}
+@media(min-width:1200px) and (max-width:1399px){#content .cal-title{font-size:21px}}
 @media print{.cal-toolbar button,.cal-notice{display:none!important}}
 @media(max-width:379px){
  #content .cal-toolbar{gap:6px}

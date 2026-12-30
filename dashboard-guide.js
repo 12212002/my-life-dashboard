@@ -110,7 +110,7 @@ export const tutorialTopics = [
       [
         "Search events",
         "Search all connected Google calendars including hidden ones, local events and task matches, including recurring occurrences. Blank dates default to today through three years ahead.",
-        "Press the magnifying glass, or the three dots on a phone. Enter a search term and optional From/To. Click Search. Click result for details; edit/delete if permitted. Clear resets. Some calendar failures may yield partial results.",
+        "Press the magnifying glass, or the three dots on a phone. Type an event or calendar name and press Search. The calendar goes to the next match, lights it up and fades everything else. Use the arrows beside the count to move between matches, or press List to see them all at once and pick one. Press Dates to choose From and To. Click a match for its details, to edit it or to delete it. Press the X to finish. If one of your calendars can’t be searched, a message says so.",
         "search"
       ]
     ]
