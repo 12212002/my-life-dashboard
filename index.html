@@ -2218,6 +2218,7 @@ const stampValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\
 // Entries added after a balance was corrected, but dated on or before that correction. The corrected balance may
 // already contain them. Earlier dates wait for an answer; the same day counts straight away and is still asked about.
 // Each account is judged on its own. Entries saved before this feature have no added time and keep counting.
+const lateKey=x=>x.id+'@'+x.date; // One date of a repeating entry never answers for another.
 function lateEntries(day,rows){
  const opening=state.accountOpening,out=[];
  if(!opening||day<opening.cutoff)return out;
@@ -2230,7 +2231,7 @@ function lateEntries(day,rows){
    for(const [account,cents] of Object.entries(transactionEffects(t)||{})){
      const after=fixes.filter(r=>(r.account===account||r.payment&&account==='Mastercard')&&t.date<=r.date&&(r.at||'')<at);
      if(!after.length)continue;
-     const answer=state.lateAnswers?.[t.id]?.[account];
+     const answer=state.lateAnswers?.[lateKey(t)]?.[account];
      out.push({id:t.id,title:t.title,type:t.type,date:t.date,account,cents,answered:!!answer,
        counted:answer?answer.counted:!after.some(r=>t.date<r.date)});
    }
@@ -2239,7 +2240,7 @@ function lateEntries(day,rows){
 }
 function withLateAnswers(answers,items,counted,by){
  const next={...answers};
- for(const x of items)next[x.id]={...next[x.id],[x.account]:{counted:counted??x.counted,...(by?{by}:{})}};
+ for(const x of items)next[lateKey(x)]={...next[lateKey(x)],[x.account]:{counted:counted??x.counted,at:stamp(),...(by?{by}:{})}};
  return next;
 }
 function withoutLateAnswers(answers,by){
@@ -2444,7 +2445,7 @@ async function saveTransaction(a,old){
  if(moved)entry={...entry,movedAt:stamp()};
  try{await commitFinance(()=>{
    state.transactions=old?state.transactions.map(x=>x===old?entry:x):[...state.transactions,entry];
-   if(moved&&state.lateAnswers?.[old.id]){const rest={...state.lateAnswers};delete rest[old.id];state.lateAnswers=rest;}
+   if(moved&&state.lateAnswers)state.lateAnswers=Object.fromEntries(Object.entries(state.lateAnswers).filter(([k])=>!k.startsWith(old.id+'@')));
  });}
  catch(err){throw Error(/^(Still saving|Cloud not connected)/.test(err.message)?err.message:'Not saved: the cloud didn’t confirm it. What you typed is still here, so you can try again.');}
  return entry;
@@ -2687,7 +2688,7 @@ function validateFinanceBackup(data){
   validateCorrections(data.balanceCorrections,data.accountOpening);
   const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
   if(data.lateAnswers!=null&&!(plain(data.lateAnswers)&&Object.values(data.lateAnswers).every(row=>plain(row)&&Object.entries(row).every(([k,a])=>
-    financeAccounts.includes(k)&&plain(a)&&typeof a.counted==='boolean'&&(a.by===undefined||typeof a.by==='string')))))throw Error('Invalid balance answers.');
+    financeAccounts.includes(k)&&plain(a)&&typeof a.counted==='boolean'&&(a.at===undefined||stampValid(a.at))&&(a.by===undefined||typeof a.by==='string')))))throw Error('Invalid balance answers.');
   if(data.forecastPlan!=null&&!plain(data.forecastPlan))throw Error('Invalid forecast plans.');
   if(data.forecastLog!=null&&(!Array.isArray(data.forecastLog)||data.forecastLog.length>400))throw Error('Invalid forecast history.');
   for(const a of data.transactions){
@@ -7395,7 +7396,7 @@ function lock(msg,restoring=false){
   closeTransactionHistory();txHistoryFrom=txHistoryTo='';txHistoryCategory='All';$('transactionHistoryDialog')?.replaceChildren();
   $('openDashboardTutorial').hidden=true;
   $('dashboardTutorialDialog')?.close();$('aiEligibilityDialog')?.close();$('aiResultNavigation')?.remove();aiGooglePrepared.clear();aiLocalPreferences=[];
-  mylifeAI?.close();QuickAdd.close();Uni.reset();
+  mylifeAI?.close();QuickAdd.close();Uni.reset();MyLifeForecast.reset();
   $('mylifeAiOpen').hidden=true;
   gate.classList.toggle('restoring-session',restoring);
   accessOwner=false;accessAdmin=false;accessAiAllowed=false;accessAdminLoad=null;accessFilter='active';accessRoleFilter='all';accessAIFilter='all';$('accessRequestPanel').hidden=true;

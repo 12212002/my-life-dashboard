@@ -1,0 +1,73 @@
+// One test for each problem found while reviewing the forecast. Made-up data. Run: node --test tests/forecast-review.test.cjs
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {load,html}=require('./finance-harness.cjs'),E=require(path.join(__dirname,'../forecast-engine.js'));
+const files=['forecast-engine.js','forecast.js'],D=(s,n)=>new Date(Date.parse(s+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+const t=(id,type,amount,date,x={})=>({id,type,amount,date,repeat:'Once',end:'',title:'RBC purchase',category:type==='Income'?'Paycheck':type==='Card repayment'?'Transfer':'Other',account:'Chequing',...x});
+const open=(cash,card=0,cutoff='2026-01-01')=>({accountOpening:{cutoff,balances:{Chequing:cash*100,'Budget account':0,Mastercard:card*100}}});
+const app=(state,o={})=>load({...open(500),transactions:[],...state},{files,...o});
+const nested=v=>Array.isArray(v)?v.some(x=>Array.isArray(x)||nested(x)):!!v&&typeof v==='object'&&Object.values(v).some(nested);
+
+test('1. the daily summary has a shape the cloud accepts, and a failed one is not kept',async()=>{
+ const r=app({transactions:[t('a','Expense',5,'2026-06-10')]});
+ await r("cloudReady=true;googleOwner='u';cloudSave=async d=>{globalThis.sent=d};MyLifeForecast.record()");
+ const sent=r('sent');assert.equal(sent.forecastLog.length,1);assert.equal(nested(sent),false);assert.equal(r('MyLifeForecast.log().length'),1);
+ const f=app({transactions:[t('a','Expense',5,'2026-06-10')]});
+ await f("cloudReady=true;googleOwner='u';cloudSave=async()=>{throw Error('refused')};MyLifeForecast.record()");
+ assert.equal(f("'forecastLog' in state&&state.forecastLog?.length||0"),0);
+});
+test('2. another account never sees the last one’s forecast, even with identical entries',()=>{
+ assert.match(html.split('function lock(')[1].slice(0,700),/MyLifeForecast\.reset\(\)/);
+ const r=load({opening:1234,transactions:[]},{files});
+ assert.equal(r("googleOwner='one';MyLifeForecast.current().rows[0].p50"),123400);
+ assert.equal(r("googleOwner='two';state={...defaults(),opening:75};MyLifeForecast.current().rows[0].p50"),7500);
+});
+test('3. every method keeps a scheduled overdraft',()=>{
+ const deposits=Array.from({length:106},(_,i)=>t('d'+i,'Income',1,D('2026-06-15',-i),{category:'Other Income'}));
+ const r=app({...open(394,0,'2026-02-01'),transactions:[...deposits,t('rent','Expense',900,'2026-06-16',{title:'Rent'})]});
+ const input=r('MyLifeForecast.input(today())');assert.equal(input.cash,50000);
+ for(const method of ['new','old','simple']){const f=E.forecast(input,{method,old:0});assert.ok(f.rows[1].p90<0,method);assert.equal(f.chance30,1,method);assert.equal(f.likely,'2026-06-16',method);}
+});
+test('4. an unrelated plan does not replace the rent',()=>{
+ const rent=Array.from({length:6},(_,i)=>t('r'+i,'Expense',900,'2026-0'+(i+1)+'-02',{title:'Rent'})),base={...open(6900,0,'2025-12-31'),transactions:rent};
+ const plan={items:[{id:'p',kind:'expense',title:'Car repair',cents:75000,date:'2026-07-03',card:false,made:'2026-06-15'}]};
+ const at=(state,date)=>app(state)("MyLifeForecast.current().rows.find(x=>x.date==='"+date+"').p50");
+ assert.equal(at(base,'2026-07-03'),60000);assert.equal(at({...base,forecastPlan:plan},'2026-07-03'),-15000);
+ assert.equal(at({...base,forecastPlan:{items:[{...plan.items[0],title:'Rent',cents:90000}]}},'2026-07-03'),60000);
+});
+test('5. scheduled pay is not also drawn as irregular pay',()=>{
+ const pays=['2026-04-01','2026-04-20','2026-05-02','2026-06-10'].map((d,i)=>t('p'+i,'Income',1000,d,{title:'Acme'}));
+ const r=app({...open(0),transactions:[...pays,t('s','Income',1000,'2026-07-15',{title:'Acme payroll',repeat:'Monthly'})]});
+ const row=r("(({p10,p50,p90})=>[p10,p50,p90])(MyLifeForecast.current().rows.find(x=>x.date==='2026-07-30'))"),ledger=r("displayBalances('2026-07-30').cash");
+ assert.deepEqual(row,[ledger,ledger,ledger]);
+});
+test('6. a $1 card payment does not complete a full-balance plan',()=>{
+ const plan={items:[{id:'p',kind:'card',title:'Card',cents:null,date:'2026-06-17',made:'2026-06-15',at:'2026-06-15T13:00:00.000Z'}],card:{days:30,share:100}};
+ const run=x=>app({...open(201,401),forecastPlan:plan,transactions:[t('x','Card repayment',x,'2026-06-15',{addedAt:'2026-06-15T15:00:00.000Z'})]})("(f=>[f.likely,f.rows[2].p50])(MyLifeForecast.current())");
+ assert.deepEqual(run(1),['2026-06-17',-20000]);assert.equal(run(401)[1],-20000);
+ // A payment entered before the plan was made is not that plan.
+ const early=app({...open(900,400),forecastPlan:plan,transactions:[t('x','Card repayment',400,'2026-06-14',{addedAt:'2026-06-14T15:00:00.000Z'}),t('c','Expense',100,'2026-06-15',{account:'Mastercard'})]});
+ assert.deepEqual(early("(f=>[f.debtLine[2],f.rows[2].p50<50000])(MyLifeForecast.current())"),[0,true]);
+});
+test('7. a scheduled card payment moves its full amount',()=>{
+ const r=app({...open(150,100),transactions:[t('x','Card repayment',200,'2026-06-20')]});
+ assert.deepEqual(r("(f=>[f.rows[5].p50,f.debtLine[5]])(MyLifeForecast.current())"),[-5000,-10000]);
+});
+test('8. answering one date of a repeating entry leaves its other dates alone',()=>{
+ const r=app({...open(500,0,'2026-06-01'),balanceCorrections:[{id:'c',date:'2026-06-15',at:'2026-06-15T12:00:00.000Z',account:'Chequing',payment:false,cents:0,checked:true,note:''}],
+  transactions:[t('w','Expense',30,'2026-06-08',{repeat:'Weekly',addedAt:'2026-06-15T18:00:00.000Z'})]});
+ assert.deepEqual(r('[displayBalances(today()).cash,lateEntries(today()).filter(x=>!x.answered).map(x=>x.date)]'),[47000,['2026-06-08','2026-06-15']]);
+ r("state.lateAnswers=withLateAnswers(state.lateAnswers,lateEntries(today()).filter(x=>x.date==='2026-06-08'),false);0");
+ assert.deepEqual(r('[displayBalances(today()).cash,lateEntries(today()).filter(x=>!x.answered).map(x=>x.date)]'),[47000,['2026-06-15']]);
+});
+test('10. a replay starts from the balance known on that date',()=>{
+ const r=app({...open(1000),transactions:[t('late','Expense',200,'2026-03-02',{addedAt:'2026-05-01T12:00:00.000Z'})]});
+ assert.equal(r("MyLifeForecast.input('2026-04-01',true).cash"),100000);assert.equal(r("MyLifeForecast.input(today()).cash"),80000);assert.equal(r('state.transactions.length'),1);
+});
+test('11. changing the opening balance updates the forecast',()=>{
+ const r=load({opening:500,transactions:[]},{files});
+ assert.deepEqual(r('[MyLifeForecast.current().rows[0].p50,(state.opening=150,MyLifeForecast.current().rows[0].p50)]'),[50000,15000]);
+});
+test('12. safe to spend is never rounded up',()=>{
+ const r=app({...open(109),forecastPlan:{low:10000}}),said=r("[MyLifeForecast.current().safe.cents,MyLifeForecast.view()]");
+ assert.ok(said[0]>0&&said[0]*14<=900,String(said[0]));assert.match(said[1],/\$0\.64/);
+});

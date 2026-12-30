@@ -1123,7 +1123,8 @@ function aiMarkdown(text, doc=document){
   }
   function compactSummary(v,item){
     const r=v.record||{},title=r.title||v.summary,kind=item.kind;
-    if(v.key==="transactions")return {title,sub:[r.category,r.date,r.repeat].filter(Boolean).join(" · "),amount:(r.type==="Account transfer"?"":r.type==="Expense"?"−":"+")+"$"+Number(r.amount).toFixed(2),expense:r.type==="Expense"};
+    if(r.type==="Account transfer")return {title:title+" · "+financeLabel(r.account)+" → "+financeLabel(r.toAccount),sub:["Transfer",r.date].join(" · "),amount:"$"+Number(r.amount).toFixed(2),expense:false};
+    if(v.key==="transactions")return {title,sub:[r.category,r.date,r.repeat].filter(Boolean).join(" · "),amount:(r.type==="Expense"?"−":"+")+"$"+Number(r.amount).toFixed(2),expense:r.type==="Expense"};
     if(kind==="semester")return {title,sub:"Create semester"};
     if(kind==="course")return {title,sub:"Create course · "+(item.semester||"")+" · Final "+r.finalWeight+"%"};
     if(v.key==="university")return {title,sub:[v.existingId?"Update assessment":"Add assessment",r.course,r.weight!=null?r.weight+"%":"",r.date].filter(Boolean).join(" · ")};
@@ -1134,13 +1135,19 @@ function aiMarkdown(text, doc=document){
   function transactionEditor(card,v,item,raw){
     const r=v.record,edit=el("div","mylife-ai-compact-editor"),fields={};
     const add=(k,label,type,choices)=>{const l=el("label");l.append(el("small","",label));const f=el(choices?"select":"input");if(choices){for(const x of choices){const o=el("option","",x);o.value=x;f.append(o);}}else f.type=type;f.value=String(r[k]??"");l.append(f);edit.append(l);fields[k]=f;return l;};
+    if(r.type==="Account transfer"){
+      add("title","Description","text");add("amount","Amount (CAD)","number");fields.amount.min="0.01";fields.amount.step="0.01";add("date","Date","date");
+      for(const [k,label,key] of [["from","Move from","account"],["to","Move to","toAccount"]]){add(k,label,"text",cashAccounts.map(financeLabel));fields[k].value=financeLabel(r[key]);}
+      const other=x=>cashAccounts.map(financeLabel).find(n=>n!==x);fields.from.onchange=()=>{fields.to.value=other(fields.from.value);};fields.to.onchange=()=>{fields.from.value=other(fields.to.value);};
+    }else{
     add("title","Description","text");add("type","Type","text",["Expense","Income"]);add("category","Category","text",[]);
     const categories=()=>{const f=fields.category,old=f.value||r.category,values=fields.type.value==="Income"?["Paycheck","Other Income"]:["Food","Gas","Shopping","Entertainment","Car Payments","Car Insurance","Subscriptions","Other"];f.replaceChildren();for(const x of values){const o=el("option","",x);o.value=x;f.append(o);}f.value=values.includes(old)?old:values[0];};
     categories();fields.type.onchange=categories;add("amount","Amount (CAD)","number");fields.amount.min="0.01";fields.amount.step="0.01";add("date","Date","date");add("repeat","Frequency","text",["Once","Weekly","Biweekly","Monthly","Yearly"]);const end=add("end","End date","date");const toggle=()=>{end.hidden=fields.repeat.value==="Once";};fields.repeat.onchange=toggle;toggle();
+    }
     const apply=button("Apply edits",async()=>{
       if(busy||!bridge.ready()||bridge.owner()!==reviewOwner)return;
       const values=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));values.amount=Number(values.amount);if(values.repeat==="Once")values.end="";
-      const updated=item.kind==="edit"?{...item,changes:{...item.changes,...values}}:{...item,...values,kind:values.type==="Income"?"income":"expense",keepTitle:true};if(item.kind!=="edit")delete updated.type;
+      const updated=item.kind==="edit"?{...item,changes:{...item.changes,...values}}:item.kind==="transfer"?{...item,...values}:{...item,...values,kind:values.type==="Income"?"income":"expense",keepTitle:true};if(item.kind!=="edit")delete updated.type;
       const owner=bridge.owner(),token=epoch,previous=localOverrides.get(raw);
       try{bridge.validate(updated);busy=true;submit.disabled=true;localOverrides.set(raw,updated);if(bridge.prepare)await bridge.prepare(proposals.map(p=>localOverrides.get(p)||p));if(token!==epoch||owner!==bridge.owner())return;showReview({entries:proposals});status.textContent="Transaction edits applied. Review before saving.";}
       catch(e){if(token===epoch){if(previous)localOverrides.set(raw,previous);else localOverrides.delete(raw);status.textContent=String(e.message||e);}}finally{if(token===epoch){busy=false;submit.disabled=false;renderFiles();}}

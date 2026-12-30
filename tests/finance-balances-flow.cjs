@@ -11,7 +11,7 @@ async function run(browser,name,width,height,dark){
  await page.goto('https://dashboard.test/');
  await page.evaluate(dark=>{
   googleOwner='fixture';cloudReady=true;accessOwner=true;window.saves=0;
-  cloudSave=async d=>{if(window.failSave)throw Error('offline');saves++;window.saved=d;};
+  window.cloudShape=v=>{if(v===undefined)throw Error('undefined value');if(Array.isArray(v)&&v.some(Array.isArray))throw Error('Nested arrays are not supported');if(v&&typeof v==='object')Object.values(v).forEach(cloudShape);};cloudSave=async d=>{if(window.failSave)throw Error('offline');cloudShape(d);saves++;window.saved=d;};
   Object.assign(state,{aiConsent:true,theme:dark?'dark':'light',accountOpening:{cutoff:'2026-06-01',balances:{Chequing:70000,'Budget account':20000,Mastercard:35000}},
    transactions:[{id:'rent',type:'Expense',category:'Other',title:'Rent',amount:300,date:'2026-06-16',repeat:'Monthly',end:'',account:'Chequing'}]});
   document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();go('Finances');

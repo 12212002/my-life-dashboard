@@ -5,8 +5,10 @@ const MyLifeForecast=(()=>{
  const el=id=>document.getElementById(id),isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
  const cents=v=>Number.isSafeInteger(v)&&v>=0,plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
  const whole=c=>money(Math.round(c/100)).replace(/\.00$/,''),pct=v=>v>0&&v<.01?'under 1%':v<1&&v>.99?'over 99%':Math.round(v*100)+'%';
+ // Rounded down, so following it never goes past the amount kept aside.
+ const limit=c=>c<2000?money(c/100):whole(Math.floor(c/100)*100);
  const dl=(d,year)=>dateObj(d).toLocaleDateString('en-CA',{weekday:year?undefined:'short',month:'short',day:'numeric',...(year?{year:'numeric'}:{})});
- let cache=null,proof=null,proofRun=null,tried=null,what={},open=new Set(),editing='',focus=null,shown='';
+ let cache=null,proof=null,proofRun=null,tried=null,what={},open=new Set(),editing='',focus=null,shown='',owner='';
 
  // Anything unexpected in a saved plan is ignored, never fixed up in place.
  function plan(){
@@ -16,32 +18,50 @@ const MyLifeForecast=(()=>{
    card:plain(p.card)&&p.card.days>=1&&p.card.days<=180&&p.card.share>=1&&p.card.share<=100?p.card:null,
    items:(Array.isArray(p.items)?p.items:[]).filter(i=>plain(i)&&i.id&&isDate(i.date)&&['card','income','expense'].includes(i.kind)&&(cents(i.cents)&&i.cents||i.kind==='card'&&i.cents==null))};
  }
- const signature=()=>JSON.stringify([today(),state.transactions,state.accountOpening,state.balanceCorrections,state.lateAnswers,state.forecastPlan,state.budget,state.monthlySpendingBudget,state.forecastExpenseMode,state.forecastPayday,state.forecastSeasonal]);
+ // Everything here belongs to one account. It is cleared on sign-out, and again if another account appears.
+ function reset(){
+  cache=proof=proofRun=tried=null;what={};open=new Set();editing='';focus=null;shown='';
+  for(const id of ['forecastView','lowCash'])el(id)?.replaceChildren();
+ }
+ function own(){if(owner!==googleOwner){reset();owner=googleOwner;}}
+ const signature=()=>JSON.stringify([googleOwner,today(),state.opening,state.transactions,state.accountOpening,state.balanceCorrections,state.lateAnswers,state.forecastPlan,state.budget,state.monthlySpendingBudget,state.forecastExpenseMode,state.forecastPayday,state.forecastSeasonal]);
  // Runs existing finance code against a temporary copy of the records. Always put back, and never saved.
  function using(patch,run){const real=state;state={...state,...patch};try{return run();}finally{state=real;}}
- const shape=t=>({id:t.id,date:t.date,type:t.type,cents:Math.round(Number(t.amount)*100),account:t.account,title:t.title,category:t.category,repeat:t.repeat,end:t.end});
+ const shape=t=>({id:t.id,date:t.date,type:t.type,cents:Math.round(Number(t.amount)*100),account:t.account,title:t.title,category:t.category,repeat:t.repeat,end:t.end,...(t.addedAt?{addedAt:t.addedAt}:{})});
  const cashOn=day=>{const b=displayBalances(day);return b?b.cash:state.accountOpening?null:Math.round(balance(day)*100);};
- // `known` limits the records to what MyLife held at the end of that day.
+ // `known` limits everything, the starting balance included, to what MyLife held at the end of that day.
  function input(day,known){
-  const b=displayBalances(day),transactions=known?state.transactions.filter(t=>t.addedAt?localDate(new Date(t.addedAt))<=day:t.date<=day):state.transactions;
-  const rows=using({transactions},()=>registerOccurrences(shiftDay(day,known?70:366))).map(shape);
-  return {day,cash:b?b.cash:Math.round(balance(day)*100),debt:b?b.balances.Mastercard:0,cutoff:b?state.accountOpening.cutoff:'',
-   entries:rows.filter(t=>t.date<=day),scheduled:rows.filter(t=>t.date>day),plan:known?{}:plan(),transactions};
+  const by=at=>localDate(new Date(at))<=day,transactions=known?state.transactions.filter(t=>t.addedAt?by(t.addedAt):t.date<=day):state.transactions;
+  const patch=known?{transactions,balanceCorrections:(state.balanceCorrections||[]).filter(c=>c.at?by(c.at):c.date<=day),
+   lateAnswers:Object.fromEntries(Object.entries(state.lateAnswers||{}).map(([k,row])=>[k,Object.fromEntries(Object.entries(row).filter(([,a])=>!a.at||by(a.at)))]))}:{};
+  return using(patch,()=>{
+   const b=displayBalances(day),rows=registerOccurrences(shiftDay(day,known?70:366)).map(shape);
+   return {day,cash:b?b.cash:Math.round(balance(day)*100),debt:b?b.balances.Mastercard:0,cutoff:b?state.accountOpening.cutoff:'',
+    entries:rows.filter(t=>t.date<=day),scheduled:rows.filter(t=>t.date>day),plan:known?{}:plan(),transactions};
+  });
  }
- // The earlier forecast's daily changes, applied to cash instead of cash minus card debt.
- function oldLine(day,transactions){
-  try{const d=using({transactions,projection:6},()=>fcDaily(buildCashForecast(day)));return d.length>E.HORIZON?d.slice(0,E.HORIZON+1).map(z=>Math.round((z.Average-d[0].Average)*100)):null;}
-  catch{return null;}
+ // What the earlier method would expect to be spent over the next 90 days, leaving out scheduled entries.
+ function oldSpend(day,transactions){
+  try{return using({transactions,projection:6},()=>{
+   const p=buildCashForecast(day),end=shiftDay(day,E.HORIZON);let total=0;
+   for(const row of p.rows){
+    const last=monthEnd(row.m),first=row.m===day.slice(0,7)?shiftDay(day,1):row.m+'-01',days=fcGap(first,last)+1,inside=Math.min(days,fcGap(first,end)+1);
+    if(days<1||inside<1)continue;
+    for(const t of row.Average.details)if(t.type==='Expense'&&t.source!=='Scheduled')total+=t.date?(t.date>day&&t.date<=end?t.amount:0):t.amount*inside/days;
+   }
+   return Math.round(total*100);
+  });}catch{return null;}
  }
  const lastMethod=()=>{const l=log().at(-1);return l&&['new','old','simple'].includes(l.m)?l.m:'new';};
  function current(){
+  own();
   const sig=signature();
   if(cache?.sig!==sig){const data=input(today());cache={sig,data,made:new Map()};tried=null;}
   const method=proof?.sig===sig?proof.best:lastMethod();
-  if(!cache.made.has(method))cache.made.set(method,E.forecast(cache.data,{method,oldLine:method==='old'?oldLine(cache.data.day,cache.data.transactions):null}));
+  if(!cache.made.has(method))cache.made.set(method,E.forecast(cache.data,{method,old:method==='old'?oldSpend(cache.data.day,cache.data.transactions):null}));
   return cache.made.get(method);
  }
- function test(whatIf){const f=current();return E.forecast(cache.data,{method:f.method,whatIf,oldLine:f.method==='old'?oldLine(cache.data.day,cache.data.transactions):null});}
+ function test(whatIf){const f=current();return E.forecast(cache.data,{method:f.method,whatIf,old:f.method==='old'?oldSpend(cache.data.day,cache.data.transactions):null});}
 
  // ---- Proof: one past date at a time, so the page stays responsive --------------------------------------------------
  function prove(done){
@@ -55,7 +75,7 @@ const MyLifeForecast=(()=>{
    if(signature()!==sig){proofRun=null;return;}
    const d=days.pop();
    if(d){
-    try{const data=input(d,true);results.push(...E.replay(data,oldLine(d,data.transactions),h=>shiftDay(d,h)<=day?cashOn(shiftDay(d,h)):null));}catch(err){console.error('Forecast replay',err);}
+    try{const data=input(d,true);results.push(...E.replay(data,oldSpend(d,data.transactions),h=>shiftDay(d,h)<=day?cashOn(shiftDay(d,h)):null));}catch(err){console.error('Forecast replay',err);}
     setTimeout(step,0);return;
    }
    proofRun=null;proof={sig,...E.judge(results),replays:results.filter(r=>r.h===14).length};done();
@@ -63,24 +83,30 @@ const MyLifeForecast=(()=>{
   setTimeout(step,30);
  }
  // ---- One small summary a day, kept for a year --------------------------------------------------------------------------
- function log(){return (Array.isArray(state.forecastLog)?state.forecastLog:[]).filter(l=>plain(l)&&isDate(l.d)&&Array.isArray(l.r)&&l.r.every(x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite)));}
- function record(){
+ // Ranges are stored as small records: the cloud refuses a list inside a list.
+ function log(){return (Array.isArray(state.forecastLog)?state.forecastLog:[]).filter(l=>plain(l)&&isDate(l.d)&&Array.isArray(l.r)&&l.r.length===E.HORIZONS.length&&l.r.every(x=>plain(x)&&[x.lo,x.mid,x.hi].every(Number.isFinite)));}
+ let recording=false;
+ async function record(){
   const day=today(),f=current();
-  if(!cloudReady||!cloudSave||financeSaving||!state.transactions.length||log().some(l=>l.d===day))return;
-  state.forecastLog=[...log().filter(l=>l.d>=shiftDay(day,-365)&&l.d<day),{d:day,m:f.method,r:E.HORIZONS.map(h=>[f.rows[h].p10,f.rows[h].p50,f.rows[h].p90].map(c=>Math.round(c/100))),z:[f.chance30,f.chance90].map(v=>Math.round(v*100))}];
-  save();
+  if(recording||!cloudReady||!cloudSave||financeSaving||!state.transactions.length||log().some(l=>l.d===day))return;
+  const target=state,before=state.forecastLog,dollars=c=>Math.round(c/100),next=[...log().filter(l=>l.d>=shiftDay(day,-365)&&l.d<day),
+   {d:day,m:f.method,r:E.HORIZONS.map(h=>({lo:dollars(f.rows[h].p10),mid:dollars(f.rows[h].p50),hi:dollars(f.rows[h].p90)})),z:[f.chance30,f.chance90].map(v=>Math.round(v*100))}];
+  recording=true;state.forecastLog=next;
+  try{await cloudSave(JSON.parse(JSON.stringify(state)),true);}
+  catch{if(state===target&&state.forecastLog===next){if(before===undefined)delete state.forecastLog;else state.forecastLog=before;}}
+  finally{recording=false;}
  }
  function checked(){
   const day=today(),rows=log().flatMap(l=>E.HORIZONS.map((h,i)=>({date:shiftDay(l.d,h),r:l.r[i]}))).filter(x=>x.date<=day).map(x=>({...x,real:cashOn(x.date)})).filter(x=>x.real!=null);
   if(!rows.length)return null;
-  return {count:rows.length,error:Math.round(sum(rows.map(x=>Math.abs(x.real/100-x.r[1])))/rows.length)*100,inside:rows.filter(x=>x.real/100>=x.r[0]&&x.real/100<=x.r[2]).length/rows.length};
+  return {count:rows.length,error:Math.round(sum(rows.map(x=>Math.abs(x.real/100-x.r.mid)))/rows.length)*100,inside:rows.filter(x=>x.real/100>=x.r.lo&&x.real/100<=x.r.hi).length/rows.length};
  }
 
  // ---- Page ----------------------------------------------------------------------------------------------------------------
  const section=(id,title,body,note='')=>`<details class="card fc-more" data-fc="${id}" ${open.has(id)?'open':''}><summary><span>${title}</span>${note?`<small>${note}</small>`:''}</summary>${body}</details>`;
  const line=(title,sub,value,buttons='')=>`<div class="bank-row fc-line"><span><strong>${esc(title)}</strong><small>${sub}</small></span><b>${value}</b>${buttons?`<div class="fc-actions">${buttons}</div>`:''}</div>`;
  const button=(label,attr)=>`<button type="button" class="bank-link" ${attr}>${label}</button>`;
- const method={new:'New forecast',old:'Earlier method, using cash',simple:'Simple average'};
+ const method={new:'New forecast',old:'Earlier spending estimate',simple:'Simple average'};
  function headline(f){
   if(f.cash<=0)return ['Your cash is at $0 or below','Add your next pay or check your balances.'];
   if(f.likely)return ['Cash likely reaches $0 on '+dl(f.likely),pct(f.chance90)+' chance within 90 days'];
@@ -93,7 +119,7 @@ const MyLifeForecast=(()=>{
    <div class="fc-now"><div><span>Cash now</span><strong>${money(f.cash/100)}</strong></div><div><span>${f.debt<0?'Card credit':'Card owed'}</span><strong>${money(Math.abs(f.debt)/100)}</strong></div><div><span>Actually yours</span><strong class="${f.yours<0?'red':''}">${money(f.yours/100)}</strong></div></div>
    <div class="fc-tiles">${tile('Chance of $0 in 30 days',pct(f.chance30),'by '+dl(f.rows[30].date),f.chance30>=.5)}${tile('Chance of $0 in 90 days',pct(f.chance90),'by '+dl(f.rows[90].date),f.chance90>=.5)}
     ${tile(pay?'Lowest before next pay':'Lowest in 2 weeks',whole(f.before.p50),'could be as low as '+whole(f.before.p10),f.before.p50<=0)}
-    ${tile('Safe to spend a day',whole(f.safe.cents),pay?'until pay on '+pay:'for the next 2 weeks; no payday found',!f.safe.cents)}</div></section>`;
+    ${tile('Safe to spend a day',limit(f.safe.cents),pay?'until pay on '+pay:'for the next 2 weeks; no payday found',!f.safe.cents)}</div></section>`;
  }
  function warning(f){
   if(!f.lowDate||f.cash<=0)return '';
@@ -102,7 +128,7 @@ const MyLifeForecast=(()=>{
  function whatIfBox(f){
   const v=(k,d='')=>esc(what[k]??d),t=tried;
   const rows=t?[['Likely $0 date',f.likely?dl(f.likely):'Not within 90 days',t.likely?dl(t.likely):'Not within 90 days'],['Chance of $0 in 30 days',pct(f.chance30),pct(t.chance30)],['Chance of $0 in 90 days',pct(f.chance90),pct(t.chance90)],
-   ['Lowest before next pay',whole(f.before.p50),whole(t.before.p50)],['Safe to spend a day',whole(f.safe.cents),whole(t.safe.cents)],['Cash in 90 days',whole(f.rows[90].p50),whole(t.rows[90].p50)],['Actually yours, after buying',whole(f.yours),whole(f.yours-(t.spent||0))]]:[];
+   ['Lowest before next pay',whole(f.before.p50),whole(t.before.p50)],['Safe to spend a day',limit(f.safe.cents),limit(t.safe.cents)],['Cash in 90 days',whole(f.rows[90].p50),whole(t.rows[90].p50)],['Actually yours, after buying',whole(f.yours),whole(f.yours-(t.spent||0))]]:[];
   return `<section class="card fc-what"><h2>What if?</h2><p class="muted">Try something out. Nothing is saved.</p><form id="fcWhatForm" novalidate>
    <div class="fc-fields"><label>Buy something (CAD)<input name="buy" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${v('buy')}"></label><label>On<input type="date" name="buyDate" min="${f.day}" max="${f.rows[90].date}" value="${v('buyDate',f.day)}"></label>
    <label>Paid with<select name="with"><option value="cash">Cash account</option><option value="card" ${what.with==='card'?'selected':''}>Mastercard</option></select></label></div>
@@ -144,7 +170,7 @@ const MyLifeForecast=(()=>{
   const p=proof?.sig===cache.sig?proof:null,past=checked(),saved=past?`<p>Since MyLife started saving daily forecasts, ${past.count} have come due. They missed by ${whole(past.error)} on average, and ${pct(past.inside)} landed in the shaded range.</p>`:'<p class="muted">MyLife also saves one small forecast summary a day, so this can be checked against what really happens.</p>';
   if(!p)return section('proof','How accurate is it?','<p role="status">Checking against your past…</p>'+saved,'checking');
   const cells=(r,m)=>`<td>${whole(r[m].error)}</td><td>${pct(r[m].inside)}</td><td>${whole(r[m].loss)}</td>`;
-  return section('proof','How accurate is it?',`<p>${p.enough?'MyLife went back to '+p.replays+' past dates and forecast from only what it knew then. <strong>'+method[p.best]+'</strong> scored best, so that’s the one in use.':'<strong>There isn’t enough history to judge yet</strong> ('+p.replays+' of the 6 past dates needed). The new forecast is in use as a rough estimate.'}</p>
+  return section('proof','How accurate is it?',`<p>${p.enough?'MyLife went back to '+p.replays+' past dates and forecast from only what it knew then. <strong>'+method[p.best]+'</strong> scored best, so that’s the one in use.':'<strong>There isn’t enough history to judge yet</strong> ('+p.replays+' of the 6 past dates needed). The new forecast is in use as a rough estimate.'}</p><p class="muted">All three start from the same cash, pay, bills and card payments. They differ in how they estimate everyday spending.</p>
    ${p.table.map(r=>`<h3>${r.h} days ahead <small>${r.count} ${r.count===1?'check':'checks'}</small></h3><div class="fc-scroll"><table class="fc-compare"><thead><tr><th scope="col">Method</th><th scope="col">Average miss</th><th scope="col">In range</th><th scope="col">Score</th></tr></thead><tbody>${['new','old','simple'].map(m=>`<tr class="${p.enough&&m===p.best?'fc-best':''}"><th scope="row">${method[m]}</th>${cells(r,m)}</tr>`).join('')}</tbody></table></div>`).join('')}
    ${p.table.length?'<p class="muted">“In range” should be close to 80%. A lower score is better; it checks the low, middle and high lines together.</p>':''}${saved}`,p.enough?method[p.best]+' in use':'not enough history');
  }
@@ -162,6 +188,7 @@ const MyLifeForecast=(()=>{
  const paths={pay:'M0-6L6 5H-6Z',card:'M-5-5H5V5H-5Z',guess:'M-4.5-4.5H4.5V4.5H-4.5Z'};
  const mark=k=>`<svg class="fc-mark fc-mark-${k}" viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
  function body(){
+  own();
   const f=current();shown=f.method;
   const missing=displayBalances(today())?.missing||0;
   return `${state.accountOpening?'':'<p class="notice" role="status">Add your starting balances under Tracking so this can follow your cash and Mastercard separately.</p>'}${warning(f)}${top(f)}${chartBox(f)}<div class="fc-pair">${whatIfBox(f)}${moversBox(f)}</div>${knownBox(f)}${assumptions(f)}${laterBox(f)}${proofBox(f)}
@@ -235,7 +262,7 @@ const MyLifeForecast=(()=>{
   fcPlanForm(v){
    if(!isDate(v.date)||v.date<=today())throw Error('Choose a date after today.');
    const full=v.kind==='card'&&!filled(v.amount),c=full?null:amount(v.amount);if(!full&&!c)throw Error('Enter an amount.');
-   const item={id:uid(),kind:v.kind,date:v.date,cents:c,made:today(),title:v.kind==='card'?'Mastercard payment':String(v.title||'').trim().slice(0,80)||(v.kind==='income'?'Money in':'One-off cost'),...(v.kind==='expense'&&v.with==='card'?{card:true}:{})};
+   const item={id:uid(),kind:v.kind,date:v.date,cents:c,made:today(),at:stamp(),title:v.kind==='card'?'Mastercard payment':String(v.title||'').trim().slice(0,80)||(v.kind==='income'?'Money in':'One-off cost'),...(v.kind==='expense'&&v.with==='card'?{card:true}:{})};
    return change(p=>{p.items=[...p.items,item];},'Plan added to the forecast.');
   }
  };
@@ -282,7 +309,7 @@ const MyLifeForecast=(()=>{
  // The same warning on the Tracking tab, worked out after the page has appeared.
  function lowCash(){
   const slot=el('lowCash');if(!slot||!state.accountOpening||!state.transactions.length)return;
-  const fill=()=>{if(slot.isConnected&&cloudReady)slot.innerHTML=warning(current());};
+  const who=googleOwner,fill=()=>{if(slot.isConnected&&cloudReady&&who===googleOwner)slot.innerHTML=warning(current());};
   if(cache?.sig===signature())fill();else setTimeout(fill,60);
  }
  if(typeof addEventListener==='function'&&typeof document.body!=='undefined'){let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(draw,120);});}
@@ -313,7 +340,7 @@ const MyLifeForecast=(()=>{
   }
   const date=p.to&&p.to>f.day?p.to:f.rows[30].date,x=at(f,date);
   return md('Cash forecast',f.cash<=0?'Your cash is at $0 or below now.':f.likely?'Your cash will likely reach $0 on **'+dl(f.likely)+'**.':'Reaching $0 is **not expected within 90 days**.',
-   table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],['Safe to spend a day',whole(f.safe.cents)]]),tail(f));
+   table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],['Safe to spend a day',limit(f.safe.cents)]]),tail(f));
  }
- return {view,bind,answer,current,prove,input,oldLine,log,get proof(){return proof;}};
+ return {view,bind,answer,current,prove,input,oldSpend,log,record,reset,get proof(){return proof;}};
 })();

@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 const html=read('index.html');
 const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('function buildCashForecast('));
 function load(state={},{day='2026-06-15',files=[]}={}){
- const dom={addEventListener(){},getElementById(){return {}},querySelector(){return null},querySelectorAll(){return []}};
+ const dom={addEventListener(){},getElementById(){return {replaceChildren(){}}},querySelector(){return null},querySelectorAll(){return []}};
  const blocked=name=>function(){throw Error('No network in finance tests: '+name)};
  const context=vm.createContext({window:dom,document:dom,setInterval(){},setTimeout(){},clearTimeout(){},console,performance,
   fetch:blocked('fetch'),XMLHttpRequest:blocked('XMLHttpRequest'),WebSocket:blocked('WebSocket'),EventSource:blocked('EventSource'),Worker:blocked('Worker'),Image:blocked('Image'),

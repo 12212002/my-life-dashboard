@@ -119,14 +119,14 @@ test('replay scores every method and picks the best only with enough proof',()=>
  const rows=habit(180),results=[];
  for(let back=70;back>=14;back-=7){
   const d=D(day,-back),past=rows.filter(e=>e.date<=d),cash=n=>200000+rows.filter(e=>e.date<=D(d,n)).reduce((t,e)=>t+E.effect(e)[0],0);
-  results.push(...E.replay({day:d,cash:cash(0),debt:0,cutoff:'2026-01-01',entries:past,scheduled:[],plan:{}},Array.from({length:91},(_,i)=>-9000*i),h=>h<=back?cash(h):null,{paths:200}));
+  results.push(...E.replay({day:d,cash:cash(0),debt:0,cutoff:'2026-01-01',entries:past,scheduled:[],plan:{}},810000,h=>h<=back?cash(h):null,{paths:200}));
  }
  const j=E.judge(results);assert.equal(j.enough,true);assert.ok(j.score.old>j.score.new);assert.notEqual(j.best,'old');assert.deepEqual(j.table.map(r=>r.h),[14,30,60]);
  const few=E.judge(results.slice(0,4));assert.equal(few.enough,false);assert.equal(few.best,'new');
 });
 test('all three methods can drive the page',()=>{
  const a=input(habit(150));
- for(const method of ['new','old','simple']){const f=E.forecast(a,{method,oldLine:Array.from({length:91},(_,i)=>-500*i)});assert.equal(f.method,method);assert.equal(f.rows[0].p50,100000);assert.equal(f.rows.length,91);}
+ for(const method of ['new','old','simple']){const f=E.forecast(a,{method,old:45000});assert.equal(f.method,method);assert.equal(f.rows[0].p50,100000);assert.equal(f.rows.length,91);}
 });
 test('the forecast makes no network request and reads no clock or random numbers',()=>{
  const code=fs.readFileSync(file,'utf8'),used=[],trap=name=>new Proxy(function(){},{apply(){used.push(name);throw Error(name)},construct(){used.push(name);throw Error(name)},get(){used.push(name);throw Error(name)}});

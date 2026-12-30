@@ -71,7 +71,7 @@ function check(html,id,value,estimate=false){
  // The assistant can draft a transfer between the two cash accounts, and stamps entries it adds.
  const between=(t,a,b)=>{const i=t.indexOf(a),j=t.indexOf(b,i);assert(i>0&&j>i,a);return t.slice(i,j);};
  back.push([between(whole,"    case 'transfer':{","    case 'expense':case 'income':{"),''],["...(key==='transactions'?{addedAt:stamp()}:{})",''],
-  [between(whole," if(out.kind==='transfer'){"," if(['expense','income'].includes(out.kind)){"),''],['{...record,id,}','{...record,id}']);
+  [between(whole," if(out.kind==='transfer'){"," if(['expense','income'].includes(out.kind)){"),''],['{...record,id,}','{...record,id}'],['MyLifeForecast.reset();','']);
  const reverted=back.reduce((t,[now,old])=>{assert.equal(t.split(now).length,2,now);return t.replace(now,()=>old);},whole);
  // Signing out also clears the calendar colours saved in the browser.
  const forget='calendarColourForget();';assert.equal(reverted.split(forget).length,3,'both sign-out buttons clear the saved colours');

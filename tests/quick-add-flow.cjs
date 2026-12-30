@@ -16,7 +16,7 @@ async function run(browser,name,width,height){
  await page.goto('https://dashboard.test/');
  assert(!await page.locator('#quickAdd').isVisible(),'hidden before sign-in');
  await page.evaluate(()=>{
-  googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;window.saves=0;cloudSave=async d=>{if(window.failSave)throw Error('offline');saves++;window.saved=d};
+  googleOwner='fixture';cloudReady=true;accessOwner=true;state.departHidden=false;window.saves=0;window.cloudShape=v=>{if(v===undefined)throw Error('undefined value');if(Array.isArray(v)&&v.some(Array.isArray))throw Error('Nested arrays are not supported');if(v&&typeof v==='object')Object.values(v).forEach(cloudShape);};cloudSave=async d=>{if(window.failSave)throw Error('offline');cloudShape(d);saves++;window.saved=d};
   Object.assign(state,{aiConsent:true,monthlySpendingBudget:400,accountOpening:{cutoff:'2026-06-01',balances:{Chequing:100000,'Budget account':20000,Mastercard:0}},
    semesters:[{id:'s1',title:'Summer'}],courses:[{id:'c1',semesterId:'s1',title:'Statistics',finalWeight:40,finalGrade:null}],
    university:[{id:'a1',semesterId:'s1',courseId:'c1',course:'Statistics',title:'Quiz',weight:10,grade:null,date:'2026-06-20'}]});

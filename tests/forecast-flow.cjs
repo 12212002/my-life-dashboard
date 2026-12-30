@@ -27,7 +27,7 @@ async function run(browser,name,width,height,dark,cash=1150){
  await page.clock.setFixedTime(new Date('2026-06-15T16:00:00Z'));
  await page.goto('https://dashboard.test/');
  await page.evaluate(({dark,data})=>{
-  googleOwner='fixture';cloudReady=true;accessOwner=true;window.saves=0;cloudSave=async d=>{if(window.failSave)throw Error('offline');saves++;window.saved=d;};
+  googleOwner='fixture';cloudReady=true;accessOwner=true;window.saves=0;window.cloudShape=v=>{if(v===undefined)throw Error('undefined value');if(Array.isArray(v)&&v.some(Array.isArray))throw Error('Nested arrays are not supported');if(v&&typeof v==='object')Object.values(v).forEach(cloudShape);};cloudSave=async d=>{if(window.failSave)throw Error('offline');cloudShape(d);saves++;window.saved=d;};
   Object.assign(state,{aiConsent:true,theme:dark?'dark':'light',...data});
   document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');render();go('Finances');
  },{dark,data:sample(cash)});
@@ -92,6 +92,10 @@ async function run(browser,name,width,height,dark,cash=1150){
  await get(()=>{state.transactions=state.transactions.filter(t=>t.date>'2026-05-20'&&t.date<='2026-06-15');state.forecastPlan=undefined;financeView='forecast';render()});
  await page.waitForFunction(()=>MyLifeForecast.proof&&!MyLifeForecast.proof.enough);assert.match(await text(),/Rough estimate/i);assert.match(await part('proof').innerText(),/isn’t enough history/);
  await get(()=>{state.transactions=[];delete state.accountOpening;render()});assert.match(await text(),/Add your starting balances/);await fits('empty');
+ // Signing out clears everything, and the next account starts with nothing of the last one's.
+ await page.locator('#fcWhatForm [name=buy]').fill('91.25');
+ const next=await page.evaluate(()=>{MyLifeForecast.reset();const gone=$('forecastView').textContent;googleOwner='second';state={...defaults(),opening:75};render();return [gone,$('fcWhatForm').elements.namedItem('buy').value,MyLifeForecast.current().rows[0].p50];});
+ assert.deepEqual(next,['','',7500],name+' second account '+JSON.stringify(next));
  assert.deepEqual(errors,[]);console.log('PASS '+name);await page.close();
 }
 (async()=>{const browser=await chromium.launch();try{await Promise.all([run(browser,'phone',390,844),run(browser,'small',360,640,true,400),run(browser,'desktop',1440,900,false,6000)]);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

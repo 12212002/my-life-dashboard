@@ -236,5 +236,15 @@
  async function casually2(q){const n=calls.length;await send(q);ok(calls.length===n,"local");}
  ok(!result.querySelector("img,code,strong em")&&answer().includes("**x** | [a](https://evil.test)"),"record text became formatting: "+answer());state.work[0].title=hostile;
  ok(!net&&saves===2&&!errors.length,"traffic or errors "+net+" "+saves+" "+errors.join("|"));
- document.title="PASS "+checks+" checks | "+quickCount+" local replies before first model test | 0 fetches | "+calls.length+" mocked model calls (includes repair and interrupted session) | 2 simulated saves (confirm and undo)";
+ // Editing a drafted transfer keeps it a transfer, with both accounts.
+ const opening=state.accountOpening;state.accountOpening={cutoff:"2026-12-01",balances:{Chequing:50000,"Budget account":10000,Mastercard:0}};
+ replies.push({mode:"propose",message:"Ready to review.",entries:[{kind:"transfer",amount:25,from:"Savings",to:"Budget account",date:"2026-12-16",title:"Move money"}]});
+ await send("draft a transfer of 25 from savings to budget account");
+ const drafted=x=>ok([...document.querySelectorAll(".mylife-ai-compact-row")].some(r=>r.textContent.includes(x)),"draft shows "+x+": "+[...document.querySelectorAll(".mylife-ai-compact-row")].map(r=>r.textContent.slice(0,80)));drafted("Savings → Budget account");
+ const box=document.querySelector(".mylife-ai-compact-editor"),field=n=>[...box.querySelectorAll("label")].find(l=>l.querySelector("small").textContent===n)?.querySelector("input,select");
+ ok(!field("Type")&&!field("Category")&&field("Move from").value==="Savings"&&field("Move to").value==="Budget account","transfer editor");
+ field("Amount (CAD)").value="26";[...box.querySelectorAll("button")].find(b=>b.textContent==="Apply edits").click();await wait(60);drafted("$26.00");drafted("Savings → Budget account");await shot("transfer");
+ ai("SaveSelected").click();await until(()=>saves===3,"transfer save");
+ const moved=state.transactions.find(t=>t.amount===26);ok(moved?.type==="Account transfer"&&moved.account==="Chequing"&&moved.toAccount==="Budget account"&&moved.category==="Transfer","transfer became "+JSON.stringify(moved));state.accountOpening=opening;
+ document.title="PASS "+checks+" checks | "+quickCount+" local replies before first model test | 0 fetches | "+calls.length+" mocked model calls (includes repair and interrupted session) | 3 simulated saves (confirm, undo, transfer)";
 })().catch(e=>document.title="FAIL "+e.message+" "+e.stack);

@@ -34,12 +34,15 @@ const ForecastEngine=(()=>{
 
  // ---- Paychecks and bills -------------------------------------------------------------------------------------
  // Words that say nothing about who was paid. A name made only of these never identifies a bill.
- const GENERIC=new Set('rbc royal bank purchase purchases expense expenses income other transaction transactions payment payments card credit debit mastercard visa interac deposit deposits withdrawal online pos contactless tap paycheck paycheque pay food gas shopping entertainment subscription subscriptions sample entry unknown misc etransfer transfer the and from for with'.split(' '));
+ const GENERIC=new Set('rbc royal bank purchase purchases expense expenses income other transaction transactions payment payments card credit debit mastercard visa interac deposit deposits withdrawal online pos contactless tap paycheck paycheque pay food gas shopping entertainment subscription subscriptions sample entry unknown misc etransfer transfer the and from for with payroll salary wages direct one off cost money in'.split(' '));
  function identity(e){
   const words=String(e.title||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w.length>1&&!GENERIC.has(w));
   if(words.length)return words.slice(0,4).join(' ');
-  return ['Car Payments','Car Insurance'].includes(e.category)?e.category.toLowerCase():'';
+  return FIXED.includes(e.category)?e.category.toLowerCase():'';
  }
+ const FIXED=['Car Payments','Car Insurance'];
+ // Two names belong together when one holds every word of the other: "Acme" and "Acme Ltd", but not "Rent" and "Car repair".
+ const sameName=(a,b)=>{const x=a.split(' '),y=b.split(' ');return x.every(w=>y.includes(w))||y.every(w=>x.includes(w));};
  const CADENCES=[['Weekly',7,1,4],['Biweekly',14,2,3],['Semimonthly',15.2,3,5],['Monthly',30.44,4.5,3]];
  // The longest run of evenly spaced entries with similar amounts, ending recently enough to still be active.
  // Income the user filed as Paycheck needs one entry fewer to count.
@@ -98,7 +101,7 @@ const ForecastEngine=(()=>{
    if(edit.next&&dn(edit.next)>day){const first=dn(edit.next);dates=[first,...dates.filter(n=>n>first+run.days*.6)];}
    dates=[...new Set(dates.map(n=>Math.max(n,day+1)))];
    const title=run.run.at(-1).title||(g.income?'Paycheck':'Bill');
-   streams.push({key:g.key,kind:g.income?'pay':'bill',title,generic:!g.name,cadence:run.name,days:run.days,count:run.run.length,
+   streams.push({key:g.key,kind:g.income?'pay':'bill',title,name:g.name,category:run.run.at(-1).category,account:accounts.at(-1)?.account,generic:!g.name,cadence:run.name,days:run.days,count:run.run.length,
     card:!g.income&&accounts.at(-1)?.account===CARD,amounts:edit.cents?[edit.cents]:varies?amounts:[amounts.at(-1)],cents:edit.cents||median(amounts),varies:varies&&!edit.cents,edited:!!(edit.cents||edit.next),
     dates,rejected:!!plan.rejected?.[g.key],ids:run.run.map(r=>r.id)});
   }
@@ -108,23 +111,50 @@ const ForecastEngine=(()=>{
   if(loose.length>=4&&!streams.some(s=>s.kind==='pay')&&day-loose.at(-1).n<=45){
    const byDay=[...loose.reduce((m,e)=>m.set(e.n,(m.get(e.n)||0)+e.cents),new Map())];
    if(byDay.length>=4){const gaps=byDay.slice(1).map((x,i)=>x[0]-byDay[i][0]);
-    streams.push({key:'I|irregular',kind:'pay',title:'Irregular pay',cadence:'Irregular',days:median(gaps),count:byDay.length,irregular:true,gaps,last:byDay.at(-1)[0],amounts:byDay.map(x=>x[1]),cents:median(byDay.map(x=>x[1])),varies:true,
+    streams.push({key:'I|irregular',kind:'pay',title:'Irregular pay',names:[...new Set(loose.map(identity))],category:'Paycheck',cadence:'Irregular',days:median(gaps),count:byDay.length,irregular:true,gaps,last:byDay.at(-1)[0],amounts:byDay.map(x=>x[1]),cents:median(byDay.map(x=>x[1])),varies:true,
      dates:[],rejected:!!plan.rejected?.['I|irregular'],ids:loose.map(e=>e.id)});}
   }
-  // A scheduled entry or a plan for the same thing wins over the detected one.
-  const booked=[...input.scheduled.map(e=>({n:dn(e.date),type:e.type,cents:e.cents})),...planItems(input).filter(p=>p.kind!=='card').map(p=>({n:p.n,type:p.kind==='income'?'Income':'Expense',cents:p.cents}))];
+  // A scheduled entry or a plan for the same thing wins over the detected one. It has to be the same thing:
+  // a similar amount on a nearby date is not enough.
+  const booked=[...input.scheduled.map(e=>({n:dn(e.date),type:e.type,cents:e.cents,name:identity(e),category:e.category,account:e.account,card:e.account===CARD,recurring:e.repeat!=='Once'})),
+   ...planItems(input).filter(p=>p.kind!=='card').map(p=>({n:p.n,type:p.kind==='income'?'Income':'Expense',cents:p.cents,name:identity(p),card:!!p.card,plan:true}))];
+  const near=(a,b,ratio)=>Math.max(a,b)<=Math.min(a,b)*ratio;
+  const same=(s,b)=>{
+   if(b.type!==(s.kind==='pay'?'Income':'Expense'))return false;
+   const names=s.names||[s.name],matched=!!b.name&&names.some(n=>n&&sameName(n,b.name));
+   if(s.kind==='pay')return matched||!b.plan&&b.category==='Paycheck'&&s.category==='Paycheck'&&(!b.name||names.includes(''));
+   if(b.card!==s.card)return false;
+   if(matched||!b.plan&&FIXED.includes(b.category)&&b.category===s.category)return near(b.cents,s.cents,1.35);
+   return !b.plan&&(!b.name||!s.name)&&b.account===s.account&&near(b.cents,s.cents,1.01);
+  };
   const used=new Set();
-  for(const s of streams)if(!s.rejected)s.dates=s.dates.filter(n=>{
-   const i=booked.findIndex((b,k)=>!used.has(k)&&b.type===(s.kind==='pay'?'Income':'Expense')&&Math.abs(b.n-n)<=4&&Math.max(b.cents,s.cents)<=Math.min(b.cents,s.cents)*(s.kind==='pay'?1.6:1.35));
-   if(i<0)return true;used.add(i);return false;
-  });
+  for(const s of streams)if(!s.rejected){
+   const match=booked.map((b,k)=>({...b,k})).filter(b=>same(s,b));
+   // Irregular pay: nothing more is drawn until after the last one already booked.
+   if(s.irregular){s.last=Math.max(s.last,...match.map(b=>b.n));continue;}
+   // A repeating schedule replaces the detected pattern completely, even when their dates differ.
+   const covered=Math.max(-1,...match.filter(b=>b.recurring).map(b=>b.n));
+   s.dates=s.dates.filter(n=>{
+    if(n<=covered)return false;
+    const b=match.find(b=>!b.recurring&&!used.has(b.k)&&Math.abs(b.n-n)<=4&&(s.kind==='bill'||near(b.cents,s.cents,1.6)));
+    if(!b)return true;used.add(b.k);return false;
+   });
+  }
   const missed=rows.filter(e=>e.type==='Income'&&!taken.has(e.id)&&e.n>day-60);
   return {streams,taken,otherIncome:{count:missed.length,cents:sum(missed.map(e=>e.cents))}};
  }
- // Forecast-only plans still ahead. One already carried out (same kind and amount, within three days) is dropped.
+ // Forecast-only plans still ahead. A plan is dropped once a real entry made after it has clearly carried it out.
  function planItems(input){
-  const day=dn(input.day),type={card:'Card repayment',income:'Income',expense:'Expense'};
-  return (input.plan?.items||[]).filter(p=>dn(p.date)>day&&!input.entries.some(e=>e.type===type[p.kind]&&Math.abs(dn(e.date)-dn(p.date))<=3&&(p.cents==null||Math.abs(e.cents-p.cents)<=p.cents*.02)&&(!p.made||e.date>=p.made))).map(p=>({...p,n:dn(p.date)}));
+  const day=dn(input.day),type={card:'Card repayment',income:'Income',expense:'Expense'},used=new Set();
+  const later=(p,e)=>p.at&&e.addedAt?e.addedAt>p.at:!p.made||e.date>=p.made;
+  // "Full balance" is only done when the payment left next to nothing owing.
+  const settled=e=>input.debt-sum(input.entries.filter(x=>x.date>e.date).map(x=>effect(x)[1]))<=e.cents*.05;
+  const done=p=>{
+   const e=input.entries.find((e,i)=>!used.has(i)&&e.type===type[p.kind]&&Math.abs(dn(e.date)-dn(p.date))<=3&&later(p,e)&&
+    (p.cents==null?settled(e):Math.abs(e.cents-p.cents)<=p.cents*.02)&&(p.kind==='card'||!identity(p)||!identity(e)||sameName(identity(p),identity(e)))&&(p.kind!=='expense'||(e.account===CARD)===!!p.card));
+   if(e)used.add(input.entries.indexOf(e));return !!e;
+  };
+  return (input.plan?.items||[]).filter(p=>dn(p.date)>day&&!done(p)).map(p=>({...p,n:dn(p.date)}));
  }
 
  // ---- Everyday spending as whole past weeks ----------------------------------------------------------------------
@@ -165,7 +195,8 @@ const ForecastEngine=(()=>{
   const weight=weeks.map((_,i)=>.5**(i/12)),W=sum(weight),eff=weeks.length?W*W/sum(weight.map(x=>x*x)):0;
   const cdf=[];weight.reduce((t,x,i)=>cdf[i]=t+x/W,0);
   const marked=all.filter(e=>once.has(e.id)).map(e=>({id:e.id,title:e.title,date:e.date,cents:e.cents,once:true}));
-  return {weeks,cdf,pool:Math.max(1,Math.round(eff)),partial,big:[...big,...marked].sort((a,b)=>b.date.localeCompare(a.date)),
+  const each=weeks.map(w=>w.total+sum(w.big.map(b=>b.debt-b.cash))),mean=each.length?sum(each)/each.length:0,sd=each.length>1?Math.sqrt(sum(each.map(x=>(x-mean)**2))/(each.length-1)):0;
+  return {weeks,cdf,cardShare,mean,sd,pool:Math.max(1,Math.round(eff)),partial,big:[...big,...marked].sort((a,b)=>b.date.localeCompare(a.date)),
    trackedDays:Math.max(0,day-first+1),trackedWeeks:count,olderWeeks:weeks.length-(partial?1:count),first:tracked.length?iso(first):'',
    weekly:Math.round(sum(weeks.map((w,i)=>w.total*weight[i]/(W||1)))),bigWeekly:weeks.length?Math.round(sum(weeks.flatMap(w=>w.big.map(b=>b.debt-b.cash)))/weeks.length):0};
  }
@@ -183,13 +214,13 @@ const ForecastEngine=(()=>{
  }
 
  // ---- The model: everything the paths need, worked out once ----------------------------------------------------------
- function model(input,{horizon=HORIZON,whatIf=null}={}){
+ function model(input,{horizon=HORIZON,whatIf=null,method='new',old=null}={}){
   const day=dn(input.day),found=detect(input),past=history(input,found.taken),card=cardHabit(input);
   const cash=new Float64Array(horizon+1),debt=new Float64Array(horizon+1),draws=[],payments=[],events=[],at=n=>n-day;
   const put=(d,c,x)=>{cash[d]+=c;debt[d]+=x;};
   for(const e of input.scheduled){
    const d=at(dn(e.date));if(d<1||d>horizon)continue;
-   if(e.type==='Card repayment')payments.push({d,cents:e.cents});
+   if(e.type==='Card repayment')payments.push({d,cents:e.cents,fixed:true});
    else{const [c,x]=effect(e);put(d,c,x);}
    if(e.type!=='Account transfer')events.push({d,kind:e.type==='Income'?'pay':e.type==='Card repayment'?'card':'bill',title:e.title,cents:e.cents,card:e.account===CARD,source:'scheduled',group:'s:'+e.id,paycheck:e.type==='Income'&&e.category==='Paycheck'});
   }
@@ -215,9 +246,14 @@ const ForecastEngine=(()=>{
    if(whatIf.pay>0)payments.push({d:clamp(at(dn(whatIf.payDate||iso(day))),0,horizon),cents:whatIf.pay});
   }
   payments.sort((a,b)=>a.d-b.d);events.sort((a,b)=>a.d-b.d);
+  // The simpler methods replace only the everyday spending. Pay, bills, plans and card payments stay the same for all.
+  // `old` is the earlier method's spending estimate for 90 days, bills included, so the bills are taken off here.
+  let flat=null;
+  if(method==='simple')flat={perDay:past.mean/7,sd:past.sd};
+  else if(method==='old'&&old!=null){const bills=sum(streams.filter(s=>s.kind==='bill').map(s=>s.cents*s.dates.filter(n=>at(n)<=HORIZON).length));flat={perDay:Math.max(0,old-bills)/HORIZON,sd:past.sd};}
   const irregular=streams.find(s=>s.irregular),pays=events.filter(e=>e.paycheck||e.kind==='pay'&&e.source==='plan').map(e=>e.d);
   const payday=pays.length?Math.min(...pays):irregular?Math.max(1,at(irregular.last+irregular.days)):null;
-  return {input,day,horizon,found,past,card,cash,debt,draws,payments,events,streams,irregular,payday,keep:1-clamp(whatIf?.cut||0,0,100)/100};
+  return {input,day,horizon,found,past,card,cash,debt,draws,payments,events,streams,irregular,payday,flat,keep:1-clamp(whatIf?.cut||0,0,100)/100};
  }
 
  function simulate(m,{paths=PATHS,seed=SEED}={}){
@@ -228,6 +264,7 @@ const ForecastEngine=(()=>{
   const nextPlan=new Int32Array(H+2).fill(1e6);for(let d=H;d>=0;d--)nextPlan[d]=payAt[d].length?d:nextPlan[d+1];
   const {gaps,shares}=m.card,since=m.card.last==null?0:m.day-m.card.last,longer=gaps.map((g,i)=>g>since?i:-1).filter(i=>i>=0);
   const tally={cash:0,card:0,big:0,paid:0,irregular:0,draws:new Map()},T=Math.min(30,H);
+  const flat=m.flat,noise=flat?flat.sd/Math.sqrt(7):0,onCard=m.past.cardShare;
   const wdOf=d=>((startDay+d)%7+7)%7,ir=m.irregular;
   for(let p=0;p<N;p++){
    const a=rng(seed+p*7919),b=rng(seed+p*7919+104729),c=rng(seed+p*7919+1299709),e=rng(seed+p*7919+15485863);
@@ -238,20 +275,26 @@ const ForecastEngine=(()=>{
    const habit=gaps.map(()=>Math.floor(c()*gaps.length));
    const firstGap=longer.length?gaps[longer[Math.floor(c()*longer.length)]]-since:1+Math.floor(c()*7);
    let next=Math.max(1,Math.round(firstGap)),cash=m.input.cash,debt=m.input.debt,week=null,bigs=null,nextIrregular=1e6;
-   if(ir)nextIrregular=Math.max(1,ir.last-m.day+ir.gaps[Math.floor(b()*ir.gaps.length)]);
+   if(ir){ // The wait so far rules out shorter gaps; if it has outlasted them all, pay is due within a week.
+    const waited=m.day-ir.last,left=ir.gaps.filter(g=>g>waited);nextIrregular=left.length?left[Math.floor(b()*left.length)]-waited:1+Math.floor(b()*7);
+   }
    for(let d=0;d<=H;d++){
     cash+=m.cash[d];debt+=m.debt[d];
     if(d){
-     if((d-1)%7===0&&W){week=weeks[pick[Math.floor(a()*pool)]];if(anyBig)bigs=weeks[bigPick[Math.floor(e()*W)]].big;}
+     if(flat){
+      const v=flat.perDay*m.keep+noise*Math.sqrt(-2*Math.log(1-a()))*Math.cos(2*Math.PI*a()),y=Math.round(v*onCard),x=y-Math.round(v);
+      cash+=x;debt+=y;if(d<=T){tally.cash+=x;tally.card+=y;}
+     }else if((d-1)%7===0&&W){week=weeks[pick[Math.floor(a()*pool)]];if(anyBig)bigs=weeks[bigPick[Math.floor(e()*W)]].big;}
      if(week){const w=wdOf(d),x=Math.round(week.cash[w]*m.keep),y=Math.round(week.debt[w]*m.keep);cash+=x;debt+=y;if(d<=T){tally.cash+=x;tally.card+=y;}
       if(bigs)for(const z of bigs)if(z.d===w){cash+=z.cash;debt+=z.debt;if(d<=T)tally.big+=z.cash;}}
      for(const x of byDay[d]){const from=payPool.get(x.s.key),v=from[Math.floor(b()*from.length)];if(x.s.kind==='pay')cash+=v;else if(x.s.card)debt+=v;else cash-=v;
       if(d<=T)tally.draws.set(x.s.key,(tally.draws.get(x.s.key)||0)+(x.s.kind==='pay'?v:x.s.card?0:-v));}
      if(d===nextIrregular){const from=payPool.get(ir.key),v=from[Math.floor(b()*from.length)];cash+=v;if(d<=T)tally.irregular+=v;nextIrregular=d+Math.max(1,ir.gaps[Math.floor(b()*ir.gaps.length)]);}
     }
-    // Planned card payments come first and restart the clock. No payment is ever more than what is owed.
+    // Planned card payments come first and restart the clock. Plans and estimates never pay more than is owed; a
+    // scheduled transaction is a real entry, so it moves its full amount and can leave a card credit.
     let paid=0;
-    if(payAt[d].length){for(const x of payAt[d]){const v=Math.min(x.cents??Infinity,Math.max(0,debt-paid));paid+=v;}next=d+Math.max(1,gaps[habit[Math.floor(c()*habit.length)]]);}
+    if(payAt[d].length){for(const x of payAt[d]){paid+=x.fixed?x.cents:Math.min(x.cents??Infinity,Math.max(0,debt-paid));}next=d+Math.max(1,gaps[habit[Math.floor(c()*habit.length)]]);}
     else if(d&&d>=next){
      const k=habit[Math.floor(c()*habit.length)];
      if(nextPlan[d]-d<=Math.max(7,gaps[k]/2))next=nextPlan[d]+1;
@@ -299,46 +342,22 @@ const ForecastEngine=(()=>{
  // Regular money in and out per month, for the rough view past 90 days. Card purchases count when they are made.
  function monthly(m){
   const per={Weekly:52/12,Biweekly:26/12,Semimonthly:2,Monthly:1,Yearly:1/12},seen=new Set();let into=0,out=0;
-  for(const s of m.streams){if(!s.irregular&&!s.dates.length)continue;const v=s.cents*(s.irregular?365.25/12/Math.max(1,s.days):per[s.cadence]);if(s.kind==='pay')into+=v;else out+=v;}
+  for(const s of m.streams){if(s.irregular?s.last>m.day+m.horizon:!s.dates.length)continue;const v=s.cents*(s.irregular?365.25/12/Math.max(1,s.days):per[s.cadence]);if(s.kind==='pay')into+=v;else out+=v;}
   for(const e of m.input.scheduled){if(e.repeat==='Once'||e.end||seen.has(e.id)||['Card repayment','Account transfer'].includes(e.type))continue;seen.add(e.id);
    const v=e.cents*per[e.repeat];if(e.type==='Income')into+=v;else out+=e.type==='Card refund'?-v:v;}
-  const spend=(m.past.weekly+m.past.bigWeekly)*52/12;
+  const spend=(m.flat?m.flat.perDay*7:m.past.weekly+m.past.bigWeekly)*52/12;
   return {in:Math.round(into),bills:Math.round(out),spending:Math.round(spend),net:Math.round(into-out-spend)};
  }
 
- // ---- Two simpler methods to compare against ---------------------------------------------------------------------------
- // Average weekly change in cash and how much it swings.
- function cashSwing(input){
-  const day=dn(input.day),start=input.cutoff?dn(input.cutoff)+1:0,rows=input.entries.filter(e=>known(e)&&dn(e.date)>=start&&dn(e.date)<=day).map(e=>({n:dn(e.date),c:effect(e)[0]}));
-  if(!rows.length)return {mean:0,sd:0,weeks:0};
-  const first=Math.min(...rows.map(r=>r.n)),count=Math.min(52,Math.floor((day-first+1)/7));
-  if(!count)return {mean:Math.round(sum(rows.map(r=>r.c))/(day-first+1)*7),sd:0,weeks:0};
-  const v=Array(count).fill(0);for(const r of rows){const i=Math.floor((day-r.n)/7);if(i<count)v[i]+=r.c;}
-  const mean=sum(v)/count,sd=count>1?Math.sqrt(sum(v.map(x=>(x-mean)**2))/(count-1)):0;
-  return {mean,sd,weeks:count};
- }
- // A straight or given daily line with that swing around it, as paths, so every method is read the same way.
- function walk(input,line,sd,{horizon=HORIZON,paths=PATHS,seed=SEED}={}){
-  const N=paths,out=new Int32Array((horizon+1)*N),step=sd/Math.sqrt(7);
-  for(let p=0;p<N;p++){const r=rng(seed+p*7919);let noise=0;for(let d=0;d<=horizon;d++){
-   if(d)noise+=step*Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
-   out[d*N+p]=Math.round(input.cash+line[d]+noise);}}
-  return {cash:out,paths:N,horizon};
- }
- const simpleLine=(swing,horizon=HORIZON)=>Array.from({length:horizon+1},(_,d)=>Math.round(swing.mean*d/7));
-
  // ---- Proof: replay past dates ---------------------------------------------------------------------------------------------
- const HORIZONS=[14,30,60],Q=[.1,.5,.9],Z=1.2815515655446004;
+ const HORIZONS=[14,30,60],Q=[.1,.5,.9];
  const pinball=(actual,line,q)=>actual>=line?q*(actual-line):(1-q)*(line-actual);
- // One past date: input holds only what was known then, oldLine is the earlier method's daily line, actual(d) is what happened.
- function replay(input,oldLine,actual,{paths=600}={}){
-  const longest=Math.max(...HORIZONS.filter(h=>actual(h)!=null)),m=model(input,{horizon:longest}),sim=simulate(m,{paths}),swing=cashSwing(input),line=simpleLine(swing,longest),out=[];
-  for(const h of HORIZONS){
-   const real=actual(h);if(real==null)continue;
-   const s=sim.cash.slice(h*paths,(h+1)*paths).sort(),spread=Z*swing.sd*Math.sqrt(h/7),band=(mid)=>[mid-spread,mid,mid+spread];
-   out.push({day:input.day,h,real,lines:{new:Q.map(q=>quantile(s,q)),...(oldLine?{old:band(input.cash+oldLine[h])}:{}),simple:band(input.cash+line[h])}});
-  }
-  return out;
+ // One past date: input holds only what was known then, old is the earlier method's estimate, actual(d) is what happened.
+ function replay(input,old,actual,{paths=600}={}){
+  const due=HORIZONS.filter(h=>actual(h)!=null);if(!due.length)return [];
+  const run=method=>{const s=simulate(model(input,{horizon:Math.max(...due),method,old}),{paths});return h=>{const x=s.cash.slice(h*paths,(h+1)*paths).sort();return Q.map(q=>quantile(x,q));};};
+  const lines={new:run('new'),...(old!=null?{old:run('old')}:{}),simple:run('simple')};
+  return due.map(h=>({day:input.day,h,real:actual(h),lines:Object.fromEntries(Object.entries(lines).map(([k,f])=>[k,f(h)]))}));
  }
  // Enough proof = at least six replays at 14 days and three at 30. Otherwise the new method stays in charge, unproven.
  function judge(results){
@@ -357,21 +376,9 @@ const ForecastEngine=(()=>{
  }
 
  // ---- Everything the page needs ----------------------------------------------------------------------------------------------
- function forecast(input,{method='new',oldLine=null,whatIf=null,paths=PATHS,seed=SEED}={}){
-  const m=model(input,{whatIf}),sim=simulate(m,{paths,seed}),swing=cashSwing(input);
-  let view=sim,used=method==='old'&&!oldLine?'new':method;
-  if(used!=='new'){
-   // The simpler methods keep a one-off "what if" as a plain change to their line.
-   const line=[...(used==='old'?oldLine:simpleLine(swing))];let extra=0;
-   if(whatIf)for(let d=0;d<=HORIZON;d++){
-    if(whatIf.cents>0&&!whatIf.card&&d===clamp(dn(whatIf.date||input.day)-m.day,0,HORIZON))extra-=whatIf.cents;
-    if(whatIf.pay>0&&d===clamp(dn(whatIf.payDate||input.day)-m.day,0,HORIZON))extra-=Math.min(whatIf.pay,Math.max(0,input.debt));
-    if(d&&whatIf.cut)extra+=m.past.weekly/7*whatIf.cut/100;
-    line[d]=Math.round(line[d]+extra);
-   }
-   view=walk(input,line,swing.sd,{paths,seed});
-  }
-  const s=summarise(view,input.day,m.payday),low=input.plan?.low??10000,month=monthly(m),h=m.past;
+ function forecast(input,{method='new',old=null,whatIf=null,paths=PATHS,seed=SEED}={}){
+  const used=method==='old'&&old==null?'new':method,m=model(input,{whatIf,method:used,old}),sim=simulate(m,{paths,seed});
+  const s=summarise(sim,input.day,m.payday),low=input.plan?.low??10000,month=monthly(m),h=m.past;
   const notes=[];
   if(!h.weeks.length)notes.push('No everyday spending recorded yet, so the forecast can’t include any.');
   else if(h.partial)notes.push('Less than a week of records, so spending is a rough average.');
@@ -388,6 +395,6 @@ const ForecastEngine=(()=>{
    card:{...m.card,last:m.card.last==null?null:iso(m.card.last)},big:h.big,history:{days:h.trackedDays,weeks:h.trackedWeeks,older:h.olderWeeks,weekly:h.weekly},rough:h.trackedDays<90,
    monthly:month,later:[180,365].map(d=>({date:iso(m.day+d),cents:Math.round(last.p50+month.net*(d-HORIZON)/(365.25/12))})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
  }
- return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,cashSwing,simpleLine,walk,pinball,effect,safePerDay,HORIZON,PATHS,HORIZONS};
+ return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,pinball,effect,safePerDay,HORIZON,PATHS,HORIZONS};
 })();
 if(typeof module!=='undefined')module.exports=ForecastEngine;
