@@ -137,3 +137,21 @@ test('the forecast makes no network request and reads no clock or random numbers
  assert.equal(vm.runInContext('ForecastEngine.forecast(input).rows.length',context),91);assert.deepEqual(used,[]);
  assert.doesNotMatch(code,/import\s*\(|https?:|\bfetch\b/);
 });
+test('with only scheduled money, the forecast agrees with the account balances on every future day',()=>{
+ const {load}=require('./finance-harness.cjs');
+ const t=(id,type,amount,date,repeat,x={})=>({id,type,amount,date,repeat,end:'',title:id,category:'Other',account:'Chequing',...x});
+ const r=load({accountOpening:{cutoff:'2026-06-01',balances:{Chequing:400000,'Budget account':50000,Mastercard:90000}},forecastPlan:{card:{days:180,share:100}},
+  balanceCorrections:[{id:'c',date:'2026-06-10',account:'Chequing',payment:false,cents:-1234,note:''}],
+  transactions:[t('pay','Income',812.34,'2026-06-19','Biweekly',{category:'Paycheck'}),t('rent','Expense',950.1,'2026-06-30','Monthly'),t('phone','Expense',61.07,'2026-07-02','Monthly',{account:'Mastercard'}),
+   t('move','Account transfer',75,'2026-06-20','Weekly',{toAccount:'Budget account',category:'Transfer'}),t('refund','Card refund',20,'2026-07-09','Once',{account:'Mastercard'}),t('cardpay','Card repayment',200,'2026-07-15','Monthly',{category:'Transfer'}),
+   t('gym','Expense',33.33,'2026-06-22','Weekly',{end:'2026-08-01',account:'Budget account'})]},{files:['forecast-engine.js','forecast.js']});
+ const gaps=r(`(()=>{const f=MyLifeForecast.current();return f.rows.map((x,i)=>{const b=displayBalances(shiftDay(today(),i));return [x.p10-b.cash,x.p90-b.cash,f.debtLine[i]-b.balances.Mastercard];}).flat().filter(v=>v!==0)})()`);
+ assert.deepEqual(gaps,[]);
+});
+test('replays use only what MyLife held on that date',()=>{
+ const {load}=require('./finance-harness.cjs'),e=(id,date,x={})=>({id,type:'Expense',amount:10,date,repeat:'Once',end:'',title:id,category:'Other',account:'Chequing',...x});
+ const r=load({accountOpening:{cutoff:'2026-01-01',balances:{Chequing:100000,'Budget account':0,Mastercard:0}},forecastPlan:{once:['a'],low:5},
+  transactions:[e('a','2026-03-01'),e('late','2026-03-02',{addedAt:'2026-05-01T12:00:00Z'}),e('after','2026-04-10'),e('booked','2026-04-12',{addedAt:'2026-03-05T12:00:00Z'}),e('rent','2026-02-05',{repeat:'Monthly'})]},{files:['forecast-engine.js','forecast.js']});
+ const i=r("(({entries,scheduled,plan})=>[entries.map(x=>x.id),scheduled.map(x=>x.id+x.date),plan])(MyLifeForecast.input('2026-04-01',true))");
+ assert.deepEqual(i[0].sort(),['a','rent','rent']);assert.deepEqual(i[1].sort(),['booked2026-04-12','rent2026-04-05','rent2026-05-05','rent2026-06-05']);assert.deepEqual(i[2],{});
+});

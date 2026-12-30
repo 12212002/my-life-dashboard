@@ -10,7 +10,7 @@ export const tutorialTopics = [
       ],
       [
         "Add button",
-        "The + button is on every page. On a phone it is in the middle of the bottom menu, and the other pages, Sign out and the version are under More and Settings. It adds spending, a task, an event or a grade without leaving the page you are on. Income, refunds, card payments and repeating entries use the full form in Finances.",
+        "The + button is on every page. On a phone it is in the middle of the bottom menu, and the other pages, Sign out and the version are under More and Settings. It adds spending, a task, an event or a grade without leaving the page you are on. Under Spending you can also record a card payment or a transfer between your two cash accounts. Income, refunds and repeating entries use the full form in Finances.",
         "Press the + button. Choose Spending, Task, Event or Grade. Fill in the details and save. Events go to the Google calendar you pick, or to MyLife only.",
         "transaction"
       ],
@@ -120,7 +120,7 @@ export const tutorialTopics = [
     [
       [
         "Cash, Mastercard and transactions",
-        "Tracking shows Savings and Budget account together as total cash. A Mastercard purchase increases the amount owed. Recording a payment reduces the selected account and the card balance together. A card refund reduces spending and the card balance. All amounts are in CAD.",
+        "Tracking shows Savings and Budget account together as total cash. A Mastercard purchase increases the amount owed. Recording a payment reduces the selected account and the card balance together. A card refund reduces spending and the card balance. An account transfer moves money between Savings and Budget account and is never income or spending. All amounts are in CAD.",
         "Enter your starting balances from your bank once. Choose Rename accounts to change either chequing label without moving money or changing past entries. Choose Add transaction to record activity or Record payment for a transfer to Mastercard. MyLife only records what you enter.",
         "transaction"
       ],
@@ -161,22 +161,28 @@ export const tutorialTopics = [
         "recommend"
       ],
       [
-        "Financial projections: chart and horizons",
-        "Forecast starts with total cash less Mastercard debt when accounts are set up. It includes scheduled entries, estimated paychecks and variable expenses. Higher Income is green, Expected Forecast is blue and Lower Income is red. The dashed line marks today.",
-        "Open Forecast and choose 3M, 6M, 1Y, 2Y, 5Y or 10Y. Compare end balances and the graph. Explore projected month shows paychecks and expenses. Switch scenarios in Monthly projection breakdown to inspect income, expenses and ending balances.",
+        "Forecast: when cash reaches $0",
+        "The Forecast tab runs 5,000 simulated futures for the next 90 days, starting from today's cash in both accounts, corrections included. Mastercard debt is tracked separately and only lowers cash when you pay the card. The likely $0 date is the first day at least half of the futures have touched $0. The shaded range covers 8 in 10 of them.",
+        "Open Finances, then Forecast. Read the top card first. Touch or hover over the chart for any day. Use What if to test a purchase, a card payment or a spending cut without saving. Beyond 90 days is only a rough guide.",
         "forecast"
       ],
       [
-        "Forecast settings: paycheck sample and payday",
-        "Only one-time Paycheck income dated through today is observed. Last 4/6/12/24/all. Average = mean; Best/Worst = mean of highest/lowest third rounded down, minimum one. Estimated paydays every 14 days from latest observed check or future override. Scheduled paychecks within 3 days replace one estimate each; recurring income is scheduled not observed. No history means no estimated check.",
-        "Record actual one-time paychecks. Expand Forecast settings, select sample, optional Next payday override, Apply settings. Pay frequency read-only biweekly. Paycheck analysis shows sample and amounts; fewer than six is limited data.",
+        "Forecast: pay, bills and plans",
+        "Regular pay and bills are found in your history. Entries that only share a general name, like RBC purchase, are never treated as one bill. Scheduled transactions always win over a found one. Plans you add here are never added to your transactions.",
+        "Expand Pay, bills and plans. Choose Edit, Not a bill or Not my pay to correct anything. Add a card payment, one-off cost or one-off money in with its date.",
         "paycheck"
       ],
       [
-        "Forecast settings: variable expenses",
-        "Historical spending average uses up to three previous complete months since earliest transaction. Monthly spending budget uses configured limit. Scheduled expenses only adds no extra estimate. Extra = max(0, target − booked variable expenses); current month target capped by remaining budget and fraction of days remaining.",
-        "Choose Variable expense estimation mode in Forecast settings and Apply settings. Inspect estimated variable spending in Explore projected month. Without complete history use budget or scheduled only.",
+        "Forecast: settings and accuracy",
+        "MyLife replays past dates using only what it knew then and uses whichever method scored best. Under 90 days of history, results are marked as a rough estimate. One small summary a day is saved for a year to check later.",
+        "Expand Settings and assumptions to set your low-cash warning, change how often you pay the card, or mark a big purchase as one that won't happen again. Expand How accurate is it? to compare methods.",
         "expenseforecast"
+      ],
+      [
+        "Correct balance, late entries and duplicates",
+        "Correct balance can match all three accounts in one step, and Undo takes the whole step back. If you add an entry dated before a correction, it isn't counted until you answer Already included? Entries from the same day are counted but still asked about. Actually yours is cash minus what you owe on Mastercard.",
+        "Open Tracking and choose Correct balance. Answer Already included? when it appears. If a form warns about a likely duplicate, change it or choose Save anyway. Wait for Transaction saved before closing.",
+        "metrics"
       ]
     ]
   ],
