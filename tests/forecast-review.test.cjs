@@ -223,3 +223,28 @@ test('a full card payoff after day 90 leaves nothing owed',()=>{
  const f=r('(f=>({debt:f.farDebt[112-90],before:f.farDebt[111-90],join:[f.far[0]-f.rows[90].p50,f.farDebt[0]-f.debtLine[90]]}))(MyLifeForecast.current())');
  assert.equal(f.debt,0);assert.ok(f.before>0);assert.deepEqual(f.join,[0,0]);
 });
+// ---- Sixth review ------------------------------------------------------------------------------------------------
+test('can I afford it looks at the whole period asked about, past day 90 too',()=>{
+ // $500 now, a $400 bill on day 100. Buying something for $200 ends at -$100.
+ const r=june({...open(500),transactions:[t('b','Expense',400,D('2026-06-30',100),{title:'Tuition'})]});
+ const ask=(amount,days)=>r("MyLifeForecast.answer('afford',{amount:"+amount+(days?",to:'"+D('2026-06-30',days)+"'":'')+"})");
+ assert.match(ask(200,120),/Probably not/);assert.match(ask(200,120),/-\$100|−\$100/);assert.match(ask(200,120),/Chance of \$0 in 120 days \| 100%/);
+ assert.match(ask(200,99),/looks okay/);assert.match(ask(200),/looks okay/);assert.match(ask(50,120),/looks okay/);assert.match(ask(200,365),/Probably not/);
+ for(const d of [0,89,90,91,366])assert.match(ask(200,d),/Lowest cash after buying it/);
+ // The plain forecast answer says so too when the date asked about is past the low point.
+ const plain=june({...open(300),transactions:[t('b','Expense',400,D('2026-06-30',100),{title:'Tuition'})]});
+ assert.match(plain("MyLifeForecast.answer('forecast',{to:'"+D('2026-06-30',120)+"'})"),/could reach \$0 around/);
+});
+test('after day 90 a card purchase never changes cash until the card is paid',()=>{
+ for(let seed=1;seed<=6;seed++){
+  let s=seed*31;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,rows=[];
+  for(let i=1;i<150;i++)if(rnd()<.5)rows.push(t('c'+i,'Expense',5+Math.floor(rnd()*4000)/100,D('2026-06-30',-i),{account:'Mastercard'}));
+  const base={...open(9000),transactions:rows,forecastPlan:{card:{days:180,share:100},items:[{id:'p',kind:'card',title:'Card',cents:null,date:D('2026-06-30',100),made:'2026-06-30'}]}};
+  const get=state=>june(state)('(f=>({far:f.far,debt:f.farDebt}))(MyLifeForecast.current())');
+  const a=get(base),b=get({...base,transactions:[...rows,t('z','Expense',700,D('2026-06-30',120),{account:'Mastercard'})]});
+  // Nothing but card spending and one payment on day 100, so cash is flat on every other day until the next payment.
+  for(let d=91;d<270;d++)if(d!==100)assert.equal(a.far[d-90],a.far[d-91],'seed '+seed+' day '+d);
+  for(let d=90;d<270;d++)assert.equal(b.far[d-90],a.far[d-90],'purchase seed '+seed+' day '+d);
+  assert.equal(b.debt[120-90]-a.debt[120-90],70000);assert.equal(a.debt[10],0);
+ }
+});

@@ -460,16 +460,21 @@ const ForecastEngine=(()=>{
   if(m.found.otherIncome.count)notes.push(m.found.otherIncome.count+' recent '+(m.found.otherIncome.count===1?'deposit doesn’t':'deposits don’t')+' follow a pattern, so nothing like '+(m.found.otherIncome.count===1?'it':'them')+' is expected again.');
   for(const [a,b] of m.found.unsure.slice(0,3))notes.push('“'+a+'” and “'+b+'” look alike but are both counted. If they’re the same payment, remove one under Pay, bills and plans.');
   // Past 90 days: the same simulation carried on with fewer paths, lined up with the full one on day 90.
-  const long=simulate(m,{paths:Math.min(paths,FAR_PATHS),seed}),N=long.paths,mid=d=>quantile(long.cash.slice(d*N,(d+1)*N).sort(),.5),shift=s.rows[HORIZON].p50-mid(HORIZON),owed=sim.debt[HORIZON]-long.debt[HORIZON];
-  // The difference in card debt shrinks as that debt is paid, and moves to cash with the payment.
-  const far=[],farDebt=[],at90=Math.abs(long.debt[HORIZON]);
-  for(let d=HORIZON;d<=YEAR;d++){const left=owed*(at90>0?Math.min(1,Math.abs(long.debt[d])/at90):d===HORIZON?1:0);far.push(Math.round(mid(d)+shift-owed+left));farDebt.push(Math.round(long.debt[d]+left));}
+  const long=simulate(m,{paths:Math.min(paths,FAR_PATHS),seed}),later=summarise(long,input.day,m.payday).rows,shift=s.rows[HORIZON].p50-later[HORIZON].p50,owed=sim.debt[HORIZON]-long.debt[HORIZON];
+  // The small difference in card debt goes with the payments: only paying the card moves it into cash.
+  const far=[],farDebt=[],farRows=[];let left=owed;
+  for(let d=HORIZON;d<=YEAR;d++){
+   const paid=long.cardPaid[d],due=long.debt[d]+paid;if(d>HORIZON&&paid>0&&due>0)left*=1-Math.min(1,paid/due);
+   const move=shift-owed+left,p50=Math.round(later[d].p50+move),p10=Math.min(p50,Math.round(later[d].p10+move));
+   far.push(p50);farDebt.push(Math.round(long.debt[d]+left));
+   farRows.push({date:later[d].date,p10,p50,chance:Math.max(d>HORIZON?farRows.at(-1).chance:0,s.rows[HORIZON].chance,later[d].chance,p50<=0?.5:0)});
+  }
   const lowDay=s.rows.find(r=>r.p50<=low);
   return {day:input.day,cash:input.cash,debt:input.debt,yours:input.cash-input.debt,rows:s.rows,likely:s.likely,chance30:chanceBy(s.rows,30),chance90:chanceBy(s.rows,90),
    payday:m.payday==null?null:iso(m.day+m.payday),paydayTypical:m.guess,before:s.before,safe:safePerDay(m,sim,low),low,lowDate:lowDay?.date||null,
    movers:movers(m,sim),events:m.events.filter(e=>e.d<=HORIZON).map(e=>({...e,date:iso(m.day+e.d)})),streams:m.found.streams.map(x=>({...x,next:x.dates.length?iso(x.dates[0]):null})),plans:planItems(input).map(p=>p.id),
    card:{...m.card,last:m.card.last==null?null:iso(m.card.last)},big:h.big,history:{days:h.trackedDays,weeks:h.trackedWeeks,older:h.olderWeeks,weekly:h.weekly},rough:h.trackedDays<90,
-   monthly:month,far,farDebt,later:[180,365].map(d=>({date:iso(m.day+d),cents:far[d-HORIZON]})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
+   monthly:month,far,farDebt,farRows,later:[180,365].map(d=>({date:iso(m.day+d),cents:far[d-HORIZON]})),notes,method:used,debtLine:Array.from(sim.debt,Math.round)};
  }
  return {forecast,model,simulate,summarise,detect,history,cardHabit,planItems,replay,judge,pinball,effect,safePerDay,HORIZON,PATHS,HORIZONS};
 })();

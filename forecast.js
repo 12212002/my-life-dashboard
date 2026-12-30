@@ -336,9 +336,9 @@ const MyLifeForecast=(()=>{
   if(kind==='afford'){
    const span=p.to?Math.round((Date.parse(p.to)-Date.parse(f.day))/864e5):30;
    if(!(span>=0&&span<=366))throw Error('Choose a date within the next year.');
-   const end=Math.min(90,span),t=test({cents:c}),low=k=>t.rows.slice(0,end+1).reduce((a,r)=>r[k]<a[k]?r:a),mid=low('p50'),bad=low('p10'),yours=f.yours-c;
+   const end=Math.min(365,span),t=test({cents:c}),days=[...t.rows,...t.farRows.slice(1)].slice(0,end+1),low=k=>days.reduce((a,r)=>r[k]<a[k]?r:a),mid=low('p50'),bad=low('p10'),yours=f.yours-c;
    const verdict=mid.p50<=0?'**Probably not right now.** Your cash would likely reach $0.':bad.p10<=0?'**It would be tight.** You’d probably be okay, but a costly stretch could take your cash to $0.':yours<0?'**You have the cash, but it isn’t all yours.** You’d owe more on your Mastercard than you have left.':'**Yes, it looks okay.** Your cash stays above $0, even in a costly stretch.';
-   return md('Can you afford '+money(c/100)+'?',verdict,table(['','Amount'],[['Cash now',money(f.cash/100)],['Lowest cash after buying it ('+dl(mid.date)+')',whole(mid.p50)],['If spending runs high',whole(bad.p10)],['Actually yours after buying it',money(yours/100)],['Chance of $0 in '+end+' days',pct(t.rows[end].chance)]]),'_Counts expected pay, bills, card payments and everyday spending through '+dl(t.rows[end].date)+'._ '+tail(f));
+   return md('Can you afford '+money(c/100)+'?',verdict,table(['','Amount'],[['Cash now',money(f.cash/100)],['Lowest cash after buying it ('+dl(mid.date,mid.date>t.rows[90].date)+')',whole(mid.p50)],['If spending runs high',whole(bad.p10)],['Actually yours after buying it',money(yours/100)],['Chance of $0 in '+end+' days',pct(days[end].chance)]]),'_Counts expected pay, bills, card payments and everyday spending through '+dl(days[end].date,end>90)+'.'+(end>90?' Anything past 90 days is much less reliable.':'')+'_ '+tail(f));
   }
   if(kind==='savings_goal'){
    if(f.yours>=c)return md('Savings goal · '+money(c/100),'You’re already there: **'+money(f.yours/100)+'** is actually yours, after what you owe on Mastercard.');
@@ -353,8 +353,8 @@ const MyLifeForecast=(()=>{
    const rows=Array.from({length:months},(_,i)=>{const x=at(f,addMonths(f.day,i+1));return [dl(addMonths(f.day,i+1),true)+(x.rough?' (rough)':''),whole(x.cash-c*(i+1))];});
    return md('Adding '+money(c/100)+' a month',table(['Date','Cash'],rows),'_The first payment is within a month. Your forecast isn’t changed. Anything past 90 days is much less reliable._');
   }
-  const date=p.to&&p.to>f.day?p.to:f.rows[30].date,x=at(f,date);
-  return md('Cash forecast',f.cash<=0?'Your cash is at $0 or below now.':f.likely?'Your cash will likely reach $0 on **'+dl(f.likely)+'**.':'Reaching $0 is **not expected within 90 days**.',
+  const date=p.to&&p.to>f.day?p.to:f.rows[30].date,x=at(f,date),later=!f.likely&&x.d>90&&f.farRows.find(r=>r.date<=date&&r.p50<=0);
+  return md('Cash forecast',f.cash<=0?'Your cash is at $0 or below now.':f.likely?'Your cash will likely reach $0 on **'+dl(f.likely)+'**.':'Reaching $0 is **not expected within 90 days**.'+(later?' After that it’s a rougher guess, but it could reach $0 around **'+dl(later.date,true)+'**.':''),
    table(['','Amount'],[['Cash now',money(f.cash/100)],['Card owed',money(f.debt/100)],['Actually yours',money(f.yours/100)],['Cash on '+dl(date,true)+(x.rough?' (rough)':''),'about '+whole(x.cash)],...(x.row?[['Likely range that day',whole(x.row.p10)+' to '+whole(x.row.p90)]]:[]),['Chance of $0 in 30 days',pct(f.chance30)],['Chance of $0 in 90 days',pct(f.chance90)],['Safe to spend a day',limit(f.safe.cents)]]),tail(f));
  }
  return {view,bind,answer,current,prove,input,oldSpend,log,record,reset,newDay,get proof(){return proof;}};
