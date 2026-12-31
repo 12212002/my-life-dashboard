@@ -20,6 +20,14 @@ async function run(browser,name,width,height,dark){
  // Next up skips what is over. Money, classes and the car show the same numbers as their pages.
  assert.match(await L('.home-next').innerText(),/in 2 hours[\s\S]*Statistics lecture/);
  const money=await L('.home-money').innerText();assert.match(money,/Total cash[\s\S]*\$1,315\.10[\s\S]*net[\s\S]*\+\$415\.10[\s\S]*Chance of reaching \$0/);
+ // On a phone, the money and your next event are both there without scrolling.
+ if(name==='phone')assert(await get(()=>{scrollTo(0,0);return document.querySelector('.home-next').getBoundingClientRect().bottom<=$('dashboardSidebar').getBoundingClientRect().top}),'next event in view');
+ // The whole dashboard is on one phone screen, side by side like a computer. Long boxes scroll inside and keep their place.
+ if(name==='phone'){assert(await get(()=>document.documentElement.scrollHeight<=innerHeight+1),'one screen');
+  assert(await get(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return r('.home-week').left>r('.home-tasks').right&&Math.abs(r('.home-week').top-r('.home-tasks').top)<1&&r('.home-classes').bottom<=$('dashboardSidebar').getBoundingClientRect().top}),'side by side');
+  assert(await get(()=>{const b=document.querySelector('.home-tasks');b.scrollTop=40;render();return document.querySelector('.home-tasks').scrollTop===40}),'keeps its place');await get(()=>document.querySelector('.home-tasks').scrollTop=0);
+  assert.equal(await L('.home-need-count').innerText(),'2');await L('.home-need-count').click();assert(await get(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return r('[data-home-need=card]').bottom<r('.home-tasks').bottom}),'jumps to what needs you');await get(()=>document.querySelector('.home-tasks').scrollTop=0);}
+ if(width<=760)assert.equal(await L('.home-classes .home-open span').evaluate(e=>e.textContent),'Open University');
  // The graph is the same forecast as the Finances page.
  const chart=()=>get(()=>({line:document.querySelector('#homeForecast .fc-line-mid')?.getAttribute('d').split('L').length,chance:document.querySelector('#homeChance strong').textContent,label:document.querySelector('#homeForecast').getAttribute('aria-label')}));
  const cast=await chart();assert.equal(cast.line,91);assert.match(cast.label,/90 days\. .+/);const tab=await get(()=>{const f=MyLifeForecast.current();return [f.cash,MyLifeForecast.view()]});assert.equal(tab[0],131510);assert(tab[1].includes('<strong class="'+(tab[1].match(/Chance of \$0 in 90 days<\/span><strong class="([^"]*)"/)[1])+'">'+cast.chance+'</strong>'),'same chance');

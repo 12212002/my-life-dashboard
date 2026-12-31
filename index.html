@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.32.0"><link rel="stylesheet" href="todo.css?v=1.32.0"><link rel="stylesheet" href="quick-add.css?v=1.32.0"><link rel="stylesheet" href="motion.css?v=1.32.0"><link rel="stylesheet" href="eclipse.css?v=1.32.0">
+</style><link rel="stylesheet" href="forecast.css?v=1.32.1"><link rel="stylesheet" href="todo.css?v=1.32.1"><link rel="stylesheet" href="quick-add.css?v=1.32.1"><link rel="stylesheet" href="motion.css?v=1.32.1"><link rel="stylesheet" href="eclipse.css?v=1.32.1">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1656,8 +1656,8 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.32.0"><link rel="stylesheet" href="university.css?v=1.32.0">
-<link rel="stylesheet" href="home.css?v=1.32.0"><link rel="stylesheet" href="mobile.css?v=1.32.0"><link rel="stylesheet" href="calendar.css?v=1.32.0"><link rel="stylesheet" href="colour-themes.css?v=1.32.0">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.32.1"><link rel="stylesheet" href="university.css?v=1.32.1">
+<link rel="stylesheet" href="home.css?v=1.32.1"><link rel="stylesheet" href="mobile.css?v=1.32.1"><link rel="stylesheet" href="calendar.css?v=1.32.1"><link rel="stylesheet" href="colour-themes.css?v=1.32.1">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1880,7 +1880,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.32.0</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.32.1</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2112,6 +2112,7 @@ function render(){
   $('openDashboardTutorial').hidden=!cloudReady||page!=='Settings';
   try{syncAIControl();}catch(error){console.warn('Optional AI controls unavailable:',error);const button=$('mylifeAiOpen');if(button)button.hidden=true;}
   const navLeft=$('nav').scrollLeft;
+  const homeSpots=page==='Home'?['.home-tasks','.home-week'].map(q=>[q,document.querySelector('#content '+q)?.scrollTop||0]).filter(x=>x[1]):[];
   const oldWeek=document.querySelector('#content .cal-week-scroll');
   const weekPosition=oldWeek?{key:oldWeek.dataset.weekKey,top:oldWeek.querySelector('.week-time-scroll')?.scrollTop??weekStartScroll(),left:oldWeek.scrollLeft}:null;
   document.body.classList.toggle('dark',state.theme==='dark');applyColours();
@@ -2139,6 +2140,7 @@ function render(){
   // Stay where you scrolled to, unless the hours were resized.
   if(!newWeek||weekPosition?.key!==newWeek.dataset.weekKey||fitTop!==calendarFitTop)calendarScrolled=false;
   if(weekPosition&&!calendarScrolled)weekPosition.key=null;
+  if(page==='Home')for(const [q,top] of homeSpots){const box=document.querySelector('#content '+q);if(box)box.scrollTop=top;}
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
 }
 $('theme').onclick=()=>{
@@ -3085,9 +3087,9 @@ function homeMoneyHTML(accounts,t){
 }
 // Today's tasks and anything past due. Later ones are in the next 7 days.
 function homeTasksHTML(day,accounts){
- const open=state.work.filter(a=>a.status!=='Done'),late=open.filter(a=>a.date&&a.date<day).sort((a,b)=>a.date.localeCompare(b.date)),now=open.filter(a=>a.date===day);
+ const need=homeNeeds(accounts).length,open=state.work.filter(a=>a.status!=='Done'),late=open.filter(a=>a.date&&a.date<day).sort((a,b)=>a.date.localeCompare(b.date)),now=open.filter(a=>a.date===day);
  const line=a=>{const past=a.date<day;return '<div class="home-line"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><strong>'+esc(a.title)+'</strong><small'+(past?' class="red"':'')+'>'+(past?'Was due '+homeDateLabel(a.date):'Due today')+(a.category&&a.category!=='All'?' · '+esc(a.category):'')+'</small></div></div>';};
- return '<section class="card home-tasks">'+homeHead('To do','To Do',open.length>1?'See all '+open.length+' tasks':'Open To Do')+(late.length?'<h3>Past due</h3>'+late.map(line).join(''):'')+(now.length?'<h3>Today</h3>'+now.map(line).join(''):'')+(late.length+now.length?'':'<p class="muted">Nothing due today.</p>')+homeNeedsHTML(accounts)+'</section>';
+ return '<section class="card home-tasks">'+homeHead('To do','To Do',open.length>1?'See all '+open.length+' tasks':'Open To Do',need?'<button type="button" class="home-need-count" data-home-need-jump aria-label="'+need+(need===1?' thing needs':' things need')+' you">'+need+'</button>':'')+(late.length?'<h3>Past due</h3>'+late.map(line).join(''):'')+(now.length?'<h3>Today</h3>'+now.map(line).join(''):'')+(late.length+now.length?'':'<p class="muted">Nothing due today.</p>')+homeNeedsHTML(accounts)+'</section>';
 }
 // The semester chosen on the University page, with each class's average so far.
 function homeClassesHTML(){
@@ -3100,7 +3102,7 @@ function homeVehicleHTML(){
  const rows=state.vehicle.filter(a=>Number.isFinite(a.mileage)).sort((a,b)=>b.mileage-a.mileage||String(b.date||'').localeCompare(String(a.date||''))),a=rows[0];
  return '<section class="card home-vehicle" data-home-go="Vehicle">'+homeHead('Vehicle','Vehicle','Open Vehicle')+'<div class="home-odo"><div><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></div><small>'+(a?.date?'Last updated<br>'+dateObj(a.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'Add it with a service record')+'</small></div></section>';
 }
-function homeHead(title,to,text){return '<div class="home-head">'+navMonoIcons[to]+'<h2>'+title+'</h2><button type="button" class="bank-link" data-go="'+to+'">'+text+'</button></div>';}
+function homeHead(title,to,text,extra=''){return '<div class="home-head">'+navMonoIcons[to]+'<h2>'+title+'</h2>'+extra+'<button type="button" class="bank-link'+(/^Open /.test(text)?' home-open':'')+'" data-go="'+to+'"><span>'+text+'</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>';}
 // Today's tasks are under To do, and the next event has its own spot above the list. Finished events drop off.
 function homeWeekHTML(){
  const day=easternToday(),upcoming=homeUpcoming().filter(a=>!homeOver(a)),next=homeNext(upcoming),week=upcoming.filter(a=>a!==next&&!(a.kind==='work'&&a.date===day));
@@ -6190,7 +6192,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.32.0" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.32.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6526,7 +6528,7 @@ function bind(){
   if(sdAllowed())sdBind(root);
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.32.0');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.32.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -6609,6 +6611,7 @@ function bind(){
       txAccount='Unassigned';txAmount='';txFrom=txTo='';txCategory='All';txFiltersOpen=true;
       render();openTransactionHistory('history');return;
     }
+    if(b.hasAttribute('data-home-need-jump')){const box=b.closest('.home-tasks'),needs=box.querySelector('.home-needs');box.scrollTop+=needs.getBoundingClientRect().top-box.getBoundingClientRect().top-box.querySelector('.home-head').offsetHeight;needs.querySelector('button')?.focus({preventScroll:true});return;}
     if(b.dataset.homeNeed){homeNeedOpen(b);return;}
     if(b.hasAttribute('data-home-task-done')){completeHomeTask(b.dataset.homeTaskDone,b);return;}
     if(b.dataset.openTxHistory){openTransactionHistory(b.dataset.openTxHistory);return;}
@@ -7079,18 +7082,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.32.0"></script>
-<script src="todo-logic.js?v=1.32.0"></script>
-<script src="todo-files.js?v=1.32.0"></script>
-<script src="todo.js?v=1.32.0"></script>
-<script src="quick-add.js?v=1.32.0"></script>
-<script src="card-due.js?v=1.32.0"></script>
-<script src="forecast-engine.js?v=1.32.0"></script>
-<script src="forecast.js?v=1.32.0"></script>
-<script src="university.js?v=1.32.0"></script>
-<script src="motion.js?v=1.32.0"></script>
-<script src="eclipse.js?v=1.32.0"></script>
-<script src="mobile.js?v=1.32.0"></script>
+<script src="todo-model.js?v=1.32.1"></script>
+<script src="todo-logic.js?v=1.32.1"></script>
+<script src="todo-files.js?v=1.32.1"></script>
+<script src="todo.js?v=1.32.1"></script>
+<script src="quick-add.js?v=1.32.1"></script>
+<script src="card-due.js?v=1.32.1"></script>
+<script src="forecast-engine.js?v=1.32.1"></script>
+<script src="forecast.js?v=1.32.1"></script>
+<script src="university.js?v=1.32.1"></script>
+<script src="motion.js?v=1.32.1"></script>
+<script src="eclipse.js?v=1.32.1"></script>
+<script src="mobile.js?v=1.32.1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7860,7 +7863,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.32.0');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.32.1');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();

@@ -216,12 +216,12 @@ const MyLifeForecast=(()=>{
  // `home` is the smaller copy on the Home page: no What if line, paydays only, and a tap opens this tab instead.
  function draw(home=false){
   const box=el(home?'homeForecast':'fcChart');if(!box||!box.clientWidth)return;
-  const f=current(),rows=f.rows,tried=home?null:tryout,W=Math.round(box.clientWidth),H=home?240:W<560?250:300,L=W<560?46:58,R=12,T=14,B=28,n=rows.length-1;
+  const f=current(),rows=f.rows,tried=home?null:tryout,W=Math.round(box.clientWidth),H=home?(matchMedia('(max-width:760px)').matches?150:240):W<560?250:300,L=W<560?46:58,R=12,T=14,B=28,n=rows.length-1;
   const all=rows.flatMap(r=>[r.p10,r.p90]).concat(tried?tried.rows.map(r=>r.p50):[],0),lo=Math.min(...all),hi=Math.max(...all),raw=Math.max(100,(hi-lo)/4),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw);
   const min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step),X=i=>L+(W-L-R)*i/n,Y=v=>T+(H-T-B)*(max-v)/(max-min),P=(a,k)=>a.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(r[k]).toFixed(1)).join('');
   const short=c=>{const d=c/100,a=Math.abs(d);return (d<0?'−':'')+'$'+(a>=1e6?+(a/1e6).toFixed(1)+'M':a>=1e4?+(a/1e3).toFixed(1)+'k':a.toLocaleString('en-CA',{maximumFractionDigits:0}));};
   let svg='';for(let v=min;v<=max+1;v+=step)if(Math.abs(v)>1)svg+=`<line class="fc-grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="fc-tick" x="${L-7}" y="${Y(v)+4}" text-anchor="end">${short(v)}</text>`;
-  const every=home&&W<330?45:W<560?30:15;for(let i=0;i<=n;i+=every)svg+=`<text class="fc-tick" x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':i===n?'end':'middle'}">${i?dateObj(rows[i].date).toLocaleDateString('en-CA',{month:'short',day:'numeric'}):'Today'}</text>`;
+  const every=home&&W<190?90:home&&W<330?45:W<560?30:15;for(let i=0;i<=n;i+=every)svg+=`<text class="fc-tick" x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':i===n?'end':'middle'}">${i?dateObj(rows[i].date).toLocaleDateString('en-CA',{month:'short',day:'numeric'}):'Today'}</text>`;
   svg+=`<path class="fc-band" d="${P(rows,'p90')}${rows.map((r,i)=>[X(i),Y(r.p10)]).reverse().map(p=>'L'+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}Z"/><line class="fc-zero" x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}"/><text class="fc-tick fc-zero-label" x="${L-7}" y="${Y(0)+4}" text-anchor="end">$0</text>`;
   if(tried)svg+=`<path class="fc-if" d="${P(tried.rows,'p50')}"/>`;
   svg+=`<path class="fc-line-mid" d="${P(rows,'p50')}"/>`;
