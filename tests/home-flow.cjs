@@ -18,8 +18,8 @@ async function run(browser,name,width,height,dark){
   googleToken='t';googleExpiry=Date.now()+9e9;googlePersistent=false;googleMessage='Google Calendar connected';homeAgendaStatus='Next 7 days, including today.';homeAgendaDay=easternToday();calendarSyncedAt=Date.now();semesterId='s';document.body.classList.add('authenticated');$('authGate').hidden=true;$('authGate').classList.remove('restoring-session');$('cloudStatus').textContent='Cloud connected';render();},dark);
  await home();await shot('home');await fits();assert.equal(await p.locator('[data-sync-card]:not([hidden])').count(),0);
  // Next up skips what is over. Money, classes and the car show the same numbers as their pages.
- assert.match(await L('.home-next').innerText(),/in 2 hours[\s\S]*Statistics lecture/);
- const money=await L('.home-money').innerText();assert.match(money,/Total cash[\s\S]*\$1,315\.10[\s\S]*net[\s\S]*\+\$415\.10[\s\S]*Chance of reaching \$0/);
+ assert.match(await L('.home-next').innerText(),/in 2 hours[\s\S]*Statistics lecture/i);
+ const money=await L('.home-money').innerText();assert.match(money,/Total cash[\s\S]*\$1,315\.10[\s\S]*net[\s\S]*\+\$415\.10[\s\S]*Chance of (reaching )?\$0/);
  // On a phone, the money and your next event are both there without scrolling.
  if(name==='phone')assert(await get(()=>{scrollTo(0,0);return document.querySelector('.home-next').getBoundingClientRect().bottom<=$('dashboardSidebar').getBoundingClientRect().top}),'next event in view');
  // The whole dashboard is on one phone screen, side by side like a computer. Long boxes scroll inside and keep their place.
@@ -27,6 +27,11 @@ async function run(browser,name,width,height,dark){
   assert(await get(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return r('.home-week').left>r('.home-tasks').right&&Math.abs(r('.home-week').top-r('.home-tasks').top)<1&&r('.home-classes').bottom<=$('dashboardSidebar').getBoundingClientRect().top}),'side by side');
   assert(await get(()=>{const b=document.querySelector('.home-tasks');b.scrollTop=40;render();return document.querySelector('.home-tasks').scrollTop===40}),'keeps its place');await get(()=>document.querySelector('.home-tasks').scrollTop=0);
   assert.equal(await L('.home-need-count').innerText(),'2');await L('.home-need-count').click();assert(await get(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return r('[data-home-need=card]').bottom<r('.home-tasks').bottom}),'jumps to what needs you');await get(()=>document.querySelector('.home-tasks').scrollTop=0);}
+// On a phone every line is one line, and class names never break inside a word.
+ if(width<=760){await get(()=>{window.names=state.courses.map(c=>c.title);['Operations Management','Occupational Health and Safety','Negotiation in Business'].forEach((n,i)=>state.courses[i].title=n);state.courses.push({...state.courses[0],id:'x1',title:'Finance'},{...state.courses[0],id:'x2',title:'Labour Relations'});render()});
+  assert(await get(()=>[...document.querySelectorAll('.home-name')].every(e=>e.scrollWidth<=e.clientWidth&&e.getBoundingClientRect().height<34)),'whole words');
+  assert(await get(()=>[...document.querySelectorAll('.home-page :is(.home-line strong,.home-agenda-title,.home-next strong,.home-head h2)')].every(e=>e.getBoundingClientRect().height<26)),'one line each');
+  await get(()=>{state.courses.length=3;names.forEach((n,i)=>state.courses[i].title=n);render()});await L('.home-tasks .home-line strong').first().click();assert.equal(await at(),'To Do');await home();}
  if(width<=760)assert.equal(await L('.home-classes .home-open span').evaluate(e=>e.textContent),'Open University');
  // The graph is the same forecast as the Finances page.
  const chart=()=>get(()=>({line:document.querySelector('#homeForecast .fc-line-mid')?.getAttribute('d').split('L').length,chance:document.querySelector('#homeChance strong').textContent,label:document.querySelector('#homeForecast').getAttribute('aria-label')}));
@@ -38,16 +43,16 @@ async function run(browser,name,width,height,dark){
  const both=()=>get(()=>[MyLifeForecast.current().method,MyLifeForecast.proof?.best,document.querySelector('#homeForecast .fc-line-mid').getAttribute('d')]);await p.clock.runFor(300);const seen=await both();assert(seen[1]);assert.equal(seen[0],seen[1]);await home();assert.equal((await both())[2],seen[2],'graph already matched');
  await get(()=>{state.transactions=kept});await home();
  const classes=await L('.home-classes').innerText();assert.match(classes,/78%\s+STAT 2000 Statistics\s+84\.5%\s+BIOL 1010 Biology\s+–\s+HIST 1200 History\s+No grades yet/);
- assert.match(await L('.home-vehicle').innerText(),/84,210 km[\s\S]*Last updated\s+December 20, 2026/);assert.equal(await L('.tile').count(),0);
+ assert.match(await L('.home-vehicle').innerText(),/84,210 km[\s\S]*(Last updated\s+December|Updated Dec) 20, 2026/);assert.equal(await L('.tile').count(),0);
  // Tasks: past due and today here, later ones in the week, and never twice.
- const tasks=await L('.home-tasks').innerText();assert.match(tasks,/See all 4 tasks[\s\S]*Past due[\s\S]*Email advisor[\s\S]*Was due Jan 10[\s\S]*Today[\s\S]*Finish lab report[\s\S]*Due today[\s\S]*Needs you/);assert.doesNotMatch(tasks,/groceries|Someday/);
+ const tasks=await L('.home-tasks').innerText();assert.match(tasks,/See all 4 tasks[\s\S]*Past due[\s\S]*Email advisor[\s\S]*(Was d|D)ue Jan 10[\s\S]*Today[\s\S]*Finish lab report[\s\S]*Due today[\s\S]*Needs you/);assert.doesNotMatch(tasks,/groceries|Someday/);
  const week=await L('.home-week').innerText();assert.match(week,/groceries/);assert.match(week,/Assignment 2/);assert.doesNotMatch(week,/lab report|No events/);assert.equal(week.split('Statistics lecture').length,2,'next event shown once');
  await L('[data-home-task-done="w2"]').click();await p.getByText('Task completed.').waitFor();assert.equal(await get(()=>state.work.find(x=>x.id==='w2').status),'Done');assert.doesNotMatch(await L('.home-tasks').innerText(),/Past due/);
  // Where each box goes.
  for(const [q,to] of [['.home-money .metric >> nth=0','Finances'],['.home-money .metric >> nth=1','Finances'],['.home-vehicle','Vehicle'],['.home-tasks [data-go]','To Do'],['.home-classes [data-go]','University'],['.home-class >> nth=1','University'],['.home-week .home-agenda-date >> nth=0','Calendar'],['.home-week .home-head [data-go]','Calendar'],['.home-next','Calendar']]){await home();await L(q).click();assert.equal(await at(),to,q);}
  await home();await L('.home-week [data-home-task-done="w3"]').click();assert.equal(await at(),'Home');
  // What needs you.
- assert.match(await L('.home-needs').innerText(),/Needs you[\s\S]*Pay your Mastercard statement[\s\S]*\$350\.00 · due in 6 days[\s\S]*2 purchases need a label[\s\S]*\$14\.66/);
+ assert.match(await L('.home-needs').innerText(),/Needs you[\s\S]*(Pay your Mastercard statement|Pay Mastercard)[\s\S]*\$350\.00 · (due in )?6 days[\s\S]*(2 purchases need a label|Label 2 purchases)[\s\S]*\$14\.66/);
  await L('[data-home-need="card"]').click();await p.locator('#cardDialog').waitFor();assert.equal(await at(),'Finances');await p.locator('[data-card-close]').click();
  await home();await L('[data-home-need="label"]').click();await p.clock.runFor(700);await p.locator('#bankEditor').waitFor();assert.equal(await p.locator('#bankEditor [name=amount]').inputValue(),'14.66');await p.locator('#bankEditor [data-bank-close]').first().click();
  await get(()=>{state.transactions.push({id:'m',type:'Expense',title:'Snack',category:'Food',amount:3,date:'2027-01-12',repeat:'Once',end:''});state.balanceCorrections=[{id:'k',account:'Chequing',action:'set',amount:800,set:80000,cents:-31510,date:'2027-01-12',at:'2027-01-12T15:00:00.000Z',note:''}];});await home();
@@ -58,9 +63,9 @@ async function run(browser,name,width,height,dark){
   homeAgendaRows=[g('t','Trip','2027-01-12','09:00','18:00','','2027-01-16'),g('o','Finished','2027-01-13','08:00','09:00'),g('n','Lecture','2027-01-13','11:30','12:00',link),g('m','Gym','2027-01-13','13:30','14:00',link),g('x','Morrow','2027-01-14','09:00','10:00',link)];
   state.calendar=[];state.work.push({id:'z',title:'No label',date:'2027-01-15',status:'To do',category:'All'});});
  const up=()=>L('.home-next').innerText(),later=()=>L('.home-week').innerText(),start=await get(()=>Date.now()),wait=async m=>{await p.clock.setSystemTime(new Date(start+m*6e4));await p.clock.runFor(16000)};
- await home();assert.match(await up(),/in (29|30) min[\s\S]*Lecture/);assert.match(await later(),/Trip/);assert.doesNotMatch(await later(),/Finished|To Do · All/);await fits();
- await wait(10);assert.match(await up(),/in (19|20) min/,'counts down');await L('.home-next').focus();await wait(75);assert.match(await up(),/Gym/);assert.doesNotMatch(await later(),/Lecture/);assert.equal(await get(()=>!!document.activeElement.closest('.home-week')),true,'keeps your place');
- await p.clock.setSystemTime(new Date('2027-01-14T05:10:00Z'));await p.clock.runFor(16000);assert.match(await up(),/Morrow[\s\S]*Today/);assert.match(await L('.home-tasks').innerText(),/Past due/);assert.match(await L('.agenda-today').first().innerText(),/14/);
+ await home();assert.match(await up(),/in (29|30) min[\s\S]*Lecture/i);assert.match(await later(),/Trip/);assert.doesNotMatch(await later(),/Finished|To Do · All/);await fits();
+ await get(()=>{window.held=document.querySelector('.home-next')});await wait(10);assert.match(await up(),/in (19|20) min/i,'counts down');assert.equal(await get(()=>held.isConnected),true,'only the countdown changes');await L('.home-next').focus();await wait(75);assert.match(await up(),/Gym/);assert.doesNotMatch(await later(),/Lecture/);assert.equal(await get(()=>!!document.activeElement.closest('.home-week')),true,'keeps your place');
+ await p.clock.setSystemTime(new Date('2027-01-14T05:10:00Z'));await p.clock.runFor(16000);assert.match(await up(),width<=760?/Morrow/:/Morrow[\s\S]*Today/);assert.match(await L('.home-tasks').innerText(),/Past due/);assert.match(await L('.agenda-today').first().innerText(),/14/);
  await p.clock.setSystemTime(new Date(start));
  // Only a trip left: it shows with both dates.
  await get(()=>{homeAgendaRows=homeAgendaRows.slice(0,1);state.courses.forEach(c=>delete c.finalExamDateTime)});await home();assert.match(await up(),/On now[\s\S]*Jan 12, 9:00 AM – Jan 16, 6:00 PM/);

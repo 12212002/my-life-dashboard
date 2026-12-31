@@ -254,7 +254,7 @@ const MyLifeForecast=(()=>{
    if(!slot.isConnected||!cloudReady||who!==googleOwner)return;
    try{
     const f=current(),[title,note]=headline(f);
-    chance.innerHTML=f.cash<=0?`<small>${title}</small>`:`<small>Chance of reaching $0 in 90 days</small><strong>${pct(f.chance90)}</strong>${f.likely?`<small>Likely around ${dl(f.likely)}</small>`:''}${f.rough?'<small>Rough estimate</small>':''}`;
+    chance.innerHTML=f.cash<=0?`<small>${title}</small>`:`<small>${homeBoth('Chance of reaching $0 in 90 days','Chance of $0')}</small><strong>${pct(f.chance90)}</strong>${f.likely?`<small class="home-long">Likely around ${dl(f.likely)}</small>`:''}${f.rough?'<small>Rough estimate</small>':''}`;
     slot.setAttribute('aria-label','Cash forecast for the next 90 days. '+title+'. '+note);draw(true);homeMethod=f.method;
     // The same check the Forecast tab makes, so both pages use the method that fits best.
     if(proof?.sig!==cache.sig)prove(proved);

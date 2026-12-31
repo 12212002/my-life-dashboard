@@ -14,6 +14,8 @@
 #content .home-head .bank-link svg{display:none}
 #content .home-head .bank-link:hover{text-decoration:underline;background:none}
 
+@media(min-width:761px){#content .home-tasks [data-home-go]{cursor:auto}}
+
 /* Money */
 #content .home-page>.home-money{background:var(--card-bg);color:#fff}
 .home-money .home-head h2,.home-money h3{color:#fff}
@@ -97,7 +99,7 @@
  .home-depart{grid-row:5}
 }
 
-.home-need-count{display:none}
+.home-need-count,.home-short{display:none}
 /* Phones: the same dashboard as a computer, made small enough for one screen.
    Money and its graph on top, To do and the car beside the calendar, classes along the bottom.
    The page itself doesn't scroll. A box with more than it can show scrolls inside. */
@@ -167,18 +169,28 @@
  #content .home-head .home-need-count::after{content:"";position:absolute;inset:-12px -3px -12px -30px}
  .home-tasks .home-head h2{flex:0 1 auto}#content .home-tasks .home-head .bank-link{margin-left:auto}#content .home-tasks .home-head .bank-link::after{left:-30px}
 
+ /* Short wording, one line each */
+ .home-page .home-long{display:none}.home-page .home-short{display:inline}
+ .home-page :is(.home-next strong,.home-next small,.home-agenda-title,.home-agenda-time,.home-line strong,.home-line small,.home-odo strong,.home-odo small),.home-next .home-pill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+ .home-next .home-pill{box-sizing:border-box;max-width:100%}.home-page .home-head h2{white-space:nowrap}
+ #content .home-week .home-agenda-event>div{min-width:0}
+ #content .home-needs .home-line>button.secondary{font-size:19px;line-height:1}
+
  /* The car and classes */
  .home-vehicle .home-head{margin-bottom:3px}
  .home-odo{display:block}.home-odo strong{font-size:17px;letter-spacing:-.5px}
  .home-odo div>small{display:none}
- .home-rings{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
- #content .home-page .home-class{flex:1 0 56px;width:auto;border-radius:10px}
+ .home-rings{display:flex;gap:3px;margin:0 -6px;overflow-x:auto;scrollbar-width:none}
+ #content .home-page .home-class{flex:1 0 62px;width:auto;border-radius:10px}
  .home-ring{max-width:54px;margin-bottom:3px}
  .home-page .home-ring strong{font-size:12.5px;letter-spacing:-.4px}
- .home-class .home-name{font-size:11.5px;letter-spacing:-.25px;line-height:1.2}.home-class small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .home-class .home-name{font-size:11.5px;letter-spacing:-.4px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:normal;hyphens:none}.home-class small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:379px){
  #content .home-page>.card{padding-left:10px;padding-right:10px}
  #content .home-money{grid-template-columns:minmax(0,104px) minmax(0,1fr);gap:0 6px}
  .home-key{font-size:11.5px}
+ .home-up-next{display:none}.home-pill:first-letter{text-transform:uppercase}
+ .home-odo>small{font-size:11px}
+ .home-tasks .home-head{gap:5px}
 }

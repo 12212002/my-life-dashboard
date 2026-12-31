@@ -1165,7 +1165,7 @@ body.dark .mylife-ai-launcher-outline{fill:#253247;stroke:#546781}
 .sd-ios:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.sd-ios .sd-track,.sd-ios .sd-track:after{transition:none}}
 @media(forced-colors:active){.sd-ios .sd-track{outline:1px solid ButtonText}.sd-ios .sd-track:after{background:ButtonText;forced-color-adjust:none}}
-</style><link rel="stylesheet" href="forecast.css?v=1.32.1"><link rel="stylesheet" href="todo.css?v=1.32.1"><link rel="stylesheet" href="quick-add.css?v=1.32.1"><link rel="stylesheet" href="motion.css?v=1.32.1"><link rel="stylesheet" href="eclipse.css?v=1.32.1">
+</style><link rel="stylesheet" href="forecast.css?v=1.32.2"><link rel="stylesheet" href="todo.css?v=1.32.2"><link rel="stylesheet" href="quick-add.css?v=1.32.2"><link rel="stylesheet" href="motion.css?v=1.32.2"><link rel="stylesheet" href="eclipse.css?v=1.32.2">
 <style>
 /* Motion stays local. The underlying controls remain usable with motion disabled. */
 #theme{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
@@ -1656,8 +1656,8 @@ body.dark :is(#correctionDialog,#bankEditor,#bankFilters,#transactionHistoryDial
 .depart-more small{display:block;color:var(--muted);margin-top:3px}
 .depart-more b{text-align:right;flex:none;max-width:45%}
 </style>
-<link rel="stylesheet" href="eclipse-theme.css?v=1.32.1"><link rel="stylesheet" href="university.css?v=1.32.1">
-<link rel="stylesheet" href="home.css?v=1.32.1"><link rel="stylesheet" href="mobile.css?v=1.32.1"><link rel="stylesheet" href="calendar.css?v=1.32.1"><link rel="stylesheet" href="colour-themes.css?v=1.32.1">
+<link rel="stylesheet" href="eclipse-theme.css?v=1.32.2"><link rel="stylesheet" href="university.css?v=1.32.2">
+<link rel="stylesheet" href="home.css?v=1.32.2"><link rel="stylesheet" href="mobile.css?v=1.32.2"><link rel="stylesheet" href="calendar.css?v=1.32.2"><link rel="stylesheet" href="colour-themes.css?v=1.32.2">
 </head>
 <body class="eclipse-theme">
 <script>try{const c=localStorage.getItem('mylife.colours');if(c==='original')document.body.classList.remove('eclipse-theme');else if(['forest','ocean','graphite'].includes(c))document.body.classList.add('theme-'+c)}catch{}</script>
@@ -1880,7 +1880,7 @@ body:not(.authenticated)>aside,body:not(.authenticated)>main{display:none}
 </aside>
 <main><div class="top"><div class="dashboard-heading-group"><div><h1 id="heading"></h1>
 <div class="muted" id="today"></div></div>
-<span class="dashboard-version" id="dashboardVersion">Version 1.32.1</span>
+<span class="dashboard-version" id="dashboardVersion">Version 1.32.2</span>
 </div>
 <button class="secondary" id="theme" role="switch" aria-label="Dark mode">Theme</button>
 </div>
@@ -2140,6 +2140,7 @@ function render(){
   // Stay where you scrolled to, unless the hours were resized.
   if(!newWeek||weekPosition?.key!==newWeek.dataset.weekKey||fitTop!==calendarFitTop)calendarScrolled=false;
   if(weekPosition&&!calendarScrolled)weekPosition.key=null;
+  if(page==='Home')homeFitNames();
   if(page==='Home')for(const [q,top] of homeSpots){const box=document.querySelector('#content '+q);if(box)box.scrollTop=top;}
   if(newWeek){const sc=newWeek.querySelector('.week-time-scroll');if(sc){sc.scrollTop=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.top:weekStartScroll();newWeek.scrollLeft=weekPosition?.key===newWeek.dataset.weekKey?weekPosition.left:0;}}
 }
@@ -2898,12 +2899,12 @@ function homeAgendaTime(a){
  return (e?s.clock+(s.period!==e.period?' '+s.period:'')+' – '+e.clock+' '+e.period:s.clock+' '+s.period)+span;
 }
 function homeAgendaEventHTML(a){
- if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+'University · worth '+Number(a.weight)+'% of the class</div></div></button>';
+ if(a.kind==='school')return '<button type="button" class="home-agenda-event home-agenda-school" data-open-course="'+esc(a.courseId)+'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11.5V16q6 4 12 0v-4.500M22 9v6"/></svg><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+(a.time?esc(timeLabel(a.time))+' · ':'')+homeBoth('University · worth '+Number(a.weight)+'% of the class','Worth '+Number(a.weight)+'%')+'</div></div></button>';
  if(a.homeTask){
   const category=['School','Work','Personal','All'].includes(a.category)?a.category:'Work',cls=category.toLowerCase();
-  return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do'+(category==='All'?'':' · '+esc(category))+'</div></div></div>';
+  return '<div class="home-agenda-event home-agenda-task task-'+cls+'"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">To Do'+(category==='All'?'':'<span class="home-long"> · '+esc(category)+'</span>')+'</div></div></div>';
  }
- const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+(a.calendarId&&a.notes?' · '+esc(a.notes):'')+'</div></div>';
+ const accent=calendarEventColor(a),details='<div><div class="home-agenda-title">'+esc(a.title)+'</div><div class="home-agenda-time">'+esc(homeAgendaTime(a))+(a.calendarId&&a.notes?'<span class="home-long"> · '+esc(a.notes)+'</span>':'')+'</div></div>';
  if(a.calendarId)return '<div class="home-agenda-event"><span class="home-agenda-stripe" style="background:'+accent+'"></span>'+details+'</div>';
  return '<div class="home-agenda-event home-agenda-local" style="--agenda-local-accent:'+accent+'"><span class="home-agenda-local-icon" aria-hidden="true">'+localCalendarIcon()+'</span>'+details+'</div>';
 }
@@ -3051,25 +3052,31 @@ function homeOver(a){
  if(a.endTime)return (a.endDate||a.date)+'T'+a.endTime<=here;
  return Date.parse(a.date+'T'+a.time+'Z')+(a.kind==='school'?3:1)*36e5<=Date.parse(here+'Z');
 }
+// Phones have little room, so they get shorter wording. Each line there stays on one line.
+const homeBoth=(long,short)=>'<span class="home-long">'+long+'</span><span class="home-short">'+short+'</span>';
+// Class names wrap between words, never inside one: the text gets a little smaller until the longest word fits.
+function homeFitNames(){
+ if(calPhone())for(const n of document.querySelectorAll('#content .home-name'))for(let size=11;size>=9;size-=.25){n.style.fontSize=size+'px';if(n.scrollWidth<=n.clientWidth)break;}
+}
 function homeNextHTML(a){
  if(!a)return '';
  const now=Date.now(),start=Date.parse(easternInstant(a.date+'T'+a.time)),mins=Math.ceil((start-now)/6e4),day=easternToday();
  const when=mins<=0?'On now':a.date===day?(mins<60?'in '+mins+' min':mins%60?'in '+Math.floor(mins/60)+' hr '+mins%60+' min':mins===60?'in 1 hour':'in '+mins/60+' hours'):a.date===shiftDay(day,1)?'tomorrow':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long'});
  const place=a.calendarId?a.notes:'';
- return '<button type="button" class="home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><span class="home-pill">'+(mins<=0?when:'Next up · '+when)+'</span><strong>'+esc(a.title)+'</strong><small>'+(a.endDate&&a.endDate!==a.date&&a.endTime?esc(homeDateLabel(a.date)+', '+timeLabel(a.time)+' – '+homeDateLabel(a.endDate)+', '+timeLabel(a.endTime)):(a.date===day?'Today':dateObj(a.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}))+', '+esc(homeAgendaTime(a)))+'</small>'+(place?'<small>'+esc(place)+'</small>':'')+'</button>';
+ return '<button type="button" class="home-next" '+(a.kind==='school'?'data-open-course="'+esc(a.courseId)+'"':'data-go="Calendar"')+'><span class="home-pill">'+(mins<=0?when:'<span class="home-up-next">Next up · </span>'+when)+'</span><strong>'+esc(a.title)+'</strong><small>'+(a.endDate&&a.endDate!==a.date&&a.endTime?esc(homeDateLabel(a.date)+', '+timeLabel(a.time)+' – '+homeDateLabel(a.endDate)+', '+timeLabel(a.endTime)):(a.date===day?'<span class="home-long">Today, </span>':homeBoth(dateObj(a.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}),dateObj(a.date).toLocaleDateString('en-US',{weekday:'short'}))+', ')+esc(homeAgendaTime(a)))+'</small>'+(place?'<small>'+homeBoth(esc(place),esc(place.split(',')[0]))+'</small>':'')+'</button>';
 }
 // Things only the owner of the account can settle. Nothing here changes any data by itself.
 function homeNeeds(accounts){
  const list=[],due=typeof CardDue!=='undefined'&&CardDue.need(),label=state.transactions.filter(t=>/needs label/i.test(t.title||'')&&t.date<=today()).sort((a,b)=>b.date.localeCompare(a.date)),late=accounts?.late?.length||0;
- if(due)list.push({late:due.late,title:due.title,text:due.text,go:'card',button:'Open'});
+ if(due)list.push({late:due.late,title:due.title,text:due.text,short:due.title.startsWith('Pay your')?'Pay Mastercard':due.title.includes('statement was due')?'Mastercard overdue':'Mastercard due',shortText:due.title.startsWith('Your Mastercard payment is due ')?'Due '+due.title.slice(31):due.text.replace(/due in (\d+) days?, .*/,'$1 days'),go:'card',button:'Open'});
  if(late)list.push({title:late===1?'Already included?':'Already included? ('+late+')',text:late===1?accounts.late[0].title+' · '+homeDateLabel(accounts.late[0].date):late+' entries need a yes or no',go:'late',button:'Answer'});
- if(accounts?.missing)list.push({title:accounts.missing===1?'1 entry has no account':accounts.missing+' entries have no account',text:'Your balances are incomplete until you choose one',go:'account',button:'Fix'});
- if(label.length)list.push({title:label.length===1?'Label a purchase':label.length+' purchases need a label',text:(label.length===1?'':'Latest: ')+money(label[0].amount)+' on '+homeDateLabel(label[0].date),go:'label',id:label[0].id,button:'Label'});
+ if(accounts?.missing)list.push({title:accounts.missing===1?'1 entry has no account':accounts.missing+' entries have no account',short:accounts.missing+' without account',text:'Your balances are incomplete until you choose one',go:'account',button:'Fix'});
+ if(label.length)list.push({title:label.length===1?'Label a purchase':label.length+' purchases need a label',short:'Label '+label.length+(label.length===1?' purchase':' purchases'),shortText:money(label[0].amount)+' · '+homeDateLabel(label[0].date),text:(label.length===1?'':'Latest: ')+money(label[0].amount)+' on '+homeDateLabel(label[0].date),go:'label',id:label[0].id,button:'Label'});
  return list;
 }
 function homeNeedsHTML(accounts){
  const list=homeNeeds(accounts);if(!list.length)return '';
- return '<div class="home-needs"><h3>Needs you</h3>'+list.map(x=>'<div class="home-line"><i class="home-dot'+(x.late?' late':'')+'" aria-hidden="true"></i><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.text)+'</small></div><button type="button" class="secondary" data-home-need="'+x.go+'"'+(x.id!=null?' data-id="'+esc(String(x.id))+'"':'')+' aria-label="'+esc(x.button+': '+x.title)+'">'+x.button+'</button></div>').join('')+'</div>';
+ return '<div class="home-needs"><h3>Needs you</h3>'+list.map(x=>'<div class="home-line"><i class="home-dot'+(x.late?' late':'')+'" aria-hidden="true"></i><div><strong>'+homeBoth(esc(x.title),esc(x.short||x.title))+'</strong><small>'+homeBoth(esc(x.text),esc(x.shortText||x.text))+'</small></div><button type="button" class="secondary" data-home-need="'+x.go+'"'+(x.id!=null?' data-id="'+esc(String(x.id))+'"':'')+' aria-label="'+esc(x.button+': '+x.title)+'">'+homeBoth(x.button,'›')+'</button></div>').join('')+'</div>';
 }
 function homeNeedOpen(b){
  const what=b.dataset.homeNeed;
@@ -3082,13 +3089,13 @@ function homeNeedOpen(b){
 // The graph is drawn by forecast.js once the page is up, from the same forecast as the Finances page.
 function homeMoneyHTML(accounts,t){
  const net=t.income-t.expense,cast=typeof MyLifeForecast!=='undefined'&&state.transactions.length;
- return '<section class="card home-money" data-home-go="Finances">'+homeHead('Money','Finances','Open Finances')+'<div class="home-sums"><div><small>'+(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance')+'</small><strong class="metric">'+money(accounts?accounts.cash/100:balance(today()))+'</strong></div><div><small>This month’s net</small><strong class="metric '+(net<0?'home-down':net>0?'home-up':'')+'">'+(net>0?'+':'')+money(net)+'</strong></div>'+(cast?'<div id="homeChance"><small>Chance of reaching $0 in 90 days</small><strong>…</strong></div>':'')+'</div>'+
+ return '<section class="card home-money" data-home-go="Finances">'+homeHead('Money','Finances','Open Finances')+'<div class="home-sums"><div><small>'+(accounts?'Total cash'+(accounts.missing?' (incomplete)':''):'Estimated balance')+'</small><strong class="metric">'+money(accounts?accounts.cash/100:balance(today()))+'</strong></div><div><small>This month’s net</small><strong class="metric '+(net<0?'home-down':net>0?'home-up':'')+'">'+(net>0?'+':'')+money(net)+'</strong></div>'+(cast?'<div id="homeChance"><small>'+homeBoth('Chance of reaching $0 in 90 days','Chance of $0')+'</small><strong>…</strong></div>':'')+'</div>'+
   (cast?'<div class="home-cast" data-home-go="Forecast"><div class="home-cast-head"><h3>Cash forecast</h3><small>Next 90 days</small></div><div id="homeForecast" class="fc-chart" role="img" aria-label="Cash forecast"><span class="ml-bone"></span></div><div class="home-key" aria-hidden="true"><span><i class="k-mid"></i>Most likely</span><span><i class="k-range"></i>Likely range</span><span><i class="k-pay"></i>Payday</span></div></div>':'<p class="home-cast">Add transactions in Finances to see your forecast here.</p>')+'</section>';
 }
 // Today's tasks and anything past due. Later ones are in the next 7 days.
 function homeTasksHTML(day,accounts){
  const need=homeNeeds(accounts).length,open=state.work.filter(a=>a.status!=='Done'),late=open.filter(a=>a.date&&a.date<day).sort((a,b)=>a.date.localeCompare(b.date)),now=open.filter(a=>a.date===day);
- const line=a=>{const past=a.date<day;return '<div class="home-line"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><strong>'+esc(a.title)+'</strong><small'+(past?' class="red"':'')+'>'+(past?'Was due '+homeDateLabel(a.date):'Due today')+(a.category&&a.category!=='All'?' · '+esc(a.category):'')+'</small></div></div>';};
+ const line=a=>{const past=a.date<day;return '<div class="home-line"><button type="button" class="home-task-check" data-home-task-done="'+esc(String(a.id))+'" aria-label="'+esc('Mark '+a.title+' completed')+'" title="Mark completed"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="home-task-tick" d="m6 10 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div data-home-go="To Do"><strong>'+esc(a.title)+'</strong><small'+(past?' class="red"':'')+'>'+(past?homeBoth('Was due '+homeDateLabel(a.date),'Due '+homeDateLabel(a.date)):'Due today')+(a.category&&a.category!=='All'?'<span class="home-long"> · '+esc(a.category)+'</span>':'')+'</small></div></div>';};
  return '<section class="card home-tasks">'+homeHead('To do','To Do',open.length>1?'See all '+open.length+' tasks':'Open To Do',need?'<button type="button" class="home-need-count" data-home-need-jump aria-label="'+need+(need===1?' thing needs':' things need')+' you">'+need+'</button>':'')+(late.length?'<h3>Past due</h3>'+late.map(line).join(''):'')+(now.length?'<h3>Today</h3>'+now.map(line).join(''):'')+(late.length+now.length?'':'<p class="muted">Nothing due today.</p>')+homeNeedsHTML(accounts)+'</section>';
 }
 // The semester chosen on the University page, with each class's average so far.
@@ -3100,7 +3107,7 @@ function homeClassesHTML(){
 // The highest reading in the maintenance records, and the day it was recorded.
 function homeVehicleHTML(){
  const rows=state.vehicle.filter(a=>Number.isFinite(a.mileage)).sort((a,b)=>b.mileage-a.mileage||String(b.date||'').localeCompare(String(a.date||''))),a=rows[0];
- return '<section class="card home-vehicle" data-home-go="Vehicle">'+homeHead('Vehicle','Vehicle','Open Vehicle')+'<div class="home-odo"><div><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></div><small>'+(a?.date?'Last updated<br>'+dateObj(a.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'Add it with a service record')+'</small></div></section>';
+ return '<section class="card home-vehicle" data-home-go="Vehicle">'+homeHead('Vehicle','Vehicle','Open Vehicle')+'<div class="home-odo"><div><small>Odometer</small><strong>'+(a?a.mileage.toLocaleString()+' km':'Not added yet')+'</strong></div><small>'+(a?.date?homeBoth('Last updated<br>'+dateObj(a.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),'Updated '+dateObj(a.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})):homeBoth('Add it with a service record','Add a service record'))+'</small></div></section>';
 }
 function homeHead(title,to,text,extra=''){return '<div class="home-head">'+navMonoIcons[to]+'<h2>'+title+'</h2>'+extra+'<button type="button" class="bank-link'+(/^Open /.test(text)?' home-open':'')+'" data-go="'+to+'"><span>'+text+'</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>';}
 // Today's tasks are under To do, and the next event has its own spot above the list. Finished events drop off.
@@ -3116,8 +3123,8 @@ function homeTick(){
  if(homeDayShown!==homeDays()){render();if(googleToken&&homeAgendaDay!==easternToday())void refreshHomeAgenda(true);return;}
  const box=document.querySelector('.home-week'),html=homeWeekHTML();
  if(!box||html===homeWeekShown||box.querySelector('[data-home-task-done]:disabled'))return;
- const pill=/(<span class="home-pill">)[^<]*/,rest=s=>s.replace(pill,'$1');
- if(rest(html)===rest(homeWeekShown)){const now=document.createElement('div');now.innerHTML=html;box.querySelector('.home-pill').textContent=now.querySelector('.home-pill').textContent;}
+ const pill=/(<span class="home-pill">)[\s\S]*?(?=<\/span><strong>)/,rest=s=>s.replace(pill,'$1');
+ if(rest(html)===rest(homeWeekShown)){const now=document.createElement('div');now.innerHTML=html;box.querySelector('.home-pill').innerHTML=now.querySelector('.home-pill').innerHTML;}
  else{
   const old=box.contains(document.activeElement)?document.activeElement:null;
   box.innerHTML=html;
@@ -6192,7 +6199,7 @@ function sdTick(){if(!cloudReady)return;if(!sdAllowed())return;if(sdRuntime.owne
 
 
 function workspace(){
-  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.32.1" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
+  return '<div class="ml-wait"><div class="ml-bones" aria-hidden="true"><i class="ml-bone"></i><i class="ml-bone"></i><i class="ml-bone"></i></div><iframe id="workspaceFrame" title="Workspace" src="workspace.html?v=1.32.2" style="width:100%;height:calc(100vh - 130px);min-height:560px;border:0;display:block;background:var(--bg)" allow="clipboard-write"></iframe></div>';
 }
 function aiShortcut(e){if(e.defaultPrevented||e.repeat||e.isComposing||!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='i')return;const b=$('mylifeAiOpen');if(!aiAvailable()||b.hidden||b.disabled||document.querySelector('dialog[open]:not(#mylifeAiDialog)'))return;e.preventDefault();b.click();}
 document.addEventListener('keydown',aiShortcut,true);
@@ -6528,7 +6535,7 @@ function bind(){
   if(sdAllowed())sdBind(root);
   const workPanel=$('workTaskFormPanel');if(workPanel)workPanel.ontoggle=()=>{workFormOpen=workPanel.open;};
   if(page==='Settings'&&accessAdmin&&accessAdminLoad)accessAdminLoad();
-  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.32.1');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
+  if($('openDashboardTutorial'))$('openDashboardTutorial').onclick=async()=>{try{const {openTutorial}=await import('./dashboard-tutorial.js?v=1.32.2');if(cloudReady&&page==='Settings')openTutorial($('dashboardTutorialDialog'));}catch(e){notify('Unable to load tutorial. Refresh and try again.');}};
   if($('editAIEligibility'))$('editAIEligibility').onclick=()=>showAIEligibility(true);
   if($('toggleMyLifeAI'))$('toggleMyLifeAI').onclick=()=>{if(!cloudReady||state.aiConsent!==true||!(accessOwner||accessAiAllowed))return;state.aiEnabled=state.aiEnabled===false;save();render();notify(state.aiEnabled?'AI Assistant enabled':'AI Assistant disabled');};
   root.onkeydown=e=>{if(e.key==='Escape'){const d=e.target.closest('.tx-filter-dropdown')||root.querySelector('.tx-filter-dropdown[open]');if(d?.open){d.open=false;d.querySelector('summary').focus();e.preventDefault();}}};
@@ -6587,7 +6594,7 @@ function bind(){
     const b=e.target.closest('button');
     if(!b&&e.target.closest('.bank-credit')&&typeof CardDue!=='undefined'){CardDue.openCard();return;}
     if(b?.hasAttribute('data-tx-filter')){txCategory=b.dataset.txFilter;render();$('txFilterDropdown')?.querySelector('summary')?.focus();return;}
-    if(!b){const to=e.target.closest('[data-home-go]')?.dataset.homeGo;if(to==='Forecast'){go('Finances');financeView='forecast';render();}else if(to)go(to);return;}
+    if(!b){const to=e.target.closest('[data-home-go]')?.dataset.homeGo;if(to==='To Do'&&!calPhone())return;if(to==='Forecast'){go('Finances');financeView='forecast';render();}else if(to)go(to);return;}
     if(b.dataset.bankView){
       if(financeView!==b.dataset.bankView){
         financeView=b.dataset.bankView;render();
@@ -7082,18 +7089,18 @@ const MyLifeMotion=(()=>{
   return {theme,refreshTheme,count,menu,before,removal,entry,confirmRemoval,newAmount};
 })();
 </script>
-<script src="todo-model.js?v=1.32.1"></script>
-<script src="todo-logic.js?v=1.32.1"></script>
-<script src="todo-files.js?v=1.32.1"></script>
-<script src="todo.js?v=1.32.1"></script>
-<script src="quick-add.js?v=1.32.1"></script>
-<script src="card-due.js?v=1.32.1"></script>
-<script src="forecast-engine.js?v=1.32.1"></script>
-<script src="forecast.js?v=1.32.1"></script>
-<script src="university.js?v=1.32.1"></script>
-<script src="motion.js?v=1.32.1"></script>
-<script src="eclipse.js?v=1.32.1"></script>
-<script src="mobile.js?v=1.32.1"></script>
+<script src="todo-model.js?v=1.32.2"></script>
+<script src="todo-logic.js?v=1.32.2"></script>
+<script src="todo-files.js?v=1.32.2"></script>
+<script src="todo.js?v=1.32.2"></script>
+<script src="quick-add.js?v=1.32.2"></script>
+<script src="card-due.js?v=1.32.2"></script>
+<script src="forecast-engine.js?v=1.32.2"></script>
+<script src="forecast.js?v=1.32.2"></script>
+<script src="university.js?v=1.32.2"></script>
+<script src="motion.js?v=1.32.2"></script>
+<script src="eclipse.js?v=1.32.2"></script>
+<script src="mobile.js?v=1.32.2"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -7863,7 +7870,7 @@ try{
     if(!aiAvailable()||!auth.currentUser)return;
     const session=generation,button=$('mylifeAiOpen');button.disabled=true;
     try{
-      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.32.1');
+      const {installMyLifeAI}=await import('./mylife-ai.js?v=1.32.2');
       if(session!==generation||!aiAvailable())return;
       mylifeAI=installMyLifeAI(app,{ready:()=>aiAvailable()&&!!auth.currentUser,owner:()=>auth.currentUser?.uid||'',today:easternToday,currentPage:()=>page,validate:item=>aiContextValidate(item),validateBatch:aiAcademicDraft,clarificationOptions:aiClarificationOptions,recurrenceEditor,setLocalPreferences:p=>{aiLocalPreferences=Array.isArray(p)?p.filter(x=>typeof x==='string').slice(0,12):[];},prepare:aiPrepare,commit:aiCommit,read:aiReadDashboard,quick:aiQuickAnswer,openPage:p=>{if(aiAvailable()&&sections.some(([name])=>name===p))go(p);},actionHistory:aiActionHistory,undo:aiUndo});
       button.disabled=false;button.click();
